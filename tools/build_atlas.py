@@ -44,6 +44,9 @@ def slices(rel: Path, im: Image.Image):
         return h
     if rel.parent.name.lower() in ("bow", "bows") and w % 2 == 0 and w > h * 2:
         return w // 2
+    # props: [object, white hit-flash] or short animations in 16px columns
+    if rel.parent.name.lower() == "tileset" and "stairs" not in name and w % 16 == 0 and w > 16 and h in (16, 32):
+        return 16
     return None
 
 

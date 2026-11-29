@@ -85,9 +85,100 @@
   "hud/health_icon_1",
   "hud/health_icon_2"
  ],
- "tileset/fire_trap": [
-  "tileset/fire_trap_1",
-  "tileset/fire_trap_2",
-  "tileset/fire_trap_3"
+ "tileset/barrier#": [
+  "tileset/barrier#0",
+  "tileset/barrier#1",
+  "tileset/barrier#2",
+  "tileset/barrier#3",
+  "tileset/barrier#4",
+  "tileset/barrier#5"
+ ],
+ "tileset/explosive_barrel#": [
+  "tileset/explosive_barrel#0",
+  "tileset/explosive_barrel#1"
+ ],
+ "tileset/explosive_crate#": [
+  "tileset/explosive_crate#0",
+  "tileset/explosive_crate#1"
+ ],
+ "tileset/fire_trap_1#": [
+  "tileset/fire_trap_1#0",
+  "tileset/fire_trap_1#1",
+  "tileset/fire_trap_1#2",
+  "tileset/fire_trap_1#3",
+  "tileset/fire_trap_1#4",
+  "tileset/fire_trap_1#5"
+ ],
+ "tileset/fire_trap_2#": [
+  "tileset/fire_trap_2#0",
+  "tileset/fire_trap_2#1",
+  "tileset/fire_trap_2#2",
+  "tileset/fire_trap_2#3",
+  "tileset/fire_trap_2#4",
+  "tileset/fire_trap_2#5"
+ ],
+ "tileset/fire_trap_3#": [
+  "tileset/fire_trap_3#0",
+  "tileset/fire_trap_3#1",
+  "tileset/fire_trap_3#2",
+  "tileset/fire_trap_3#3",
+  "tileset/fire_trap_3#4",
+  "tileset/fire_trap_3#5"
+ ],
+ "tileset/frost_barrel#": [
+  "tileset/frost_barrel#0",
+  "tileset/frost_barrel#1"
+ ],
+ "tileset/frost_crate#": [
+  "tileset/frost_crate#0",
+  "tileset/frost_crate#1"
+ ],
+ "tileset/ground_mine#": [
+  "tileset/ground_mine#0",
+  "tileset/ground_mine#1"
+ ],
+ "tileset/ground_trap#": [
+  "tileset/ground_trap#0",
+  "tileset/ground_trap#1",
+  "tileset/ground_trap#2",
+  "tileset/ground_trap#3",
+  "tileset/ground_trap#4",
+  "tileset/ground_trap#5"
+ ],
+ "tileset/metallic_crate#": [
+  "tileset/metallic_crate#0",
+  "tileset/metallic_crate#1"
+ ],
+ "tileset/metallic_spikes_barrel#": [
+  "tileset/metallic_spikes_barrel#0",
+  "tileset/metallic_spikes_barrel#1"
+ ],
+ "tileset/metallic_spikes_crate#": [
+  "tileset/metallic_spikes_crate#0",
+  "tileset/metallic_spikes_crate#1"
+ ],
+ "tileset/poison_barrel#": [
+  "tileset/poison_barrel#0",
+  "tileset/poison_barrel#1"
+ ],
+ "tileset/poison_crate#": [
+  "tileset/poison_crate#0",
+  "tileset/poison_crate#1"
+ ],
+ "tileset/rock_block#": [
+  "tileset/rock_block#0",
+  "tileset/rock_block#1"
+ ],
+ "tileset/vase#": [
+  "tileset/vase#0",
+  "tileset/vase#1"
+ ],
+ "tileset/wooden_barrel#": [
+  "tileset/wooden_barrel#0",
+  "tileset/wooden_barrel#1"
+ ],
+ "tileset/wooden_crate#": [
+  "tileset/wooden_crate#0",
+  "tileset/wooden_crate#1"
  ]
 }

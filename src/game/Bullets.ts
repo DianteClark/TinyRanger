@@ -112,6 +112,12 @@ export class Bullets {
           if (b.team === 'p') g.sfx('wallHit');
           break;
         }
+        const prop = g.props.at(nx, ny + BULLET_Z);
+        if (prop) {
+          g.props.damage(prop, b.team === 'p' ? b.dmg : 1, b.team === 'p');
+          this.kill(b, true);
+          break;
+        }
         b.x = nx; b.y = ny;
         if (b.team === 'p') {
           for (const e of g.enemies) {

@@ -26,9 +26,38 @@ def outline(glyph: Image.Image) -> Image.Image:
     return out
 
 
-def build(name, sheet_path, rows, cw, ch, space_w, mono=False):
+# extra glyphs the sheet lacks, drawn in the same blocky style (x = white pixel), 9 rows tall
+EXTRA = {
+    "+": ["", "", "", " x ", "xxx", " x ", "", "", ""],
+    "%": ["", "x  x", "x x ", "  x ", " x  ", " x x", "x  x", "", ""],
+    ".": ["", "", "", "", "", "", "x", "", ""],
+    ",": ["", "", "", "", "", "", "x", "x", ""],
+    ":": ["", "", "x", "", "", "", "x", "", ""],
+    "'": ["", "x", "x", "", "", "", "", "", ""],
+    "(": ["", " x", "x ", "x ", "x ", "x ", " x", "", ""],
+    ")": ["", "x ", " x", " x", " x", " x", "x ", "", ""],
+    "=": ["", "", "", "xxx", "", "xxx", "", "", ""],
+    "*": ["", "", "x x", " x ", "x x", "", "", "", ""],
+    "#": ["", " x x", "xxxx", " x x", "xxxx", " x x", "", "", ""],
+}
+
+
+def extra_glyph(rows, ch):
+    w = max(len(r) for r in rows)
+    img = Image.new("RGBA", (w, ch), (0, 0, 0, 0))
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c == "x":
+                img.putpixel((x, y), (255, 255, 255, 255))
+    return img
+
+
+def build(name, sheet_path, rows, cw, ch, space_w, mono=False, extra=False):
     sheet = Image.open(sheet_path).convert("RGBA")
     glyphs = []
+    if extra:
+        for c, pat in EXTRA.items():
+            glyphs.append((c, outline(extra_glyph(pat, ch))))
     for r, chars in enumerate(rows):
         for i, c in enumerate(chars):
             cell = sheet.crop((i * cw, r * ch, (i + 1) * cw, (r + 1) * ch))
@@ -59,5 +88,5 @@ def build(name, sheet_path, rows, cw, ch, space_w, mono=False):
 
 
 build("pixel", ROOT / "assets-src/wood/HUD/fonts.png",
-      ["0123456789-^v<>/!?", "ABCDEFGHIJKLMNO", "PQRSTUVWXYZ", "abcdefghijklmno", "pqrstuvwxyz"], 8, 9, 4)
+      ["0123456789-^v<>/!?", "ABCDEFGHIJKLMNO", "PQRSTUVWXYZ", "abcdefghijklmno", "pqrstuvwxyz"], 8, 9, 4, extra=True)
 build("num", ROOT / "assets-src/wood/HUD/numbers.png", ["/0123456789"], 8, 8, 4)

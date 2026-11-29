@@ -158,7 +158,7 @@ export class Player {
         x: m.x, y: m.y, angle: a, speed: w.speed * g.bulletSpeedMul() * (w.cat === 'shotgun' ? 0.85 + Math.random() * 0.3 : 1),
         team: 'p', dmg: (w.dmg * g.damageMul(w)) * (crit ? 2 : 1), pack: w.pack,
         frame: bf.strip ? `${bf.frame}#2` : bf.frame, strip: bf.strip ? bf.frame : undefined, kind: w.bullet,
-        pierce: w.pierce + g.bonus('pierce'), bounce: w.bounce + g.bonus('bounce'), life: w.life, element: g.rollElement(w.element),
+        pierce: w.pierce + g.bonus('pierce'), bounce: w.bounce + g.bonus('bounce') + (w.bullet === 'laser' ? g.laserBounce() : 0), life: w.life, element: g.rollElement(w.element),
         crit, explode: w.explode, knock: w.knock, spin: w.bullet === 'grenade',
       });
     }

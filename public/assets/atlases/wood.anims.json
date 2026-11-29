@@ -570,6 +570,61 @@
   "players/yellow/walk_5",
   "players/yellow/walk_6"
  ],
+ "tileset/barrier_#": [
+  "tileset/barrier_#0",
+  "tileset/barrier_#1",
+  "tileset/barrier_#2",
+  "tileset/barrier_#3"
+ ],
+ "tileset/explosive_barrel#": [
+  "tileset/explosive_barrel#0",
+  "tileset/explosive_barrel#1"
+ ],
+ "tileset/frost_barrel#": [
+  "tileset/frost_barrel#0",
+  "tileset/frost_barrel#1"
+ ],
+ "tileset/ground_mine#": [
+  "tileset/ground_mine#0",
+  "tileset/ground_mine#1"
+ ],
+ "tileset/ground_traps#": [
+  "tileset/ground_traps#0",
+  "tileset/ground_traps#1",
+  "tileset/ground_traps#2",
+  "tileset/ground_traps#3",
+  "tileset/ground_traps#4",
+  "tileset/ground_traps#5",
+  "tileset/ground_traps#6"
+ ],
+ "tileset/metallic_crate#": [
+  "tileset/metallic_crate#0",
+  "tileset/metallic_crate#1"
+ ],
+ "tileset/metallic_spikes_barrel#": [
+  "tileset/metallic_spikes_barrel#0",
+  "tileset/metallic_spikes_barrel#1"
+ ],
+ "tileset/poison_barrel#": [
+  "tileset/poison_barrel#0",
+  "tileset/poison_barrel#1"
+ ],
+ "tileset/rock_block#": [
+  "tileset/rock_block#0",
+  "tileset/rock_block#1"
+ ],
+ "tileset/stone_block#": [
+  "tileset/stone_block#0",
+  "tileset/stone_block#1"
+ ],
+ "tileset/wood_barrel#": [
+  "tileset/wood_barrel#0",
+  "tileset/wood_barrel#1"
+ ],
+ "tileset/wooden_crate#": [
+  "tileset/wooden_crate#0",
+  "tileset/wooden_crate#1"
+ ],
  "weapons/bow/bow": [
   "weapons/bow/bow_2",
   "weapons/bow/bow_4"

@@ -17,29 +17,30 @@ export class Enemy {
   maxHp: number;
   state: State = 'spawn';
   stateT = 0;
-  private kx = 0;
-  private ky = 0;
+  protected kx = 0;
+  protected ky = 0;
   flashT = 0;
+  protected flashCool = 0;
   shootCd: number;
-  private burstLeft = 0;
-  private burstT = 0;
-  private chargeA = 0;
-  private strafe = Math.random() < 0.5 ? 1 : -1;
-  private strafeT = 0;
-  private bob = Math.random() * 10;
-  private spiral = 0;
-  private lastHitT = 99;
+  protected burstLeft = 0;
+  protected burstT = 0;
+  protected chargeA = 0;
+  protected strafe = Math.random() < 0.5 ? 1 : -1;
+  protected strafeT = 0;
+  protected bob = Math.random() * 10;
+  protected spiral = 0;
+  protected lastHitT = 99;
   aimA = 0;
   // status effects
   burn = 0;
   poison = 0;
   slow = 0;
   stun = 0;
-  private dotT = 0;
+  protected dotT = 0;
   elite: boolean;
   scale: number;
 
-  constructor(private game: GameScene, readonly def: EnemyDef, x: number, y: number, hpMul: number, elite = false) {
+  constructor(protected game: GameScene, readonly def: EnemyDef, x: number, y: number, hpMul: number, elite = false) {
     this.x = x; this.y = y;
     this.elite = elite;
     this.scale = (def.scale ?? 1) * (elite ? 1.25 : 1);
@@ -64,12 +65,12 @@ export class Enemy {
     return this.state !== 'dead';
   }
 
-  private setState(s: State, t = 0) {
+  protected setState(s: State, t = 0) {
     this.state = s;
     this.stateT = t;
   }
 
-  private play(key: string, ignoreIfPlaying = true) {
+  protected play(key: string, ignoreIfPlaying = true) {
     this.sprite.play(`${this.def.pack}:${key}`, ignoreIfPlaying);
   }
 
@@ -83,7 +84,8 @@ export class Enemy {
   damage(dmg: number, element: Element) {
     if (!this.hittable()) return false;
     this.hp -= dmg;
-    this.flashT = 0.07;
+    // pulse the white flash so sustained fire doesn't turn the sprite into a silhouette
+    if (this.flashCool <= 0) { this.flashT = this.def.hp > 200 ? 0.04 : 0.06; this.flashCool = this.def.hp > 200 ? 0.16 : 0.11; }
     this.lastHitT = 0;
     if (element === 'fire') this.burn = 3;
     if (element === 'poison') this.poison = 4;
@@ -95,7 +97,7 @@ export class Enemy {
     return false;
   }
 
-  private emerge() {
+  protected emerge() {
     this.setState('emerge', 0.35);
     this.play(this.def.attack ?? this.def.idle, false);
     this.game.fx.dust(this.x, this.y, 8, 0x7a5a3a);
@@ -126,6 +128,7 @@ export class Enemy {
     if (this.state === 'dead') return;
     this.stateT -= dt;
     this.flashT -= dt;
+    this.flashCool -= dt;
     this.lastHitT += dt;
     this.shootCd -= dt;
     this.bob += dt;
@@ -298,13 +301,13 @@ export class Enemy {
     return this.lastHitT < 2.5 && this.alive && this.hittable();
   }
 
-  private showSignal() {
+  protected showSignal() {
     this.signal?.destroy();
     this.signal = this.game.add.image(this.x, this.y, 'wood', 'effects/enemy_attack_signal').setDepth(100000);
     this.game.tweens.add({ targets: this.signal, scaleY: { from: 1.6, to: 1 }, duration: 150, ease: 'Back.easeOut' });
   }
 
-  private beginShot() {
+  protected beginShot() {
     const s = this.def.shot!;
     this.setState('telegraph', s.telegraph);
     this.shootCd = s.cooldown * (0.85 + Math.random() * 0.3);
@@ -313,7 +316,7 @@ export class Enemy {
     this.game.time.delayedCall(s.telegraph * 1000, () => { this.signal?.destroy(); this.signal = undefined; });
   }
 
-  private shoot() {
+  protected shoot() {
     const g = this.game, s = this.def.shot!, p = g.player;
     const ox = this.weapon ? this.x + Math.cos(this.aimA) * 12 : this.x;
     const oy = (this.weapon ? this.y - 7 + Math.sin(this.aimA) * 8 : this.y - this.def.height / 2) - (this.def.flying ? 6 : 0);

@@ -4,6 +4,9 @@ import { Run } from '../game/run';
 import { RARITY_COLORS } from '../data/weapons';
 import { cssInsets, isTouch, lockLandscape } from '../core/device';
 import { Sfx } from '../core/sfx';
+import { Music } from '../core/music';
+import { powerupById } from '../data/powerups';
+import type { Boss } from '../game/Boss';
 import type { GameScene } from './Game';
 
 const BAR_W = 62, BAR_H = 11;
@@ -27,6 +30,9 @@ export class HudScene extends Phaser.Scene {
   private touch = isTouch();
   private shown = { hp: -1, armor: -1, energy: -1 };
   private pulse = 0;
+  private boss: Boss | null = null;
+  private bossName!: Phaser.GameObjects.BitmapText;
+  private bossShown = 1;
 
   constructor() {
     super('hud');
@@ -63,6 +69,7 @@ export class HudScene extends Phaser.Scene {
     this.pauseBtn = this.add.container(0, 0, [pg]).setDepth(5);
 
     this.bannerTxt = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5).setScale(2).setDepth(40).setAlpha(0);
+    this.bossName = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5, 1).setTint(0xff6b6b).setVisible(false);
 
     this.input.addPointer(2);
     this.input.on('pointerdown', this.onDown, this);
@@ -83,6 +90,11 @@ export class HudScene extends Phaser.Scene {
       gs.events.off('banner', this.banner, this);
       gs.events.off('hurt', this.hurt, this);
       gs.events.off('player-dead', this.showDeath, this);
+      gs.events.off('boss', this.onBoss, this);
+      gs.events.off('powerup-pick', this.showPowerups, this);
+      gs.events.on('boss', this.onBoss, this);
+      gs.events.on('powerup-pick', this.showPowerups, this);
+      this.onBoss(null);
       gs.events.on('banner', this.banner, this);
       gs.events.on('hurt', this.hurt, this);
       gs.events.on('player-dead', this.showDeath, this);
@@ -216,6 +228,28 @@ export class HudScene extends Phaser.Scene {
     this.texts.coin.setText(String(s.coins).padStart(4, '0')).setPosition(cx - 30, y0 + 6);
     this.icons.floor.setPosition(cx + 10, y0 + 5);
     this.texts.floor.setText(String(s.depth + 1).padStart(2, '0')).setPosition(cx + 20, y0 + 6);
+    // room progress pips for this biome
+    const plan = s.plan, pw = 9, px0 = cx - ((plan.length - 1) * pw) / 2, py = y0 + 18;
+    plan.forEach((rt, i) => {
+      const x = Math.round(px0 + i * pw);
+      const done = i < s.roomIdx, cur = i === s.roomIdx;
+      const col = rt === 'boss' ? 0xff4d4d : rt === 'shop' ? 0xc86bff : rt === 'treasure' ? 0xffe14d : 0xe8e8f0;
+      if (i > 0) g.fillStyle(0x140f1e, 0.6).fillRect(x - pw + 3, py, pw - 6, 1);
+      g.fillStyle(0x140f1e, 0.8).fillCircle(x, py, 3.5);
+      if (done || (cur && Math.floor(this.pulse * 3) % 2 === 0)) g.fillStyle(col, 1).fillCircle(x, py, 2.5);
+      else g.lineStyle(1, col, 0.8).strokeCircle(x, py, 2.5);
+    });
+    // boss health
+    if (this.boss && this.boss.alive) {
+      const bw = Math.min(180, this.scale.width - 200), bx = Math.round(cx - bw / 2), by = this.scale.height - S.b - 12;
+      const f = Math.max(0, this.boss.hp / this.boss.maxHp);
+      this.bossShown += (f - this.bossShown) * Math.min(1, dtMs / 250);
+      g.fillStyle(0x140f1e, 0.85).fillRoundedRect(bx - 2, by - 2, bw + 4, 9, 3);
+      g.fillStyle(0xffffff, 0.8).fillRect(bx, by, Math.round(bw * this.bossShown), 5);
+      g.fillStyle(this.boss.phase2 ? 0xff7a2f : 0xd83a3a, 1).fillRect(bx, by, Math.round(bw * f), 5);
+      g.fillStyle(0xff9a8a, 1).fillRect(bx, by, Math.round(bw * f), 1);
+      this.bossName.setVisible(true).setPosition(cx, by - 3);
+    } else this.bossName.setVisible(false);
 
     // fire button shows the weapon, or what you can interact with
     const w = gs.player?.weapon;
@@ -223,8 +257,10 @@ export class HudScene extends Phaser.Scene {
     if (near) {
       if (near.kind === 'stairs') this.fireIcon.setTexture('new_tileset', 'hud/stair_icon').setScale(3);
       else if (near.kind === 'chest') this.fireIcon.setTexture('wood', 'objects/chests/normal_chest/normal_chest_1').setScale(2);
+      else if (near.kind === 'upgrade') this.fireIcon.setTexture('wood', 'hud/energy_icon').setScale(2);
       else this.fireIcon.setTexture(near.spr.texture.key, (near.spr as Phaser.GameObjects.Image).frame.name).setScale(2);
-      this.fireLabel.setText(near.kind === 'weapon' ? 'take' : near.kind === 'stairs' ? 'go' : 'open').setTint(0xffe14d);
+      const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost' }[near.kind];
+      this.fireLabel.setText(verb).setTint(0xffe14d);
     } else if (w) {
       this.fireIcon.setTexture(w.pack, w.frame).setScale(w.cat === 'launcher' || w.cat === 'heavy' ? 1.5 : 2);
       this.fireLabel.setText(w.energy ? String(w.energy) : '').setTint(0x7ad8ff);
@@ -275,12 +311,63 @@ export class HudScene extends Phaser.Scene {
     this.overlay = undefined;
   }
 
+  private onBoss(b: Boss | null) {
+    this.boss = b;
+    this.bossShown = 1;
+    if (b) this.bossName.setText(b.def.name);
+  }
+
+  /** Three power-up cards; tapping one applies it. */
+  private showPowerups(choices: string[], done: (id: string) => void) {
+    this.overlay?.destroy();
+    Controls.reset();
+    this.stick.id = -1; this.fireId = -1; this.stickG.clear();
+    const W = this.scale.width, H = this.scale.height;
+    const cw = Math.min(104, Math.floor((W - this.safe.l - this.safe.r - 16) / 3) - 6), ch = Math.min(124, H - 70);
+    const items: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W * 2, H * 2, 0x0d0a14, 0.78)];
+    items.push(this.add.bitmapText(0, -ch / 2 - 18, 'pixel', 'Choose a power-up').setOrigin(0.5).setScale(2).setTint(0xffe14d));
+    let picked = false;
+    choices.forEach((id, i) => {
+      const pu = powerupById.get(id)!;
+      const x = Math.round((i - (choices.length - 1) / 2) * (cw + 8));
+      const card = this.add.container(x, 8);
+      const bg = this.add.graphics();
+      bg.fillStyle(0x2a2238, 1).fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 6).lineStyle(2, 0xe8e8f0, 1).strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 6);
+      bg.fillStyle(0x3d3352, 1).fillRoundedRect(-cw / 2 + 6, -ch / 2 + 6, cw - 12, 44, 4);
+      const icon = this.add.image(0, -ch / 2 + 28, 'wood', `power_ups/${id}`).setScale(2);
+      const name = this.add.bitmapText(0, -ch / 2 + 60, 'pixel', pu.name).setOrigin(0.5, 0).setTint(0xffe14d).setMaxWidth(cw - 8);
+      const desc = this.add.bitmapText(0, -ch / 2 + 76, 'pixel', pu.desc).setOrigin(0.5, 0).setMaxWidth(cw - 10).setCenterAlign().setTint(0xd8d0e8);
+      const hit = this.add.zone(0, 0, cw, ch).setInteractive();
+      card.add([bg, icon, name, desc, hit]);
+      card.setScale(0.6).setAlpha(0);
+      this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 260, delay: 80 * i, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: icon, y: icon.y - 2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 150 });
+      hit.on('pointerdown', () => {
+        if (picked) return;
+        picked = true;
+        Sfx.play('click');
+        this.tweens.add({ targets: card, scale: 1.12, duration: 120, yoyo: true });
+        this.time.delayedCall(260, () => { this.closeOverlay(); done(id); });
+      });
+      items.push(card);
+    });
+    this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
+    // keyboard: 1/2/3
+    const kb = this.input.keyboard;
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key) - 1;
+      if (n >= 0 && n < choices.length && !picked) { picked = true; kb?.off('keydown', onKey); this.closeOverlay(); done(choices[n]); }
+    };
+    kb?.on('keydown', onKey);
+    Sfx.play('levelUp');
+  }
+
   private showPause() {
     if (this.game2.player?.dead) return;
     this.scene.pause('game');
     this.panel([{ text: 'Paused', scale: 2 }, { text: `Floor ${Run.s.depth + 1}   Kills ${Run.s.kills}`, color: 0xb8b0c8 }], [
       { label: 'Resume', cb: () => { this.closeOverlay(); this.scene.resume('game'); } },
-      { label: Sfx.muted ? 'Sound on' : 'Sound off', cb: () => { Sfx.muted = !Sfx.muted; this.closeOverlay(); this.showPause(); } },
+      { label: Sfx.muted ? 'Sound on' : 'Sound off', cb: () => { Sfx.muted = !Sfx.muted; Music.setMuted(Sfx.muted); this.closeOverlay(); this.showPause(); } },
       { label: 'Restart', cb: () => { this.closeOverlay(); this.scene.stop('game'); this.scene.start('game', { fresh: true }); this.scene.bringToTop(); } },
     ]);
   }

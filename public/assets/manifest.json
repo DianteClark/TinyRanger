@@ -152,8 +152,8 @@
    "textures": [
     "new_tileset-0.png"
    ],
-   "frames": 123,
-   "anims": 12,
+   "frames": 162,
+   "anims": 30,
    "tilesets": [
     "new_tileset__new_tileset.png"
    ]
@@ -240,8 +240,8 @@
    "textures": [
     "wood-0.png"
    ],
-   "frames": 812,
-   "anims": 123,
+   "frames": 831,
+   "anims": 135,
    "tilesets": [
     "wood__wood_tileset.png",
     "wood__wood_world_map_tileset_8x8.png"

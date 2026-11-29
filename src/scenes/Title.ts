@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx } from '../core/sfx';
+import { Music } from '../core/music';
 import { lockLandscape } from '../core/device';
 import { generateRoom } from '../map/generate';
 import { placeDecor, renderDecor, renderTerrain, type Ctx2D } from '../map/render';
@@ -43,6 +44,7 @@ export class TitleScene extends Phaser.Scene {
       Sfx.unlock();
       void lockLandscape();
       Sfx.play('levelUp');
+      Music.play('wood', 1);
       this.cameras.main.fadeOut(300, 27, 20, 38);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: true }));
     });

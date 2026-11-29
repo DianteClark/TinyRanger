@@ -8,6 +8,8 @@ export class World {
   private walk: Int16Array; // BFS distance (ground units)
   private fly: Int16Array; // BFS distance (flyers cross pits)
   private target = -1;
+  /** Extra solid cells (props). Flyers pass over them. */
+  solidExtra: (cx: number, cy: number) => boolean = () => false;
 
   constructor(readonly g: Grid) {
     this.walk = new Int16Array(g.w * g.h);
@@ -20,8 +22,14 @@ export class World {
   cell(px: number) { return Math.floor(px / TILE); }
 
   blocked(px: number, py: number, flying = false) {
-    const t = this.g.get(this.cell(px), this.cell(py));
-    return flying ? t === T.WALL : t !== T.FLOOR;
+    const cx = this.cell(px), cy = this.cell(py);
+    const t = this.g.get(cx, cy);
+    return flying ? t === T.WALL : t !== T.FLOOR || this.solidExtra(cx, cy);
+  }
+
+  /** Force flow fields to rebuild (a prop was destroyed). */
+  invalidateFlow() {
+    this.target = -1;
   }
 
   /** Bullets are stopped only by walls. */
@@ -66,11 +74,11 @@ export class World {
     const idx = cy * this.g.w + cx;
     if (idx === this.target || !this.g.in(cx, cy)) return;
     this.target = idx;
-    this.bfs(this.walk, idx, (t) => t === T.FLOOR);
+    this.bfs(this.walk, idx, (t, x, y) => t === T.FLOOR && !this.solidExtra(x, y));
     this.bfs(this.fly, idx, (t) => t !== T.WALL);
   }
 
-  private bfs(dist: Int16Array, start: number, ok: (t: T) => boolean) {
+  private bfs(dist: Int16Array, start: number, ok: (t: T, x: number, y: number) => boolean) {
     const g = this.g;
     dist.fill(-1);
     const q = new Int32Array(g.w * g.h);
@@ -84,7 +92,7 @@ export class World {
         const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0);
         if (!g.in(nx, ny)) continue;
         const j = ny * g.w + nx;
-        if (dist[j] !== -1 || !ok(g.get(nx, ny))) continue;
+        if (dist[j] !== -1 || !ok(g.get(nx, ny), nx, ny)) continue;
         dist[j] = dist[i] + 1;
         q[tl++] = j;
       }
@@ -114,6 +122,23 @@ export class World {
     const tx = (cx + bx + 0.5) * TILE - px, ty = (cy + by + 0.5) * TILE - py;
     const l = Math.hypot(tx, ty) || 1;
     return [tx / l, ty / l];
+  }
+
+  /** One-off BFS path direction from a point toward a target (used by the QA bot). */
+  pathDir(fx: number, fy: number, tx: number, ty: number): [number, number] | null {
+    const g = this.g, W = g.w;
+    const start = this.cell(ty) * W + this.cell(tx);
+    const dist = new Int16Array(W * g.h).fill(-1);
+    this.bfs(dist, start, (t, x, y) => t === T.FLOOR && !this.solidExtra(x, y));
+    const cx = this.cell(fx), cy = this.cell(fy);
+    let best = dist[cy * W + cx] < 0 ? 1e9 : dist[cy * W + cx], bx = 0, by = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const d = dist[(cy + dy) * W + cx + dx];
+      if (d >= 0 && d < best) { best = d; bx = dx; by = dy; }
+    }
+    if (!bx && !by) { const ax = tx - fx, ay = ty - fy, l = Math.hypot(ax, ay) || 1; return [ax / l, ay / l]; }
+    const ax = (cx + bx + 0.5) * TILE - fx, ay = (cy + by + 0.5) * TILE - fy, l = Math.hypot(ax, ay) || 1;
+    return [ax / l, ay / l];
   }
 
   /** Random open floor point with a clear 2x2 area, at least `minDist` from (ax, ay). */

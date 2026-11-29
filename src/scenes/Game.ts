@@ -8,14 +8,20 @@ import { Fx } from '../game/Fx';
 import { Bullets } from '../game/Bullets';
 import { Player } from '../game/Player';
 import { Enemy } from '../game/Enemy';
+import { Boss } from '../game/Boss';
 import { Pickups } from '../game/Pickups';
+import { Props } from '../game/Props';
 import { Controls } from '../game/controls';
-import { Run, newRun, DEBUG } from '../game/run';
+import { Run, newRun, DEBUG, biomePlan, type RoomType } from '../game/run';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import { BOSSES } from '../data/bosses';
 import { WEAPONS, weaponById, RARITY_COLORS, type Element, type WeaponDef } from '../data/weapons';
+import { powerupById, rollPowerups, count } from '../data/powerups';
 import { Sfx, buzz, type SfxName } from '../core/sfx';
+import { Music } from '../core/music';
 
-type InteractKind = 'chest' | 'weapon' | 'stairs';
+type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade';
+export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup'; id?: string; price: number }
 export interface Interactable {
   kind: InteractKind;
   x: number; y: number;
@@ -23,21 +29,27 @@ export interface Interactable {
   extra?: Phaser.GameObjects.GameObject[];
   weapon?: string;
   chest?: 'normal' | 'rare' | 'supplies' | 'big';
+  item?: ShopItem;
   used: boolean;
   age: number;
 }
+
+const PRICE_BY_RARITY = [18, 32, 55, 85, 130];
 
 export class GameScene extends Phaser.Scene {
   world!: World;
   fx!: Fx;
   bullets!: Bullets;
   pickups!: Pickups;
+  props!: Props;
   player!: Player;
   enemies: Enemy[] = [];
+  boss: Boss | null = null;
   interactables: Interactable[] = [];
   nearest: Interactable | null = null;
+  rngRoom!: Rng;
+  roomType: RoomType = 'combat';
   private hpGfx!: Phaser.GameObjects.Graphics;
-  private rng!: Rng;
   private waves: EnemyDef[][] = [];
   private waveIdx = 0;
   private waveDelay = 0;
@@ -46,43 +58,66 @@ export class GameScene extends Phaser.Scene {
   private camY = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private labelTxt?: Phaser.GameObjects.BitmapText;
-  biome = 'wood';
+  private shield = 0;
+  private shieldSpr?: Phaser.GameObjects.Sprite;
   totalWaves = 0;
   slowmo = 1;
+  paused = false; // overlays (power-up pick) freeze gameplay but keep rendering
+  target: Enemy | null = null;
 
   constructor() {
     super('game');
   }
+
+  get biome() { return Run.s.biome; }
 
   init(data: { fresh?: boolean }) {
     if (data?.fresh) {
       Run.s = newRun();
       if (DEBUG.weapon && weaponById.has(DEBUG.weapon)) Run.s.weapons = [DEBUG.weapon, Run.s.weapons[0]];
       Run.s.depth = DEBUG.depth;
+      if (DEBUG.room) Run.s.plan[0] = DEBUG.room;
     }
     this.enemies = [];
     this.interactables = [];
     this.nearest = null;
+    this.boss = null;
     this.waveIdx = 0;
     this.roomCleared = false;
     this.slowmo = 1;
+    this.paused = false;
+    this.shield = 0;
+    this.labelTxt = undefined;
+    this.shieldSpr = undefined;
   }
 
   create() {
     const s = Run.s;
-    this.rng = new Rng(s.seed + s.depth * 1013);
-    const spec = TERRAIN[this.biome];
-    const vw = this.scale.width, vh = this.scale.height;
-    const w = Math.max(30 + Math.min(10, s.depth), Math.ceil(vw / TILE) + 2);
-    const h = Math.max(20 + Math.min(6, s.depth >> 1), Math.ceil(vh / TILE) + 2);
+    this.roomType = s.plan[s.roomIdx] ?? 'combat';
+    const rt = this.roomType;
     const roomSeed = s.seed * 31 + s.depth * 7919;
-    const grid = generateRoom({ w, h, seed: roomSeed, islands: Math.round((w * h) / 200), bites: Math.round((w + h) / 9), pits: 1 + (s.depth % 3) });
+    this.rngRoom = new Rng(roomSeed + 17);
+    const spec = TERRAIN[this.biome] ?? TERRAIN.wood;
+    const vw = this.scale.width, vh = this.scale.height;
+    const vwT = Math.ceil(vw / TILE) + 2, vhT = Math.ceil(vh / TILE) + 2;
+    let w: number, h: number, opts: { islands: number; bites: number; pits: number };
+    if (rt === 'combat') {
+      w = Math.max(30 + Math.min(10, s.depth), vwT); h = Math.max(20 + Math.min(6, s.depth >> 1), vhT);
+      opts = { islands: Math.round((w * h) / 200), bites: Math.round((w + h) / 9), pits: 1 + (s.depth % 3) };
+    } else if (rt === 'boss') {
+      w = Math.max(36, vwT); h = Math.max(24, vhT);
+      opts = { islands: 2, bites: 6, pits: 0 };
+    } else {
+      w = Math.max(24, vwT); h = Math.max(17, vhT);
+      opts = { islands: 0, bites: 5, pits: rt === 'treasure' ? 2 : 0 };
+    }
+    const grid = generateRoom({ w, h, seed: roomSeed, ...opts });
     this.world = new World(grid);
 
     const key = 'room-bg';
     if (this.textures.exists(key)) this.textures.remove(key);
     const tex = this.textures.createCanvas(key, w * TILE, h * TILE)!;
-    const src = this.textures.get(`tiles:${this.biome}`).getSourceImage();
+    const src = this.textures.get(`tiles:${this.textures.exists(`tiles:${this.biome}`) ? this.biome : 'wood'}`).getSourceImage();
     const ctx = tex.getContext() as unknown as Ctx2D;
     renderTerrain(ctx, src, grid, spec);
     renderDecor(ctx, src, placeDecor(grid, spec, roomSeed));
@@ -92,27 +127,25 @@ export class GameScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.bullets = new Bullets(this);
     this.pickups = new Pickups(this);
-    const spawn = this.world.randomFloor(new Rng(roomSeed), this.world.pw / 2, this.world.ph / 2, 0) ?? { x: w * 8, y: h * 8 };
-    // spawn near the center: pick the closest of several candidates
-    let best = spawn, bd = 1e9;
+    this.props = new Props(this);
+    this.world.solidExtra = (cx, cy) => this.props.solidCell(cx, cy);
+
     const r2 = new Rng(roomSeed + 1);
-    for (let i = 0; i < 40; i++) {
+    const goal = rt === 'boss' ? { x: this.world.pw / 2, y: this.world.ph * 0.8 } : { x: this.world.pw / 2, y: this.world.ph / 2 };
+    let best = { x: w * 8, y: h * 8 }, bd = 1e9;
+    for (let i = 0; i < 60; i++) {
       const c = this.world.randomFloor(r2, 0, 0, 0);
       if (!c) continue;
-      const d = (c.x - this.world.pw / 2) ** 2 + (c.y - this.world.ph / 2) ** 2;
+      const d = (c.x - goal.x) ** 2 + (c.y - goal.y) ** 2;
       if (d < bd) { bd = d; best = c; }
     }
     this.player = new Player(this, best.x, best.y);
     this.hpGfx = this.add.graphics().setDepth(100001);
 
-    // camera starts on the player
     this.cameras.main.setRoundPixels(true);
     this.camX = this.player.x - vw / 2;
     this.camY = this.player.y - vh / 2;
     this.updateCamera(1);
-
-    this.planWaves();
-    this.waveDelay = 1.1;
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SPACE,J,E,Q,K,SHIFT,ESC,P') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -122,45 +155,73 @@ export class GameScene extends Phaser.Scene {
     this.scene.bringToTop('hud');
     this.events.emit('room-start');
     this.cameras.main.fadeIn(250, 27, 20, 38);
-    this.banner(`Floor ${s.depth + 1}`, 0xffffff);
+
+    if (rt === 'combat') {
+      this.props.populate(this.rngRoom, this.player.x, this.player.y, 1.2 + Math.min(1, s.depth * 0.1), s.depth);
+      this.planWaves();
+      this.waveDelay = 1.1;
+      this.banner(`${this.biomeName()} ${s.biomesCleared + 1}-${s.roomIdx + 1}`, 0xffffff);
+      Music.play(this.biome, 1);
+    } else if (rt === 'boss') {
+      this.props.populate(this.rngRoom, this.player.x, this.player.y, 0.5, s.depth);
+      this.waves = [];
+      this.waveDelay = 999;
+      this.startBoss();
+    } else if (rt === 'treasure') {
+      this.setupTreasure();
+      Music.play('shop', 0);
+    } else {
+      this.setupShop();
+      Music.play('shop', 0);
+    }
+  }
+
+  biomeName() {
+    return ({ wood: 'Wood' } as Record<string, string>)[this.biome] ?? this.biome;
   }
 
   // ---------- multipliers (power-ups hook in here) ----------
+  has(id: string) { return Run.s.powerups.includes(id); }
+  n(id: string) { return count(Run.s.powerups, id); }
   bonus(k: 'crit' | 'pierce' | 'bounce' | 'pellets' | 'magnet' | 'heal'): number {
-    const p = Run.s.powerups, c = (id: string) => p.filter((x) => x === id).length;
     switch (k) {
-      case 'crit': return c('increase_acuraci_and_critical') * 0.08;
-      case 'pierce': return c('bullets_can_pierce');
-      case 'bounce': return c('bullets_can_bounche');
-      case 'pellets': return c('more_bullets_for_shotguns') * 2;
-      case 'magnet': return c('gat_more_money') * 20;
-      case 'heal': return c('medikit_get_more_hp');
+      case 'crit': return this.n('increase_acuraci_and_critical') * 0.08;
+      case 'pierce': return this.n('bullets_can_pierce');
+      case 'bounce': return this.n('bullets_can_bounche');
+      case 'pellets': return this.n('more_bullets_for_shotguns') * 2;
+      case 'magnet': return this.n('gat_more_money') * 20;
+      case 'heal': return this.n('medikit_get_more_hp');
     }
   }
-  speedMul() { return 1 + Run.s.powerups.filter((x) => x === 'incresate_the_speed').length * 0.12; }
-  fireRateMul() { return 1 + Run.s.powerups.filter((x) => x === 'less_time_to_reload_the_shot').length * 0.15; }
-  accuracyMul() { return Math.max(0.3, 1 - Run.s.powerups.filter((x) => x === 'increase_acuraci_and_critical').length * 0.3); }
-  bulletSpeedMul() { return 1 + Run.s.powerups.filter((x) => x === 'your_bullets_get_more_speed').length * 0.2; }
-  enemyBulletSpeedMul() { return Math.max(0.5, 1 - Run.s.powerups.filter((x) => x === 'enemy_bullets_more_slower').length * 0.2); }
-  coinMul() { return 1 + Run.s.powerups.filter((x) => x === 'gat_more_money').length * 0.25; }
-  energyMul() { return 1 + Run.s.powerups.filter((x) => x === 'energy_cells_get_more_energy' || x === 'get_more_energy').length * 0.3; }
+  speedMul() { return 1 + this.n('incresate_the_speed') * 0.12; }
+  fireRateMul() { return 1 + this.n('less_time_to_reload_the_shot') * 0.15; }
+  accuracyMul() { return Math.max(0.3, 1 - this.n('increase_acuraci_and_critical') * 0.3); }
+  bulletSpeedMul() { return 1 + this.n('your_bullets_get_more_speed') * 0.2; }
+  enemyBulletSpeedMul() { return Math.max(0.5, 1 - this.n('enemy_bullets_more_slower') * 0.2) * (1 + Math.min(0.3, Run.s.biomesCleared * 0.04)); }
+  coinMul() { return 1 + this.n('gat_more_money') * 0.25; }
+  energyMul() { return 1 + this.n('energy_cells_get_more_energy') * 0.3; }
+  laserBounce() { return this.n('laser_can_bounche') * 2; }
+  maxWeapons() { return 2 + this.n('extra_weapons'); }
+  upgradeLevel(id: string) { return Run.s.upgrades[id] ?? 0; }
   damageMul(w: WeaponDef) {
-    const p = Run.s.powerups;
-    let m = 1;
-    if (w.cat === 'melee') m += p.filter((x) => x === 'melee_weapons_make_more_demange').length * 0.4;
-    if (w.bullet === 'laser') m += p.filter((x) => x === 'laser_weapons_more_demange').length * 0.4;
+    let m = 1 + this.upgradeLevel(w.id) * 0.25;
+    if (w.cat === 'melee') m += this.n('melee_weapons_make_more_demange') * 0.4;
+    if (w.bullet === 'laser') m += this.n('laser_weapons_more_demange') * 0.4;
     return m;
   }
   rollElement(base: Element): Element {
     if (base !== 'normal') return base;
-    const p = Run.s.powerups;
     for (const [id, el] of [['fire_chance_for_fire_bullets', 'fire'], ['frost_chance_for_frost_bullets', 'frost'], ['poison_chance_for_poison_bullets', 'poison'], ['water_chance_for_water_bullets', 'water']] as const)
-      if (p.includes(id) && Math.random() < 0.2) return el;
+      if (this.has(id) && Math.random() < 0.2) return el;
     return 'normal';
   }
 
   sfx(name: SfxName, opts?: { vol?: number; rate?: number; throttleMs?: number }) {
     Sfx.play(name, opts);
+  }
+
+  banner(text: string, color: number) {
+    this.events.emit('banner', text, color);
   }
 
   // ---------- waves ----------
@@ -170,11 +231,11 @@ export class GameScene extends Phaser.Scene {
     const nWaves = d === 0 ? 2 : 3;
     this.waves = [];
     for (let w = 0; w < nWaves; w++) {
-      let budget = 4 + d * 1.6 + w * 2;
+      let budget = 4 + d * 1.5 + w * 2;
       const wave: EnemyDef[] = [];
       for (let guard = 0; budget > 0 && guard < 60; guard++) {
         const total = pool.reduce((a, e) => a + e.weight, 0);
-        let r = this.rng.next() * total;
+        let r = this.rngRoom.next() * total;
         const pick = pool.find((e) => (r -= e.weight) < 0) ?? pool[0];
         if (pick.cost > budget + 1) continue;
         wave.push(pick);
@@ -185,22 +246,44 @@ export class GameScene extends Phaser.Scene {
     this.totalWaves = this.waves.length;
   }
 
+  spawnEnemy(def: EnemyDef, x: number, y: number, elite = false) {
+    const e = new Enemy(this, def, x, y, 1 + Run.s.depth * 0.09, elite);
+    this.enemies.push(e);
+    return e;
+  }
+
   private spawnWave() {
     const wave = this.waves[this.waveIdx++];
     const d = Run.s.depth;
-    const hpMul = 1 + d * 0.09;
     for (const def of wave) {
-      const pt = this.world.randomFloor(this.rng, this.player.x, this.player.y, 90);
+      const pt = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 90);
       if (!pt) continue;
-      const elite = d >= 3 && this.rng.chance(0.08 + d * 0.01);
-      this.enemies.push(new Enemy(this, def, pt.x, pt.y, hpMul, elite));
+      this.spawnEnemy(def, pt.x, pt.y, d >= 3 && this.rngRoom.chance(0.08 + d * 0.01));
     }
     this.sfx('waveStart');
+    Music.setIntensity(2);
     this.banner(`Wave ${this.waveIdx}/${this.totalWaves}`, 0xffe14d);
   }
 
-  banner(text: string, color: number) {
-    this.events.emit('banner', text, color);
+  private startBoss() {
+    const def = BOSSES[this.biome] ?? BOSSES.wood;
+    const x = this.world.pw / 2, y = Math.min(this.world.ph * 0.38, this.player.y - 90);
+    let best = { x, y }, bd = 1e9;
+    for (let i = 0; i < 80; i++) {
+      const c = this.world.randomFloor(this.rngRoom, 0, 0, 0);
+      if (!c) continue;
+      const d = (c.x - x) ** 2 + (c.y - y) ** 2;
+      if (d < bd && Math.hypot(c.x - this.player.x, c.y - this.player.y) > 100) { bd = d; best = c; }
+    }
+    Music.play('boss', 3);
+    this.time.delayedCall(400, () => {
+      this.boss = new Boss(this, def, best.x, best.y, 1 + Run.s.biomesCleared * 0.35);
+      this.enemies.push(this.boss);
+      this.events.emit('boss', this.boss);
+      this.banner(def.name, 0xff5050);
+      this.sfx('enemyCharge', { rate: 0.5 });
+      this.fx.shake(2);
+    });
   }
 
   // ---------- combat ----------
@@ -224,10 +307,9 @@ export class GameScene extends Phaser.Scene {
     if (!other) return;
     const g = this.add.graphics().setDepth(100000);
     g.lineStyle(1, 0x9fe8ff, 1).beginPath();
-    const steps = 5;
     g.moveTo(from.x, from.y - 8);
-    for (let i = 1; i < steps; i++) {
-      const t = i / steps;
+    for (let i = 1; i < 5; i++) {
+      const t = i / 5;
       g.lineTo(from.x + (other.x - from.x) * t + (Math.random() - 0.5) * 6, from.y - 8 + (other.y - from.y) * t + (Math.random() - 0.5) * 6);
     }
     g.lineTo(other.x, other.y - 8).strokePath();
@@ -239,6 +321,7 @@ export class GameScene extends Phaser.Scene {
     const s = Run.s;
     s.kills++;
     this.sfx('enemyDie', { vol: 0.7 });
+    if (e instanceof Boss) return this.bossDefeated(e);
     this.fx.shake(e.def.hp > 30 ? 2 : 0.8);
     this.fx.hitstop(e.def.hp > 30 ? 0.08 : 0.035);
     buzz(15);
@@ -249,17 +332,57 @@ export class GameScene extends Phaser.Scene {
     if (e.elite || Math.random() < 0.06) this.pickups.drop('crystal', e.x, e.y - 4);
   }
 
+  private bossDefeated(b: Boss) {
+    this.slowmo = 0.25;
+    this.fx.shake(5);
+    buzz(200);
+    this.bullets.clearTeam('e');
+    for (const e of this.enemies) if (e !== b && e.alive) e.die();
+    for (let i = 0; i < 6; i++)
+      this.time.delayedCall(i * 140, () => {
+        this.fx.anim(b.x + (Math.random() - 0.5) * 40, b.y - 10 - Math.random() * 30, 'wood', 'effects/explosion/explosion', { depth: 100000, scale: 0.8 + Math.random() * 0.6 });
+        this.sfx('explosion', { vol: 0.6, throttleMs: 0 });
+      });
+    this.time.delayedCall(900, () => {
+      this.slowmo = 1;
+      this.events.emit('boss', null);
+      this.pickups.coins(50 + Run.s.biomesCleared * 15, b.x, b.y - 10);
+      for (let i = 0; i < 5; i++) this.pickups.drop('crystal', b.x, b.y - 10);
+      this.pickups.drop('heal', b.x, b.y - 10);
+      this.banner('Biome clear!', 0x8fd14f);
+      this.sfx('levelUp');
+      Music.play(this.biome, 0);
+      this.roomCleared = true;
+      this.pickups.magnetAll = true;
+      this.spawnChest(b.x, b.y + 20, 'big');
+      this.time.delayedCall(1600, () => this.offerPowerups(() => this.spawnStairs(this.player.x + 40, this.player.y)));
+    });
+  }
+
   hurtPlayer(dmg: number, angle: number, poison = false) {
     const p = this.player, s = Run.s;
-    if (!p.hittable() || DEBUG.god) return;
+    if (!p.hittable() || DEBUG.god || this.paused) return;
+    if (this.shield > 0) { this.sfx('armorHit', { rate: 1.5 }); this.fx.burst(p.x, p.y - 8, 0x7ad8ff, 4, { speed: 40, z: 8 }); return; }
+    if (poison && this.has('poison_immunity')) return;
     p.sinceHit = 0;
     p.knock(angle, 160);
+    if (this.has('if_get_hit_can_teleport') && Math.random() < 0.3) {
+      const pt = this.world.randomFloor(this.rngRoom, p.x, p.y, 40);
+      if (pt && Math.hypot(pt.x - p.x, pt.y - p.y) < 140) {
+        this.fx.burst(p.x, p.y - 8, 0xc86bff, 12, { speed: 60, z: 8 });
+        p.x = pt.x; p.y = pt.y; p.invuln = 0.8;
+        this.fx.burst(p.x, p.y - 8, 0xc86bff, 12, { speed: 60, z: 8 });
+        this.sfx('dash');
+        return;
+      }
+    }
+    const hadArmor = s.armor > 0;
     if (s.armor > 0) {
       const absorbed = Math.min(s.armor, dmg);
       s.armor -= absorbed;
       dmg -= absorbed;
       this.sfx(s.armor === 0 ? 'armorBreak' : 'armorHit');
-      if (s.armor === 0) this.fx.burst(p.x, p.y, 0xd0d8e8, 10, { speed: 70, up: 60, z: 10, life: 0.5 });
+      if (s.armor === 0) { this.fx.burst(p.x, p.y, 0xd0d8e8, 10, { speed: 70, up: 60, z: 10, life: 0.5 }); this.armorBroke(); }
     }
     if (dmg > 0) {
       s.hp = Math.max(0, s.hp - dmg);
@@ -268,20 +391,59 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('hurt');
       buzz(60);
     }
-    if (poison && dmg > 0) p.invuln = 0.6;
-    p.invuln = 0.9;
+    p.invuln = hadArmor && dmg === 0 ? 0.6 : 0.9;
     this.fx.shake(2.5);
     this.fx.hitstop(0.06);
     this.fx.burst(p.x, p.y, 0xff4d4d, 6, { speed: 60, z: 10, life: 0.4 });
     if (s.hp <= 0) this.playerDie();
   }
 
-  private playerDie() {
+  /** Hazards (traps, barrels, zones) respect immunities and Trap Sense. */
+  hazardHurt(dmg: number, kind: 'fire' | 'frost' | 'poison' | 'normal', angle: number) {
+    if (this.has('protected_by_traps')) return;
+    if (kind === 'fire' && this.has('fire_immunity')) return;
+    if (kind === 'frost' && this.has('frost_immunity')) return;
+    if (kind === 'poison' && this.has('poison_immunity')) return;
+    this.hurtPlayer(dmg, angle);
+  }
+
+  private armorBroke() {
     const p = this.player;
+    if (this.has('energy_barrier_when_armor_get_broke')) {
+      this.shield = 3;
+      this.shieldSpr?.destroy();
+      this.shieldSpr = this.add.sprite(p.x, p.y - 9, 'wood', 'effects/energy_barrier#0').setDepth(100000).setAlpha(0.85);
+      this.shieldSpr.play({ key: 'wood:effects/energy_barrier#', repeat: -1 });
+    }
+    const novas: [string, Element][] = [['fire_bullets_when_armor_get_broke', 'fire'], ['frost_bullets_when_armor_get_broke', 'frost'], ['poison_bullets_when_armor_get_broke', 'poison'], ['water_bullets_when_armor_get_broke', 'water']];
+    for (const [id, el] of novas) {
+      if (!this.has(id)) continue;
+      for (let i = 0; i < 16; i++)
+        this.bullets.spawn({ x: p.x, y: p.y - 9, angle: (i / 16) * Math.PI * 2, speed: 200, team: 'p', dmg: 4, pack: 'wood', frame: `weapons/bullets_and_granates/${el}_bullets/rifle_bullet#2`, strip: `weapons/bullets_and_granates/${el}_bullets/rifle_bullet`, element: el, life: 0.8, pierce: 1 });
+      this.sfx('explosion', { vol: 0.4, rate: 1.5 });
+    }
+  }
+
+  private playerDie() {
+    const p = this.player, s = Run.s;
+    if (this.has('helmet_of_ressurection') && !s.revived) {
+      s.revived = true;
+      s.hp = Math.ceil(s.maxHp / 2);
+      s.armor = s.maxArmor;
+      p.invuln = 2.5;
+      this.bullets.clearTeam('e');
+      this.banner('Revived!', 0xffa33a);
+      this.sfx('levelUp');
+      this.fx.ring(p.x, p.y - 6, 0xffa33a, 6, 70, 600, 2);
+      this.fx.burst(p.x, p.y - 8, 0xffa33a, 24, { speed: 90, up: 80, z: 10, life: 0.8 });
+      for (const e of this.enemies) if (e.hittable() && Math.hypot(e.x - p.x, e.y - p.y) < 70) e.knock(Math.atan2(e.y - p.y, e.x - p.x), 300);
+      return;
+    }
     p.dead = true;
     p.gun.setVisible(false); p.hand.setVisible(false);
-    p.sprite.stop().setFrame(`players/${Run.s.ranger}/dead`).setVisible(true);
+    p.sprite.stop().setFrame(`players/${s.ranger}/dead`).setVisible(true);
     this.sfx('death');
+    Music.play('death', 0);
     this.fx.shake(4);
     this.bullets.clearTeam('e');
     this.slowmo = 0.3;
@@ -289,7 +451,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1400, () => { this.slowmo = 1; this.events.emit('player-dead'); });
   }
 
-  explode(x: number, y: number, radius: number, dmg: number, team: 'p' | 'e') {
+  explode(x: number, y: number, radius: number, dmg: number, team: 'p' | 'e' | 'n') {
     this.fx.anim(x, y - 8, 'wood', 'effects/explosion/explosion', { depth: y + 10, scale: radius / 28 });
     this.fx.shake(3.5);
     this.fx.hitstop(0.05);
@@ -298,40 +460,131 @@ export class GameScene extends Phaser.Scene {
     this.fx.ring(x, y, 0xffe14d, 4, radius, 300, 2);
     this.sfx('explosion');
     buzz(40);
-    if (team === 'p') {
+    if (team !== 'e') {
       for (const e of this.enemies) {
         if (!e.hittable()) continue;
         const d = Math.hypot(e.x - x, e.y - y);
         if (d < radius + e.def.radius) this.damageEnemy(e, dmg * (1 - (d / (radius + e.def.radius)) * 0.5), false, 'fire', Math.atan2(e.y - y, e.x - x), 160);
       }
     }
+    // chain reaction into nearby props
+    for (const pr of this.props.list) if (!pr.dead && Math.hypot(pr.x - x, pr.y - y) < radius + 6) this.time.delayedCall(90, () => this.props.damage(pr, dmg, team !== 'e'));
     const p = this.player;
     const pd = Math.hypot(p.x - x, p.y - y);
-    if (pd < radius * (team === 'p' ? 0.6 : 1)) this.hurtPlayer(team === 'p' ? 1 : 2, Math.atan2(p.y - y, p.x - x));
+    if (team === 'n' && pd < radius) this.hazardHurt(2, 'fire', Math.atan2(p.y - y, p.x - x));
+    else if (team === 'p' && pd < radius * 0.6) this.hazardHurt(1, 'fire', Math.atan2(p.y - y, p.x - x));
+    else if (team === 'e' && pd < radius) this.hurtPlayer(2, Math.atan2(p.y - y, p.x - x));
   }
 
-  // ---------- rewards / interactables ----------
+  // ---------- rewards / rooms ----------
   private roomClear() {
     this.roomCleared = true;
     this.pickups.magnetAll = true;
     this.bullets.clearTeam('e');
     this.sfx('clear');
+    Music.setIntensity(1);
     this.banner('Room clear!', 0x8fd14f);
-    const d = Run.s.depth;
-    const rare = d % 3 === 2;
-    const c = this.world.randomFloor(this.rng, this.player.x, this.player.y, 40) ?? { x: this.player.x + 20, y: this.player.y };
-    this.time.delayedCall(500, () => this.spawnChest(c.x, c.y, rare ? 'rare' : this.rng.chance(0.3) ? 'supplies' : 'normal'));
-    this.time.delayedCall(900, () => {
-      const st = this.world.randomFloor(this.rng, c.x, c.y, 60) ?? { x: c.x + 40, y: c.y };
-      const spr = this.add.image(st.x, st.y, 'wood', 'tileset/stairs').setOrigin(0.5, 1).setDepth(st.y - 25);
-      spr.setScale(0); this.tweens.add({ targets: spr, scale: 1, duration: 300, ease: 'Back.easeOut' });
-      this.fx.dust(st.x, st.y, 10);
-      this.fx.ring(st.x, st.y - 6, 0xffffff, 4, 26, 500);
-      this.interactables.push({ kind: 'stairs', x: st.x, y: st.y - 4, spr, used: false, age: 0 });
+    const c = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 40) ?? { x: this.player.x + 20, y: this.player.y };
+    this.time.delayedCall(500, () => this.spawnChest(c.x, c.y, this.rngRoom.chance(0.3) ? 'supplies' : 'normal'));
+    const after = () => {
+      const st = this.world.randomFloor(this.rngRoom, c.x, c.y, 60) ?? { x: c.x + 40, y: c.y };
+      this.spawnStairs(st.x, st.y);
+    };
+    // the second combat room of each biome offers a power-up
+    if (Run.s.roomIdx === 1) this.time.delayedCall(1300, () => this.offerPowerups(after));
+    else this.time.delayedCall(900, after);
+  }
+
+  spawnStairs(x: number, y: number) {
+    const pt = this.world.blocked(x, y) ? this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 40) ?? { x, y } : { x, y };
+    const spr = this.add.image(pt.x, pt.y, 'new_tileset', 'tileset/stairs').setOrigin(0.5, 1).setDepth(pt.y - 25);
+    spr.setScale(0);
+    this.tweens.add({ targets: spr, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.fx.dust(pt.x, pt.y, 10);
+    this.fx.ring(pt.x, pt.y - 6, 0xffffff, 4, 26, 500);
+    this.interactables.push({ kind: 'stairs', x: pt.x, y: pt.y - 4, spr, used: false, age: 0 });
+  }
+
+  private offerPowerups(then: () => void) {
+    if (this.player.dead) return;
+    const choices = rollPowerups(Run.s.powerups, 3, () => this.rngRoom.next());
+    if (!choices.length) return then();
+    this.paused = true;
+    Controls.reset();
+    if (DEBUG.bot) { this.paused = false; this.applyPowerup(choices[0]); then(); return; }
+    this.events.emit('powerup-pick', choices, (id: string) => {
+      this.paused = false;
+      this.applyPowerup(id);
+      then();
     });
   }
 
+  applyPowerup(id: string) {
+    const s = Run.s;
+    s.powerups.push(id);
+    const pu = powerupById.get(id)!;
+    if (id === 'max_health_points') { s.maxHp += 2; s.hp = Math.min(s.maxHp, s.hp + 2); }
+    if (id === 'max_armor') { s.maxArmor += 2; s.armor += 2; }
+    if (id === 'get_more_energy') { s.maxEnergy += 60; s.energy += 60; }
+    this.sfx('levelUp');
+    this.fx.ring(this.player.x, this.player.y - 6, 0xffe14d, 6, 40, 500, 2);
+    this.fx.burst(this.player.x, this.player.y - 8, 0xffe14d, 16, { speed: 70, up: 70, z: 10, life: 0.6 });
+    this.say(pu.name, 0xffe14d);
+  }
+
+  private setupTreasure() {
+    this.roomCleared = true;
+    const cx = this.player.x, cy = this.player.y;
+    this.spawnChest(cx, cy - 36, 'big');
+    const m = this.world.randomFloor(this.rngRoom, cx, cy, 50) ?? { x: cx - 60, y: cy };
+    const mach = this.add.sprite(m.x, m.y, 'new_tileset', 'chests/wapons_update_machine/1_wapons_update_machine_1').setOrigin(0.5, 1).setDepth(m.y);
+    mach.play('new_tileset:chests/wapons_update_machine/1_wapons_update_machine');
+    this.interactables.push({ kind: 'upgrade', x: m.x, y: m.y - 2, spr: mach, used: false, age: 0 });
+    for (let i = 0; i < 3; i++) this.pickups.drop('crystal', cx + 30, cy);
+    const st = this.world.randomFloor(this.rngRoom, cx, cy, 80) ?? { x: cx + 60, y: cy };
+    this.spawnStairs(st.x, st.y);
+    this.banner('Treasure room', 0xffe14d);
+  }
+
+  private setupShop() {
+    this.roomCleared = true;
+    const cx = Math.round(this.player.x), cy = Math.round(this.player.y - 40);
+    this.add.image(cx, cy, 'peak', 'merchant/carpet').setScale(2).setDepth(cy - 40);
+    const merchant = this.add.sprite(cx, cy - 4, 'peak', 'merchant/merchant_idle_1').setOrigin(0.5, 1).setDepth(cy - 4);
+    merchant.play('peak:merchant/merchant_idle');
+    this.add.image(cx + 22, cy - 6, 'peak', 'merchant/merchant_bag').setOrigin(0.5, 1).setDepth(cy - 6);
+    const hello = this.add.bitmapText(cx, cy - 36, 'pixel', 'Welcome, ranger!').setOrigin(0.5, 1).setDepth(100002);
+    this.tweens.add({ targets: hello, alpha: 0, delay: 2500, duration: 500 });
+    const pu = rollPowerups(Run.s.powerups, 1, () => this.rngRoom.next())[0];
+    const items: ShopItem[] = [
+      { kind: 'weapon', id: this.randomWeapon(1), price: 0 },
+      { kind: 'weapon', id: this.randomWeapon(0), price: 0 },
+      { kind: 'heal', price: 20 },
+      { kind: 'armor', price: 15 },
+    ];
+    if (pu) items.push({ kind: 'powerup', id: pu, price: 70 });
+    for (const it of items) if (it.kind === 'weapon') it.price = PRICE_BY_RARITY[weaponById.get(it.id!)!.rarity];
+    const spacing = 34, x0 = cx - ((items.length - 1) * spacing) / 2;
+    items.forEach((it, i) => {
+      const x = Math.round(x0 + i * spacing), y = cy + 34;
+      let spr: Phaser.GameObjects.Image;
+      if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; spr = this.add.image(x, y - 8, w.pack, w.frame); this.add.ellipse(x, y, 18, 6, RARITY_COLORS[w.rarity], 0.35).setDepth(y - 2); }
+      else if (it.kind === 'heal') spr = this.add.image(x, y - 6, 'wood', 'objects/medikits/medikit/medikit_1');
+      else if (it.kind === 'armor') spr = this.add.image(x, y - 6, 'wood', 'objects/helmets/small_helmets/small_helmets_1');
+      else if (it.kind === 'energy') spr = this.add.image(x, y - 6, 'wood', 'objects/energy_cell/big_energy_cell/big_enery_cell_1');
+      else spr = this.add.image(x, y - 8, 'wood', `power_ups/${it.id}`);
+      spr.setDepth(y);
+      const price = this.add.bitmapText(x + 4, y + 9, 'num', String(it.price)).setOrigin(0.5).setDepth(y + 1);
+      const coin = this.add.image(Math.round(x + 4 - price.width / 2 - 5), y + 9, 'wood', 'hud/money_icon').setDepth(y + 1);
+      this.interactables.push({ kind: 'shop', x, y, spr, extra: [price, coin], item: it, used: false, age: 0 });
+    });
+    const st = this.world.randomFloor(this.rngRoom, cx, cy + 40, 90) ?? { x: cx + 80, y: cy + 60 };
+    this.spawnStairs(st.x, st.y);
+    this.banner('Wandering merchant', 0xc86bff);
+  }
+
   spawnChest(x: number, y: number, kind: 'normal' | 'rare' | 'supplies' | 'big') {
+    if (this.world.blocked(x, y)) { const p = this.world.randomFloor(this.rngRoom, x, y, 0); if (p) { x = p.x; y = p.y; } }
     const base = kind === 'rare' ? 'rare_chest/rare_chest' : kind === 'supplies' ? 'supplies_chest/supplies_chest' : kind === 'big' ? 'big_chest/big_chest' : 'normal_chest/normal_chest';
     const spr = this.add.sprite(x, y, 'wood', `objects/chests/${base}_1`).setOrigin(0.5, 1).setDepth(y);
     spr.setData('anim', `wood:objects/chests/${base}`);
@@ -349,9 +602,20 @@ export class GameScene extends Phaser.Scene {
 
   randomWeapon(minRarity = 0): string {
     const d = Run.s.depth;
-    const r = Math.min(4, Math.max(minRarity, Math.floor(Math.pow(this.rng.next(), 1.6 - Math.min(1, d * 0.08)) * 5)));
+    const r = Math.min(4, Math.max(minRarity, Math.floor(Math.pow(this.rngRoom.next(), 1.6 - Math.min(1, d * 0.08)) * 5)));
     const options = WEAPONS.filter((w) => w.rarity === r && !Run.s.weapons.includes(w.id));
-    return this.rng.pick(options.length ? options : WEAPONS).id;
+    return this.rngRoom.pick(options.length ? options : WEAPONS).id;
+  }
+
+  private takeWeapon(id: string, x: number, y: number) {
+    const s = Run.s;
+    if (s.weapons.length < this.maxWeapons()) { s.weapons.push(id); s.cur = s.weapons.length - 1; }
+    else { const old = s.weapons[s.cur]; s.weapons[s.cur] = id; this.dropWeapon(old, x, y); }
+    this.player.refreshGun();
+  }
+
+  private say(text: string, color = 0xffffff) {
+    this.fx.number(this.player.x, this.player.y - 26, text, color);
   }
 
   private interact(it: Interactable) {
@@ -364,30 +628,71 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(250, () => {
         if (it.chest === 'normal') { this.pickups.coins(8 + s.depth * 2, it.x, it.y - 6); for (let i = 0; i < 4; i++) this.pickups.drop('energy', it.x, it.y - 6); }
         if (it.chest === 'supplies') { this.pickups.drop(s.hp < s.maxHp ? 'heal' : 'armor', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); }
-        if (it.chest === 'rare' || it.chest === 'big') { this.dropWeapon(this.randomWeapon(it.chest === 'big' ? 3 : 1), it.x, it.y + 14); this.pickups.coins(5, it.x, it.y - 6); }
+        if (it.chest === 'rare' || it.chest === 'big') { this.dropWeapon(this.randomWeapon(it.chest === 'big' ? 2 : 1), it.x, it.y + 14); this.pickups.coins(10, it.x, it.y - 6); }
       });
       this.tweens.add({ targets: it.spr, alpha: 0, delay: 2500, duration: 500 });
     } else if (it.kind === 'weapon') {
       it.used = true;
-      const id = it.weapon!;
-      const w = weaponById.get(id)!;
-      if (s.weapons.length < 2) { s.weapons.push(id); s.cur = s.weapons.length - 1; }
-      else { const old = s.weapons[s.cur]; s.weapons[s.cur] = id; this.dropWeapon(old, it.x, it.y); }
-      this.player.refreshGun();
+      const w = weaponById.get(it.weapon!)!;
+      this.takeWeapon(it.weapon!, it.x, it.y);
       this.sfx('pickup');
-      this.fx.number(it.x, it.y - 16, w.name, RARITY_COLORS[w.rarity]);
+      this.say(w.name, RARITY_COLORS[w.rarity]);
       it.spr.destroy(); it.extra?.forEach((o) => o.destroy());
+    } else if (it.kind === 'shop') {
+      const item = it.item!;
+      if (s.coins < item.price) { this.sfx('noEnergy'); this.say('Not enough coins', 0xff6b6b); return; }
+      if (item.kind === 'heal' && s.hp >= s.maxHp) { this.sfx('noEnergy'); this.say('HP is full', 0xb8b0c8); return; }
+      if (item.kind === 'armor' && s.armor >= s.maxArmor) { this.sfx('noEnergy'); this.say('Armor is full', 0xb8b0c8); return; }
+      s.coins -= item.price;
+      it.used = true;
+      this.sfx('coin'); this.sfx('pickup');
+      if (item.kind === 'weapon') { this.takeWeapon(item.id!, it.x, it.y + 14); const w = weaponById.get(item.id!)!; this.say(w.name, RARITY_COLORS[w.rarity]); }
+      if (item.kind === 'heal') { s.hp = Math.min(s.maxHp, s.hp + 2 + this.bonus('heal')); this.sfx('heal'); }
+      if (item.kind === 'armor') s.armor = Math.min(s.maxArmor, s.armor + 2);
+      if (item.kind === 'energy') s.energy = Math.min(s.maxEnergy, s.energy + 80);
+      if (item.kind === 'powerup') this.applyPowerup(item.id!);
+      this.fx.burst(it.x, it.y - 6, 0xffe14d, 10, { speed: 50, up: 60, life: 0.5 });
+      it.spr.destroy(); it.extra?.forEach((o) => o.destroy());
+    } else if (it.kind === 'upgrade') {
+      const w = this.player.weapon;
+      const lvl = this.upgradeLevel(w.id);
+      if (lvl >= 3) { this.sfx('noEnergy'); this.say('Fully upgraded!', 0xffe14d); return; }
+      const cost = this.upgradeCost(w);
+      if (s.coins < cost) { this.sfx('noEnergy'); this.say(`Need ${cost} coins`, 0xff6b6b); return; }
+      s.coins -= cost;
+      s.upgrades[w.id] = lvl + 1;
+      this.sfx('levelUp');
+      this.fx.burst(it.x, it.y - 8, 0x4fc3ff, 16, { speed: 60, up: 90, life: 0.6 });
+      this.fx.ring(this.player.x, this.player.y - 6, 0x4fc3ff, 4, 30, 400, 2);
+      this.say(`${w.name} +${lvl + 1}`, 0x4fc3ff);
+      this.player.gun.setTintFill(0xffffff);
+      this.time.delayedCall(120, () => this.player.gun.clearTint());
+      this.nearest = null; // refresh label
     } else if (it.kind === 'stairs') {
       it.used = true;
       this.sfx('stairs');
-      this.player.dead = true; // freeze input
+      this.player.dead = true; // freeze input during the transition
       this.tweens.add({ targets: [this.player.sprite, this.player.gun, this.player.hand], scale: 0, angle: 360, duration: 400 });
       this.cameras.main.fadeOut(450, 27, 20, 38);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        s.depth++;
-        this.scene.restart();
-      });
+      this.cameras.main.once('camerafadeoutcomplete', () => this.nextRoom());
     }
+  }
+
+  upgradeCost(w: WeaponDef) {
+    return 20 + this.upgradeLevel(w.id) * 20 + w.rarity * 8;
+  }
+
+  private nextRoom() {
+    const s = Run.s;
+    s.depth++;
+    s.roomIdx++;
+    if (s.roomIdx >= s.plan.length) {
+      // biome complete — the overworld will choose the next biome (Stage 4); until then loop with harder plans
+      s.biomesCleared++;
+      s.roomIdx = 0;
+      s.plan = biomePlan(s.biomesCleared);
+    }
+    this.scene.restart({ fresh: false });
   }
 
   swapWeapon() {
@@ -397,7 +702,8 @@ export class GameScene extends Phaser.Scene {
     this.player.refreshGun();
     this.sfx('swap');
     const w = this.player.weapon;
-    this.fx.number(this.player.x, this.player.y - 24, w.name, RARITY_COLORS[w.rarity]);
+    const lvl = this.upgradeLevel(w.id);
+    this.say(`${w.name}${lvl ? ' +' + lvl : ''}`, RARITY_COLORS[w.rarity]);
   }
 
   // ---------- frame ----------
@@ -414,6 +720,27 @@ export class GameScene extends Phaser.Scene {
     return { move, fire };
   }
 
+  /** QA autopilot: fight, loot, take stairs. Only active with ?bot. */
+  private botT = 0;
+  private botDir = new Phaser.Math.Vector2();
+  private bot() {
+    const p = this.player;
+    this.botT -= 1 / 60;
+    let target: { x: number; y: number } | null = null;
+    if (!this.roomCleared || this.enemies.length) {
+      const e = this.enemies.filter((x) => x.hittable()).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (e && Math.hypot(e.x - p.x, e.y - p.y) > 70) target = e;
+    } else {
+      const items = this.interactables.filter((it) => !it.used && it.kind !== 'shop' && it.kind !== 'upgrade');
+      const pref = items.find((it) => it.kind === 'chest') ?? items.find((it) => it.kind === 'weapon' && weaponById.get(it.weapon!)!.rarity > this.player.weapon.rarity) ?? items.find((it) => it.kind === 'stairs');
+      if (pref) target = pref;
+      if (this.nearest && this.nearest === pref) Controls.interactPressed = true;
+    }
+    if (target) { const d = this.world.pathDir(p.x, p.y - 3, target.x, target.y); if (d) this.botDir.set(d[0], d[1]); }
+    else if (this.botT <= 0) { this.botT = 0.6; const a = Math.random() * Math.PI * 2; this.botDir.set(Math.cos(a), Math.sin(a)); }
+    return { move: this.botDir.clone(), fire: !this.roomCleared || this.enemies.length > 0 };
+  }
+
   private autoAim(move: Phaser.Math.Vector2) {
     const p = this.player;
     if (Controls.mouseAim && !this.sys.game.device.input.touch) {
@@ -423,37 +750,51 @@ export class GameScene extends Phaser.Scene {
     let best: Enemy | null = null, bd = 1e9;
     for (const e of this.enemies) {
       if (!e.hittable()) continue;
-      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const d = Math.hypot(e.x - p.x, e.y - p.y) - (e instanceof Boss ? 40 : 0);
       if (d > 240 || d >= bd) continue;
       if (!this.world.los(p.x, p.y - 9, e.x, e.y - e.def.height / 2)) continue;
       bd = d; best = e;
+    }
+    // no enemy in sight: aim at nearby breakables, else where you're walking
+    if (!best && !this.roomCleared) {
+      let bp: { x: number; y: number } | null = null, pd = 90;
+      for (const pr of this.props.list) {
+        if (pr.dead || pr.kind === 'rock' || pr.kind === 'firetrap' || pr.kind === 'metal') continue;
+        const d = Math.hypot(pr.x - p.x, pr.y - p.y);
+        if (d < pd && this.world.los(p.x, p.y - 9, pr.x, pr.y - 8)) { pd = d; bp = pr; }
+      }
+      if (bp) { p.setAim(Math.atan2(bp.y - 8 - (p.y - 9), bp.x - p.x)); return null; }
     }
     if (best) p.setAim(Math.atan2(best.y - best.def.height / 2 - (p.y - 9), best.x - p.x));
     else if (move.lengthSq() > 0.05) p.setAim(Math.atan2(move.y, move.x));
     return best;
   }
 
-  target: Enemy | null = null;
-
   update(_t: number, dtMs: number) {
-    let dt = Math.min(dtMs, 50) / 1000 * this.slowmo;
+    const dt = (Math.min(dtMs, 50) / 1000) * this.slowmo;
     const s = Run.s;
-    if (!this.player.dead) s.time += dt;
     this.fx.update(dt);
+    if (this.paused) { this.updateCamera(dt); return; }
+    if (!this.player.dead) s.time += dt;
     if (this.fx.freeze > 0) { this.fx.freeze -= dt; this.updateCamera(dt); return; }
 
-    const { move, fire } = this.readInput();
+    let { move, fire } = this.readInput();
+    if (DEBUG.bot) ({ move, fire } = this.bot());
     this.target = this.autoAim(move);
     const near = this.nearest;
-    // fire button doubles as "interact" when standing at something
     if (Controls.interactPressed && near && !near.used && !this.player.dead) this.interact(near);
     if (Controls.swapPressed) this.swapWeapon();
     Controls.interactPressed = Controls.swapPressed = Controls.skillPressed = false;
     this.player.update(dt, this.player.dead ? new Phaser.Math.Vector2() : move, fire && !near && !this.player.dead);
 
+    if (this.shield > 0) {
+      this.shield -= dt;
+      this.shieldSpr?.setPosition(Math.round(this.player.x), Math.round(this.player.y - 9)).setAlpha(this.shield < 0.8 && Math.floor(this.shield * 10) % 2 ? 0.3 : 0.85);
+      if (this.shield <= 0) { this.shieldSpr?.destroy(); this.shieldSpr = undefined; }
+    }
+
     this.world.updateFlow(this.player.x, this.player.y);
     for (const e of this.enemies) e.update(dt);
-    // contact damage
     for (const e of this.enemies) {
       if (!e.hittable() || !e.def.contact || e.def.flying) continue;
       const r = e.def.radius * e.scale + 4;
@@ -461,10 +802,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.bullets.update(dt);
     this.pickups.update(dt);
+    this.props.update(dt);
     this.enemies = this.enemies.filter((e) => e.alive);
 
-    // waves
-    if (!this.roomCleared && this.enemies.length === 0) {
+    if (!this.roomCleared && this.roomType === 'combat' && this.enemies.length === 0) {
       this.waveDelay -= dt;
       if (this.waveDelay <= 0) {
         if (this.waveIdx < this.waves.length) { this.spawnWave(); this.waveDelay = 0.8; }
@@ -476,19 +817,29 @@ export class GameScene extends Phaser.Scene {
     let nb: Interactable | null = null, nd = 22;
     for (const it of this.interactables) {
       it.age += dt;
-      if (it.kind === 'weapon' && !it.used) it.spr.setY(Math.round(it.y - 7 + Math.sin(it.age * 3) * 1.5));
       if (it.used) continue;
+      if (it.kind === 'weapon') it.spr.setY(Math.round(it.y - 7 + Math.sin(it.age * 3) * 1.5));
+      if (it.kind === 'shop') it.spr.setY(Math.round(it.y - 8 + Math.sin(it.age * 3 + it.x) * 1.5));
       const d = Math.hypot(it.x - this.player.x, it.y - this.player.y);
       if (d < nd) { nd = d; nb = it; }
     }
-    this.interactables = this.interactables.filter((it) => !(it.used && it.kind === 'weapon'));
+    this.interactables = this.interactables.filter((it) => !(it.used && (it.kind === 'weapon' || it.kind === 'shop')));
     if (nb !== this.nearest) {
       this.nearest = nb;
       this.labelTxt?.destroy(); this.labelTxt = undefined;
-      if (nb?.kind === 'weapon') {
-        const w = weaponById.get(nb.weapon!)!;
-        this.labelTxt = this.add.bitmapText(nb.x, nb.y - 18, 'pixel', w.name).setOrigin(0.5, 1).setTint(RARITY_COLORS[w.rarity]).setDepth(100002);
+      let label = '', color = 0xffffff;
+      if (nb?.kind === 'weapon') { const w = weaponById.get(nb.weapon!)!; label = w.name; color = RARITY_COLORS[w.rarity]; }
+      if (nb?.kind === 'shop') {
+        const it = nb.item!;
+        if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; label = w.name; color = RARITY_COLORS[w.rarity]; }
+        else if (it.kind === 'powerup') { const pu = powerupById.get(it.id!)!; label = `${pu.name}: ${pu.desc}`; color = 0xffe14d; }
+        else label = it.kind === 'heal' ? 'Medkit +2 HP' : it.kind === 'armor' ? 'Helmet +2 armor' : 'Energy cell';
       }
+      if (nb?.kind === 'upgrade') {
+        const w = this.player.weapon, lvl = this.upgradeLevel(w.id);
+        label = lvl >= 3 ? `${w.name} is maxed` : `Upgrade ${w.name} to +${lvl + 1}: ${this.upgradeCost(w)} coins`; color = 0x4fc3ff;
+      }
+      if (label) this.labelTxt = this.add.bitmapText(Math.round(nb!.x), Math.round(nb!.y - 22), 'pixel', label).setOrigin(0.5, 1).setTint(color).setDepth(100002);
     }
 
     this.drawHpBars();
@@ -498,7 +849,7 @@ export class GameScene extends Phaser.Scene {
   private drawHpBars() {
     const g = this.hpGfx.clear();
     for (const e of this.enemies) {
-      if (!e.showHp()) continue;
+      if (!e.showHp() || e instanceof Boss) continue;
       const w = Math.max(12, Math.round(e.def.radius * 2 * e.scale)), x = Math.round(e.x - w / 2), y = Math.round(e.y - e.def.height * e.scale - 6);
       g.fillStyle(0x140f1e, 1).fillRect(x - 1, y - 1, w + 2, 4);
       g.fillStyle(0x5a1e28, 1).fillRect(x, y, w, 2);
@@ -510,7 +861,8 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main, p = this.player;
     const vw = this.scale.width, vh = this.scale.height;
     const look = 18;
-    const tx = p.x + Math.cos(p.aim) * look - vw / 2, ty = p.y - 10 + Math.sin(p.aim) * look * 0.6 - vh / 2;
+    let tx = p.x + Math.cos(p.aim) * look - vw / 2, ty = p.y - 10 + Math.sin(p.aim) * look * 0.6 - vh / 2;
+    if (this.boss?.alive) { tx += (this.boss.x - p.x) * 0.25; ty += (this.boss.y - p.y) * 0.25; }
     const k = 1 - Math.exp(-dt * 8);
     this.camX += (tx - this.camX) * k;
     this.camY += (ty - this.camY) * k;

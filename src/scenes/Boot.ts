@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TERRAIN } from '../map/tilesets';
 
 /** Packs loaded at boot. Biome packs will be streamed per world later. */
-export const BOOT_PACKS = ['wood', 'new_tileset'];
+export const BOOT_PACKS = ['wood', 'new_tileset', 'peak'];
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -42,12 +42,13 @@ export function registerAnims(scene: Phaser.Scene, p: string) {
   for (const [name, frames] of Object.entries(anims)) {
     const key = `${p}:${name}`;
     if (scene.anims.exists(key)) continue;
-    const fast = /walk|run|explosion|attack|bite/.test(name);
+    const leaf = name.split('/').pop()!;
+    const fast = /walk|run|explosion|attack|bite/.test(leaf);
     scene.anims.create({
       key,
       frames: frames.map((frame) => ({ key: p, frame })),
       frameRate: fast ? 12 : 8,
-      repeat: /explosion|dead|chest|melee_attack/.test(name) ? 0 : -1,
+      repeat: /explosion|dead|_chest|melee_attack/.test(leaf) ? 0 : -1,
     });
   }
 }
