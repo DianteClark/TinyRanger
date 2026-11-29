@@ -1,0 +1,251 @@
+{
+ "packs": [
+  {
+   "key": "castle",
+   "textures": [
+    "castle-0.png"
+   ],
+   "frames": 152,
+   "anims": 23,
+   "tilesets": [
+    "castle__castle_tileset.png",
+    "castle__flowers_plains_tileset.png"
+   ]
+  },
+  {
+   "key": "cave",
+   "textures": [
+    "cave-0.png"
+   ],
+   "frames": 248,
+   "anims": 33,
+   "tilesets": [
+    "cave__cave_tileset.png",
+    "cave__toxic_crater_tileset.png",
+    "cave__wood_tileset_floor.png"
+   ]
+  },
+  {
+   "key": "christmas",
+   "textures": [
+    "christmas-0.png"
+   ],
+   "frames": 207,
+   "anims": 37,
+   "tilesets": [
+    "christmas__christmas_tileset.png"
+   ]
+  },
+  {
+   "key": "city",
+   "textures": [
+    "city-0.png"
+   ],
+   "frames": 144,
+   "anims": 22,
+   "tilesets": [
+    "city__city_tileset.png"
+   ]
+  },
+  {
+   "key": "desert",
+   "textures": [
+    "desert-0.png"
+   ],
+   "frames": 208,
+   "anims": 27,
+   "tilesets": [
+    "desert__desert_map_tileset_8x8.png",
+    "desert__hot_desert_tileset.png",
+    "desert__ruinisandpryramid_tileset.png",
+    "desert__undersand_cave_tileset.png"
+   ]
+  },
+  {
+   "key": "forest",
+   "textures": [
+    "forest-0.png"
+   ],
+   "frames": 327,
+   "anims": 51,
+   "tilesets": [
+    "forest__foggy_forest_tileset.png",
+    "forest__forest_tileset.png",
+    "forest__forest_world_map_tileset_8x8.png"
+   ]
+  },
+  {
+   "key": "frosty_forest",
+   "textures": [
+    "frosty_forest-0.png"
+   ],
+   "frames": 124,
+   "anims": 22,
+   "tilesets": [
+    "frosty_forest__floating_island_world_map_tileset_8x8.png",
+    "frosty_forest__frosty_forest_tileset.png",
+    "frosty_forest__frosty_forest_world_map_tileset_8x8.png"
+   ]
+  },
+  {
+   "key": "halloween",
+   "textures": [
+    "halloween-0.png"
+   ],
+   "frames": 157,
+   "anims": 24,
+   "tilesets": [
+    "halloween__halloween_tileset.png"
+   ]
+  },
+  {
+   "key": "ice_crystal_peak",
+   "textures": [
+    "ice_crystal_peak-0.png"
+   ],
+   "frames": 147,
+   "anims": 28,
+   "tilesets": [
+    "ice_crystal_peak__crystal_peak_tileset.png",
+    "ice_crystal_peak__crystal_peak_world_map_8x8_tileset.png"
+   ]
+  },
+  {
+   "key": "jungle",
+   "textures": [
+    "jungle-0.png"
+   ],
+   "frames": 164,
+   "anims": 31,
+   "tilesets": [
+    "jungle__island_world_map_tileset_8x8.png",
+    "jungle__jungle_temple_tileset.png",
+    "jungle__jungle_tileset.png"
+   ]
+  },
+  {
+   "key": "lost_world",
+   "textures": [
+    "lost_world-0.png"
+   ],
+   "frames": 168,
+   "anims": 31,
+   "tilesets": [
+    "lost_world__lost_world_tileset.png"
+   ]
+  },
+  {
+   "key": "mountain",
+   "textures": [
+    "mountain-0.png"
+   ],
+   "frames": 251,
+   "anims": 44,
+   "tilesets": [
+    "mountain__crystal_cave_tileset.png",
+    "mountain__mountain_world_map_tileset_8x8.png",
+    "mountain__rocky_mountain_tileset.png"
+   ]
+  },
+  {
+   "key": "new_tileset",
+   "textures": [
+    "new_tileset-0.png"
+   ],
+   "frames": 123,
+   "anims": 12,
+   "tilesets": [
+    "new_tileset__new_tileset.png"
+   ]
+  },
+  {
+   "key": "peak",
+   "textures": [
+    "peak-0.png"
+   ],
+   "frames": 204,
+   "anims": 31,
+   "tilesets": [
+    "peak__peak_world_map_tileset_8x8.png",
+    "peak__windy_peak_tileset.png"
+   ]
+  },
+  {
+   "key": "pirates_cave",
+   "textures": [
+    "pirates_cave-0.png"
+   ],
+   "frames": 267,
+   "anims": 38,
+   "tilesets": [
+    "pirates_cave__golden_chamber_tileset.png",
+    "pirates_cave__pirates_cave_tileset.png"
+   ]
+  },
+  {
+   "key": "tiny_house",
+   "textures": [
+    "tiny_house-0.png"
+   ],
+   "frames": 140,
+   "anims": 20,
+   "tilesets": [
+    "tiny_house__camp_fire_tileset.png",
+    "tiny_house__tiny_house_tileset.png"
+   ]
+  },
+  {
+   "key": "underwater",
+   "textures": [
+    "underwater-0.png"
+   ],
+   "frames": 235,
+   "anims": 34,
+   "tilesets": [
+    "underwater__sea_tileset.png",
+    "underwater__sea_world_map_tileset_8x8.png",
+    "underwater__underwater_ruinis_tileset.png"
+   ]
+  },
+  {
+   "key": "void_realm",
+   "textures": [
+    "void_realm-0.png"
+   ],
+   "frames": 241,
+   "anims": 32,
+   "tilesets": [
+    "void_realm__chasm_tileset.png",
+    "void_realm__dark_fortress_tileset.png",
+    "void_realm__dark_plain_tileset.png",
+    "void_realm__silent_hill_tileset.png",
+    "void_realm__void_realm_world_map_8x8_tileset.png"
+   ]
+  },
+  {
+   "key": "vulcano",
+   "textures": [
+    "vulcano-0.png"
+   ],
+   "frames": 312,
+   "anims": 39,
+   "tilesets": [
+    "vulcano__lavahills_tileset.png",
+    "vulcano__vulcano_cave_tileset.png",
+    "vulcano__vulcano_world_map_8x8_tileset.png"
+   ]
+  },
+  {
+   "key": "wood",
+   "textures": [
+    "wood-0.png"
+   ],
+   "frames": 639,
+   "anims": 77,
+   "tilesets": [
+    "wood__wood_tileset.png",
+    "wood__wood_world_map_tileset_8x8.png"
+   ]
+  }
+ ]
+}

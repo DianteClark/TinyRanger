@@ -1,0 +1,206 @@
+{
+ "enemies/enemy_1/enemy_1_idle": [
+  "enemies/enemy_1/enemy_1_idle_1",
+  "enemies/enemy_1/enemy_1_idle_2",
+  "enemies/enemy_1/enemy_1_idle_3",
+  "enemies/enemy_1/enemy_1_idle_4"
+ ],
+ "enemies/enemy_1/enemy_1_shot": [
+  "enemies/enemy_1/enemy_1_shot_1",
+  "enemies/enemy_1/enemy_1_shot_2",
+  "enemies/enemy_1/enemy_1_shot_3",
+  "enemies/enemy_1/enemy_1_shot_4"
+ ],
+ "enemies/enemy_1/enemy_1_walk": [
+  "enemies/enemy_1/enemy_1_walk_1",
+  "enemies/enemy_1/enemy_1_walk_2",
+  "enemies/enemy_1/enemy_1_walk_3",
+  "enemies/enemy_1/enemy_1_walk_4",
+  "enemies/enemy_1/enemy_1_walk_5",
+  "enemies/enemy_1/enemy_1_walk_6"
+ ],
+ "enemies/enemy_10/enemy_10_idle": [
+  "enemies/enemy_10/enemy_10_idle_1",
+  "enemies/enemy_10/enemy_10_idle_2",
+  "enemies/enemy_10/enemy_10_idle_3",
+  "enemies/enemy_10/enemy_10_idle_4"
+ ],
+ "enemies/enemy_10/enemy_10_walk": [
+  "enemies/enemy_10/enemy_10_walk_1",
+  "enemies/enemy_10/enemy_10_walk_2",
+  "enemies/enemy_10/enemy_10_walk_3",
+  "enemies/enemy_10/enemy_10_walk_4"
+ ],
+ "enemies/enemy_11/double_rotation_bullet": [
+  "enemies/enemy_11/double_rotation_bullet1",
+  "enemies/enemy_11/double_rotation_bullet2",
+  "enemies/enemy_11/double_rotation_bullet3",
+  "enemies/enemy_11/double_rotation_bullet4",
+  "enemies/enemy_11/double_rotation_bullet5"
+ ],
+ "enemies/enemy_11/enemy_11_idle": [
+  "enemies/enemy_11/enemy_11_idle_1",
+  "enemies/enemy_11/enemy_11_idle_2",
+  "enemies/enemy_11/enemy_11_idle_3",
+  "enemies/enemy_11/enemy_11_idle_4"
+ ],
+ "enemies/enemy_11/enemy_11_walk": [
+  "enemies/enemy_11/enemy_11_walk_1",
+  "enemies/enemy_11/enemy_11_walk_2",
+  "enemies/enemy_11/enemy_11_walk_3",
+  "enemies/enemy_11/enemy_11_walk_4",
+  "enemies/enemy_11/enemy_11_walk_5",
+  "enemies/enemy_11/enemy_11_walk_6"
+ ],
+ "enemies/enemy_12/enemy_12_idle": [
+  "enemies/enemy_12/enemy_12_idle_1",
+  "enemies/enemy_12/enemy_12_idle_2",
+  "enemies/enemy_12/enemy_12_idle_3",
+  "enemies/enemy_12/enemy_12_idle_4"
+ ],
+ "enemies/enemy_12/enemy_12_walk": [
+  "enemies/enemy_12/enemy_12_walk_1",
+  "enemies/enemy_12/enemy_12_walk_2",
+  "enemies/enemy_12/enemy_12_walk_3",
+  "enemies/enemy_12/enemy_12_walk_4"
+ ],
+ "enemies/enemy_2/enemy_2_idle": [
+  "enemies/enemy_2/enemy_2_idle_1",
+  "enemies/enemy_2/enemy_2_idle_2",
+  "enemies/enemy_2/enemy_2_idle_3",
+  "enemies/enemy_2/enemy_2_idle_4"
+ ],
+ "enemies/enemy_2/enemy_2_walk": [
+  "enemies/enemy_2/enemy_2_walk_1",
+  "enemies/enemy_2/enemy_2_walk_2",
+  "enemies/enemy_2/enemy_2_walk_3",
+  "enemies/enemy_2/enemy_2_walk_4",
+  "enemies/enemy_2/enemy_2_walk_5",
+  "enemies/enemy_2/enemy_2_walk_6"
+ ],
+ "enemies/enemy_3/enemy_3_active": [
+  "enemies/enemy_3/enemy_3_active_1",
+  "enemies/enemy_3/enemy_3_active_2",
+  "enemies/enemy_3/enemy_3_active_3",
+  "enemies/enemy_3/enemy_3_active_4"
+ ],
+ "enemies/enemy_3/enemy_3_attack": [
+  "enemies/enemy_3/enemy_3_attack_1",
+  "enemies/enemy_3/enemy_3_attack_2",
+  "enemies/enemy_3/enemy_3_attack_3",
+  "enemies/enemy_3/enemy_3_attack_4",
+  "enemies/enemy_3/enemy_3_attack_5",
+  "enemies/enemy_3/enemy_3_attack_6"
+ ],
+ "enemies/enemy_3/enemy_3_idle": [
+  "enemies/enemy_3/enemy_3_idle_1",
+  "enemies/enemy_3/enemy_3_idle_2",
+  "enemies/enemy_3/enemy_3_idle_3",
+  "enemies/enemy_3/enemy_3_idle_4"
+ ],
+ "enemies/enemy_4/enemy_4": [
+  "enemies/enemy_4/enemy_4_1",
+  "enemies/enemy_4/enemy_4_2"
+ ],
+ "enemies/enemy_4/enemy_4_attack": [
+  "enemies/enemy_4/enemy_4_attack_1",
+  "enemies/enemy_4/enemy_4_attack_2",
+  "enemies/enemy_4/enemy_4_attack_3"
+ ],
+ "enemies/enemy_5/enemy_5_idle": [
+  "enemies/enemy_5/enemy_5_idle_1",
+  "enemies/enemy_5/enemy_5_idle_2",
+  "enemies/enemy_5/enemy_5_idle_3",
+  "enemies/enemy_5/enemy_5_idle_4"
+ ],
+ "enemies/enemy_5/enemy_5_walk": [
+  "enemies/enemy_5/enemy_5_walk_1",
+  "enemies/enemy_5/enemy_5_walk_2",
+  "enemies/enemy_5/enemy_5_walk_3",
+  "enemies/enemy_5/enemy_5_walk_4"
+ ],
+ "enemies/enemy_6/enemy_6_idle": [
+  "enemies/enemy_6/enemy_6_idle_1",
+  "enemies/enemy_6/enemy_6_idle_2",
+  "enemies/enemy_6/enemy_6_idle_3",
+  "enemies/enemy_6/enemy_6_idle_4"
+ ],
+ "enemies/enemy_6/enemy_6_walk": [
+  "enemies/enemy_6/enemy_6_walk_1",
+  "enemies/enemy_6/enemy_6_walk_2",
+  "enemies/enemy_6/enemy_6_walk_3",
+  "enemies/enemy_6/enemy_6_walk_4"
+ ],
+ "enemies/enemy_7/enemy_7_chase": [
+  "enemies/enemy_7/enemy_7_chase_1",
+  "enemies/enemy_7/enemy_7_chase_2",
+  "enemies/enemy_7/enemy_7_chase_3",
+  "enemies/enemy_7/enemy_7_chase_4",
+  "enemies/enemy_7/enemy_7_chase_5",
+  "enemies/enemy_7/enemy_7_chase_6"
+ ],
+ "enemies/enemy_7/enemy_7_idle": [
+  "enemies/enemy_7/enemy_7_idle_1",
+  "enemies/enemy_7/enemy_7_idle_2",
+  "enemies/enemy_7/enemy_7_idle_3",
+  "enemies/enemy_7/enemy_7_idle_4"
+ ],
+ "enemies/enemy_7/enemy_7_walk": [
+  "enemies/enemy_7/enemy_7_walk_1",
+  "enemies/enemy_7/enemy_7_walk_2",
+  "enemies/enemy_7/enemy_7_walk_3",
+  "enemies/enemy_7/enemy_7_walk_4",
+  "enemies/enemy_7/enemy_7_walk_5",
+  "enemies/enemy_7/enemy_7_walk_6"
+ ],
+ "enemies/enemy_8/enemy_8_idle": [
+  "enemies/enemy_8/enemy_8_idle_1",
+  "enemies/enemy_8/enemy_8_idle_2",
+  "enemies/enemy_8/enemy_8_idle_3",
+  "enemies/enemy_8/enemy_8_idle_4"
+ ],
+ "enemies/enemy_8/enemy_8_shot": [
+  "enemies/enemy_8/enemy_8_shot_1",
+  "enemies/enemy_8/enemy_8_shot_2",
+  "enemies/enemy_8/enemy_8_shot_3",
+  "enemies/enemy_8/enemy_8_shot_4",
+  "enemies/enemy_8/enemy_8_shot_5"
+ ],
+ "enemies/enemy_8/enemy_8_walk": [
+  "enemies/enemy_8/enemy_8_walk_1",
+  "enemies/enemy_8/enemy_8_walk_2",
+  "enemies/enemy_8/enemy_8_walk_3",
+  "enemies/enemy_8/enemy_8_walk_4",
+  "enemies/enemy_8/enemy_8_walk_5",
+  "enemies/enemy_8/enemy_8_walk_6"
+ ],
+ "enemies/enemy_9/enemy_9_attack": [
+  "enemies/enemy_9/enemy_9_attack_1",
+  "enemies/enemy_9/enemy_9_attack_2",
+  "enemies/enemy_9/enemy_9_attack_3",
+  "enemies/enemy_9/enemy_9_attack_4",
+  "enemies/enemy_9/enemy_9_attack_5",
+  "enemies/enemy_9/enemy_9_attack_6",
+  "enemies/enemy_9/enemy_9_attack_7"
+ ],
+ "enemies/enemy_9/enemy_9_idle": [
+  "enemies/enemy_9/enemy_9_idle_1",
+  "enemies/enemy_9/enemy_9_idle_2",
+  "enemies/enemy_9/enemy_9_idle_3",
+  "enemies/enemy_9/enemy_9_idle_4"
+ ],
+ "enemies/enemy_9/enemy_9_walk": [
+  "enemies/enemy_9/enemy_9_walk_1",
+  "enemies/enemy_9/enemy_9_walk_2",
+  "enemies/enemy_9/enemy_9_walk_3",
+  "enemies/enemy_9/enemy_9_walk_4",
+  "enemies/enemy_9/enemy_9_walk_5",
+  "enemies/enemy_9/enemy_9_walk_6"
+ ],
+ "enemies/enemy_9/flame/flame": [
+  "enemies/enemy_9/flame/flame_1",
+  "enemies/enemy_9/flame/flame_2",
+  "enemies/enemy_9/flame/flame_3",
+  "enemies/enemy_9/flame/flame_4"
+ ]
+}

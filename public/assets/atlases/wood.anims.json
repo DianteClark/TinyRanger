@@ -1,0 +1,627 @@
+{
+ "effects/explosion/explosion": [
+  "effects/explosion/explosion_1",
+  "effects/explosion/explosion_2",
+  "effects/explosion/explosion_3",
+  "effects/explosion/explosion_4",
+  "effects/explosion/explosion_5",
+  "effects/explosion/explosion_6",
+  "effects/explosion/explosion_7",
+  "effects/explosion/explosion_8",
+  "effects/explosion/explosion_9"
+ ],
+ "effects/fire/fire": [
+  "effects/fire/fire_1",
+  "effects/fire/fire_2",
+  "effects/fire/fire_3",
+  "effects/fire/fire_4",
+  "effects/fire/fire_5",
+  "effects/fire/fire_6",
+  "effects/fire/fire_7"
+ ],
+ "effects/small_explosion/small_explosion": [
+  "effects/small_explosion/small_explosion_1",
+  "effects/small_explosion/small_explosion_2",
+  "effects/small_explosion/small_explosion_3",
+  "effects/small_explosion/small_explosion_4",
+  "effects/small_explosion/small_explosion_5",
+  "effects/small_explosion/small_explosion_6",
+  "effects/small_explosion/small_explosion_7",
+  "effects/small_explosion/small_explosion_8",
+  "effects/small_explosion/small_explosion_9"
+ ],
+ "enemies/enemy_1/enemy_1_idle": [
+  "enemies/enemy_1/enemy_1_idle_1",
+  "enemies/enemy_1/enemy_1_idle_2",
+  "enemies/enemy_1/enemy_1_idle_3",
+  "enemies/enemy_1/enemy_1_idle_4"
+ ],
+ "enemies/enemy_1/enemy_1_run": [
+  "enemies/enemy_1/enemy_1_run_1",
+  "enemies/enemy_1/enemy_1_run_2",
+  "enemies/enemy_1/enemy_1_run_3",
+  "enemies/enemy_1/enemy_1_run_4"
+ ],
+ "enemies/enemy_10/enemy_10_idle": [
+  "enemies/enemy_10/enemy_10_idle_1",
+  "enemies/enemy_10/enemy_10_idle_2",
+  "enemies/enemy_10/enemy_10_idle_3",
+  "enemies/enemy_10/enemy_10_idle_4"
+ ],
+ "enemies/enemy_10/enemy_10_walk": [
+  "enemies/enemy_10/enemy_10_walk_1",
+  "enemies/enemy_10/enemy_10_walk_2",
+  "enemies/enemy_10/enemy_10_walk_3",
+  "enemies/enemy_10/enemy_10_walk_4",
+  "enemies/enemy_10/enemy_10_walk_5",
+  "enemies/enemy_10/enemy_10_walk_6"
+ ],
+ "enemies/enemy_11/enemy_11_idle": [
+  "enemies/enemy_11/enemy_11_idle_1",
+  "enemies/enemy_11/enemy_11_idle_2",
+  "enemies/enemy_11/enemy_11_idle_3",
+  "enemies/enemy_11/enemy_11_idle_4"
+ ],
+ "enemies/enemy_11/enemy_11_walk": [
+  "enemies/enemy_11/enemy_11_walk_1",
+  "enemies/enemy_11/enemy_11_walk_2",
+  "enemies/enemy_11/enemy_11_walk_3",
+  "enemies/enemy_11/enemy_11_walk_4",
+  "enemies/enemy_11/enemy_11_walk_5",
+  "enemies/enemy_11/enemy_11_walk_6"
+ ],
+ "enemies/enemy_2/enemy_2_idle": [
+  "enemies/enemy_2/enemy_2_idle_1",
+  "enemies/enemy_2/enemy_2_idle_2",
+  "enemies/enemy_2/enemy_2_idle_3",
+  "enemies/enemy_2/enemy_2_idle_4"
+ ],
+ "enemies/enemy_2/enemy_2_run": [
+  "enemies/enemy_2/enemy_2_run_1",
+  "enemies/enemy_2/enemy_2_run_2",
+  "enemies/enemy_2/enemy_2_run_3",
+  "enemies/enemy_2/enemy_2_run_4"
+ ],
+ "enemies/enemy_3/enemy_3_idle": [
+  "enemies/enemy_3/enemy_3_idle_1",
+  "enemies/enemy_3/enemy_3_idle_2",
+  "enemies/enemy_3/enemy_3_idle_3",
+  "enemies/enemy_3/enemy_3_idle_4"
+ ],
+ "enemies/enemy_3/enemy_3_walk": [
+  "enemies/enemy_3/enemy_3_walk_1",
+  "enemies/enemy_3/enemy_3_walk_2",
+  "enemies/enemy_3/enemy_3_walk_3",
+  "enemies/enemy_3/enemy_3_walk_4",
+  "enemies/enemy_3/enemy_3_walk_5",
+  "enemies/enemy_3/enemy_3_walk_6"
+ ],
+ "enemies/enemy_4/enemy_4": [
+  "enemies/enemy_4/enemy_4_1",
+  "enemies/enemy_4/enemy_4_2"
+ ],
+ "enemies/enemy_4/enemy_4_attack": [
+  "enemies/enemy_4/enemy_4_attack_1",
+  "enemies/enemy_4/enemy_4_attack_2"
+ ],
+ "enemies/enemy_5/enemy_5_bite": [
+  "enemies/enemy_5/enemy_5_bite_1",
+  "enemies/enemy_5/enemy_5_bite_2",
+  "enemies/enemy_5/enemy_5_bite_3",
+  "enemies/enemy_5/enemy_5_bite_4",
+  "enemies/enemy_5/enemy_5_bite_5"
+ ],
+ "enemies/enemy_5/enemy_5_buried": [
+  "enemies/enemy_5/enemy_5_buried_1",
+  "enemies/enemy_5/enemy_5_buried_2",
+  "enemies/enemy_5/enemy_5_buried_3",
+  "enemies/enemy_5/enemy_5_buried_4"
+ ],
+ "enemies/enemy_5/enemy_5_dead": [
+  "enemies/enemy_5/enemy_5_dead_1",
+  "enemies/enemy_5/enemy_5_dead_2"
+ ],
+ "enemies/enemy_5/enemy_5_idle": [
+  "enemies/enemy_5/enemy_5_idle_1",
+  "enemies/enemy_5/enemy_5_idle_2",
+  "enemies/enemy_5/enemy_5_idle_3",
+  "enemies/enemy_5/enemy_5_idle_4"
+ ],
+ "enemies/enemy_5/enemy_5_run_mouth_close": [
+  "enemies/enemy_5/enemy_5_run_mouth_close_1",
+  "enemies/enemy_5/enemy_5_run_mouth_close_2",
+  "enemies/enemy_5/enemy_5_run_mouth_close_3",
+  "enemies/enemy_5/enemy_5_run_mouth_close_4",
+  "enemies/enemy_5/enemy_5_run_mouth_close_5",
+  "enemies/enemy_5/enemy_5_run_mouth_close_6"
+ ],
+ "enemies/enemy_5/enemy_5_run_mouth_open": [
+  "enemies/enemy_5/enemy_5_run_mouth_open_1",
+  "enemies/enemy_5/enemy_5_run_mouth_open_2",
+  "enemies/enemy_5/enemy_5_run_mouth_open_3",
+  "enemies/enemy_5/enemy_5_run_mouth_open_4",
+  "enemies/enemy_5/enemy_5_run_mouth_open_5",
+  "enemies/enemy_5/enemy_5_run_mouth_open_6"
+ ],
+ "enemies/enemy_6/enemy_active": [
+  "enemies/enemy_6/enemy_active_1",
+  "enemies/enemy_6/enemy_active_2",
+  "enemies/enemy_6/enemy_active_3",
+  "enemies/enemy_6/enemy_active_4"
+ ],
+ "enemies/enemy_6/enemy_attack": [
+  "enemies/enemy_6/enemy_attack_1",
+  "enemies/enemy_6/enemy_attack_2",
+  "enemies/enemy_6/enemy_attack_3",
+  "enemies/enemy_6/enemy_attack_4",
+  "enemies/enemy_6/enemy_attack_5",
+  "enemies/enemy_6/enemy_attack_6"
+ ],
+ "enemies/enemy_6/enemy_idle": [
+  "enemies/enemy_6/enemy_idle_1",
+  "enemies/enemy_6/enemy_idle_2",
+  "enemies/enemy_6/enemy_idle_3",
+  "enemies/enemy_6/enemy_idle_4"
+ ],
+ "enemies/enemy_7/enemy_7_idle": [
+  "enemies/enemy_7/enemy_7_idle_1",
+  "enemies/enemy_7/enemy_7_idle_2",
+  "enemies/enemy_7/enemy_7_idle_3",
+  "enemies/enemy_7/enemy_7_idle_4"
+ ],
+ "enemies/enemy_7/enemy_7_walk": [
+  "enemies/enemy_7/enemy_7_walk_1",
+  "enemies/enemy_7/enemy_7_walk_2",
+  "enemies/enemy_7/enemy_7_walk_3",
+  "enemies/enemy_7/enemy_7_walk_4"
+ ],
+ "enemies/enemy_8/enemy_8_attack": [
+  "enemies/enemy_8/enemy_8_attack_1",
+  "enemies/enemy_8/enemy_8_attack_2",
+  "enemies/enemy_8/enemy_8_attack_3",
+  "enemies/enemy_8/enemy_8_attack_4",
+  "enemies/enemy_8/enemy_8_attack_5",
+  "enemies/enemy_8/enemy_8_attack_6",
+  "enemies/enemy_8/enemy_8_attack_7",
+  "enemies/enemy_8/enemy_8_attack_8"
+ ],
+ "enemies/enemy_8/enemy_8_idle": [
+  "enemies/enemy_8/enemy_8_idle_1",
+  "enemies/enemy_8/enemy_8_idle_2",
+  "enemies/enemy_8/enemy_8_idle_3",
+  "enemies/enemy_8/enemy_8_idle_4"
+ ],
+ "enemies/enemy_8/enemy_8_run": [
+  "enemies/enemy_8/enemy_8_run_1",
+  "enemies/enemy_8/enemy_8_run_2",
+  "enemies/enemy_8/enemy_8_run_3",
+  "enemies/enemy_8/enemy_8_run_4"
+ ],
+ "enemies/enemy_9/enemy_9_idle": [
+  "enemies/enemy_9/enemy_9_idle_1",
+  "enemies/enemy_9/enemy_9_idle_2",
+  "enemies/enemy_9/enemy_9_idle_3",
+  "enemies/enemy_9/enemy_9_idle_4"
+ ],
+ "enemies/enemy_9/enemy_9_walk": [
+  "enemies/enemy_9/enemy_9_walk_1",
+  "enemies/enemy_9/enemy_9_walk_2",
+  "enemies/enemy_9/enemy_9_walk_3",
+  "enemies/enemy_9/enemy_9_walk_4",
+  "enemies/enemy_9/enemy_9_walk_5",
+  "enemies/enemy_9/enemy_9_walk_6"
+ ],
+ "objects/chests/big_chest/big_chest": [
+  "objects/chests/big_chest/big_chest_1",
+  "objects/chests/big_chest/big_chest_2",
+  "objects/chests/big_chest/big_chest_3",
+  "objects/chests/big_chest/big_chest_4",
+  "objects/chests/big_chest/big_chest_5",
+  "objects/chests/big_chest/big_chest_6",
+  "objects/chests/big_chest/big_chest_7",
+  "objects/chests/big_chest/big_chest_8"
+ ],
+ "objects/chests/normal_chest/normal_chest": [
+  "objects/chests/normal_chest/normal_chest_1",
+  "objects/chests/normal_chest/normal_chest_2",
+  "objects/chests/normal_chest/normal_chest_3",
+  "objects/chests/normal_chest/normal_chest_4",
+  "objects/chests/normal_chest/normal_chest_5",
+  "objects/chests/normal_chest/normal_chest_6",
+  "objects/chests/normal_chest/normal_chest_7",
+  "objects/chests/normal_chest/normal_chest_8"
+ ],
+ "objects/chests/rare_chest/rare_chest": [
+  "objects/chests/rare_chest/rare_chest_1",
+  "objects/chests/rare_chest/rare_chest_2",
+  "objects/chests/rare_chest/rare_chest_3",
+  "objects/chests/rare_chest/rare_chest_4",
+  "objects/chests/rare_chest/rare_chest_5",
+  "objects/chests/rare_chest/rare_chest_6",
+  "objects/chests/rare_chest/rare_chest_7",
+  "objects/chests/rare_chest/rare_chest_8"
+ ],
+ "objects/chests/supplies_chest/supplies_chest": [
+  "objects/chests/supplies_chest/supplies_chest_1",
+  "objects/chests/supplies_chest/supplies_chest_2",
+  "objects/chests/supplies_chest/supplies_chest_3",
+  "objects/chests/supplies_chest/supplies_chest_4",
+  "objects/chests/supplies_chest/supplies_chest_5",
+  "objects/chests/supplies_chest/supplies_chest_6",
+  "objects/chests/supplies_chest/supplies_chest_7",
+  "objects/chests/supplies_chest/supplies_chest_8"
+ ],
+ "objects/chests/uncommun_chest/uncommun_chest": [
+  "objects/chests/uncommun_chest/uncommun_chest_1",
+  "objects/chests/uncommun_chest/uncommun_chest_2",
+  "objects/chests/uncommun_chest/uncommun_chest_3",
+  "objects/chests/uncommun_chest/uncommun_chest_4",
+  "objects/chests/uncommun_chest/uncommun_chest_5",
+  "objects/chests/uncommun_chest/uncommun_chest_6",
+  "objects/chests/uncommun_chest/uncommun_chest_7",
+  "objects/chests/uncommun_chest/uncommun_chest_8"
+ ],
+ "objects/energy_cell/big_energy_cell/big_enery_cell": [
+  "objects/energy_cell/big_energy_cell/big_enery_cell_1",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_2",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_3",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_4",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_5",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_6",
+  "objects/energy_cell/big_energy_cell/big_enery_cell_7"
+ ],
+ "objects/energy_cell/small_energy_cell/small_energy_cell": [
+  "objects/energy_cell/small_energy_cell/small_energy_cell_1",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_2",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_3",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_4",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_5",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_6",
+  "objects/energy_cell/small_energy_cell/small_energy_cell_7"
+ ],
+ "objects/energy_crystal_rock/energy_crystal_rock": [
+  "objects/energy_crystal_rock/energy_crystal_rock_1",
+  "objects/energy_crystal_rock/energy_crystal_rock_2",
+  "objects/energy_crystal_rock/energy_crystal_rock_3",
+  "objects/energy_crystal_rock/energy_crystal_rock_4",
+  "objects/energy_crystal_rock/energy_crystal_rock_5",
+  "objects/energy_crystal_rock/energy_crystal_rock_6",
+  "objects/energy_crystal_rock/energy_crystal_rock_7"
+ ],
+ "objects/energy_crystals/big_energy_crystal/big_energy_crystal": [
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_1",
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_2",
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_3",
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_4",
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_5",
+  "objects/energy_crystals/big_energy_crystal/big_energy_crystal_6"
+ ],
+ "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal": [
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_2",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_3",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_4",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_5",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_6",
+  "objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_7"
+ ],
+ "objects/energy_crystals/small_energy_crystal/small_energy_crystal": [
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_1",
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_2",
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_3",
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_4",
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_5",
+  "objects/energy_crystals/small_energy_crystal/small_energy_crystal_6"
+ ],
+ "objects/gold_key/gold_key": [
+  "objects/gold_key/gold_key_1",
+  "objects/gold_key/gold_key_2",
+  "objects/gold_key/gold_key_3",
+  "objects/gold_key/gold_key_4",
+  "objects/gold_key/gold_key_5",
+  "objects/gold_key/gold_key_6",
+  "objects/gold_key/gold_key_7"
+ ],
+ "objects/gold_rock/gold_rock": [
+  "objects/gold_rock/gold_rock_1",
+  "objects/gold_rock/gold_rock_2",
+  "objects/gold_rock/gold_rock_3",
+  "objects/gold_rock/gold_rock_4",
+  "objects/gold_rock/gold_rock_5",
+  "objects/gold_rock/gold_rock_6",
+  "objects/gold_rock/gold_rock_7"
+ ],
+ "objects/helmets/big_helmet/big_helmet": [
+  "objects/helmets/big_helmet/big_helmet_1",
+  "objects/helmets/big_helmet/big_helmet_2",
+  "objects/helmets/big_helmet/big_helmet_3",
+  "objects/helmets/big_helmet/big_helmet_4",
+  "objects/helmets/big_helmet/big_helmet_5",
+  "objects/helmets/big_helmet/big_helmet_6",
+  "objects/helmets/big_helmet/big_helmet_7"
+ ],
+ "objects/helmets/small_helmets/small_helmets": [
+  "objects/helmets/small_helmets/small_helmets_1",
+  "objects/helmets/small_helmets/small_helmets_2",
+  "objects/helmets/small_helmets/small_helmets_3",
+  "objects/helmets/small_helmets/small_helmets_4",
+  "objects/helmets/small_helmets/small_helmets_5",
+  "objects/helmets/small_helmets/small_helmets_6",
+  "objects/helmets/small_helmets/small_helmets_7"
+ ],
+ "objects/locked_secret_path/locked_secret_path": [
+  "objects/locked_secret_path/locked_secret_path_1",
+  "objects/locked_secret_path/locked_secret_path_2",
+  "objects/locked_secret_path/locked_secret_path_3",
+  "objects/locked_secret_path/locked_secret_path_4",
+  "objects/locked_secret_path/locked_secret_path_5",
+  "objects/locked_secret_path/locked_secret_path_6",
+  "objects/locked_secret_path/locked_secret_path_7"
+ ],
+ "objects/medikits/big_medikit/big_medikit": [
+  "objects/medikits/big_medikit/big_medikit_1",
+  "objects/medikits/big_medikit/big_medikit_2",
+  "objects/medikits/big_medikit/big_medikit_3",
+  "objects/medikits/big_medikit/big_medikit_4",
+  "objects/medikits/big_medikit/big_medikit_5",
+  "objects/medikits/big_medikit/big_medikit_6",
+  "objects/medikits/big_medikit/big_medikit_7",
+  "objects/medikits/big_medikit/big_medikit_8"
+ ],
+ "objects/medikits/medikit/medikit": [
+  "objects/medikits/medikit/medikit_1",
+  "objects/medikits/medikit/medikit_2",
+  "objects/medikits/medikit/medikit_3",
+  "objects/medikits/medikit/medikit_4",
+  "objects/medikits/medikit/medikit_5",
+  "objects/medikits/medikit/medikit_6",
+  "objects/medikits/medikit/medikit_7"
+ ],
+ "objects/money/bronze_money/big_money/big_money": [
+  "objects/money/bronze_money/big_money/big_money_1",
+  "objects/money/bronze_money/big_money/big_money_2",
+  "objects/money/bronze_money/big_money/big_money_3",
+  "objects/money/bronze_money/big_money/big_money_4",
+  "objects/money/bronze_money/big_money/big_money_5",
+  "objects/money/bronze_money/big_money/big_money_6",
+  "objects/money/bronze_money/big_money/big_money_7"
+ ],
+ "objects/money/bronze_money/small_money/small_money": [
+  "objects/money/bronze_money/small_money/small_money_1",
+  "objects/money/bronze_money/small_money/small_money_2",
+  "objects/money/bronze_money/small_money/small_money_3",
+  "objects/money/bronze_money/small_money/small_money_4",
+  "objects/money/bronze_money/small_money/small_money_5",
+  "objects/money/bronze_money/small_money/small_money_6"
+ ],
+ "objects/money/gold_money/big_money/big_money": [
+  "objects/money/gold_money/big_money/big_money_1",
+  "objects/money/gold_money/big_money/big_money_2",
+  "objects/money/gold_money/big_money/big_money_3",
+  "objects/money/gold_money/big_money/big_money_4",
+  "objects/money/gold_money/big_money/big_money_5",
+  "objects/money/gold_money/big_money/big_money_6",
+  "objects/money/gold_money/big_money/big_money_7"
+ ],
+ "objects/money/gold_money/small_money/small_money": [
+  "objects/money/gold_money/small_money/small_money_1",
+  "objects/money/gold_money/small_money/small_money_2",
+  "objects/money/gold_money/small_money/small_money_3",
+  "objects/money/gold_money/small_money/small_money_4",
+  "objects/money/gold_money/small_money/small_money_5",
+  "objects/money/gold_money/small_money/small_money_6"
+ ],
+ "objects/money/silver_money/big_money/big_money": [
+  "objects/money/silver_money/big_money/big_money_1",
+  "objects/money/silver_money/big_money/big_money_2",
+  "objects/money/silver_money/big_money/big_money_3",
+  "objects/money/silver_money/big_money/big_money_4",
+  "objects/money/silver_money/big_money/big_money_5",
+  "objects/money/silver_money/big_money/big_money_6",
+  "objects/money/silver_money/big_money/big_money_7"
+ ],
+ "objects/money/silver_money/small_money/small_money": [
+  "objects/money/silver_money/small_money/small_money_1",
+  "objects/money/silver_money/small_money/small_money_2",
+  "objects/money/silver_money/small_money/small_money_3",
+  "objects/money/silver_money/small_money/small_money_4",
+  "objects/money/silver_money/small_money/small_money_5",
+  "objects/money/silver_money/small_money/small_money_6"
+ ],
+ "players/blu/idle": [
+  "players/blu/idle_1",
+  "players/blu/idle_2",
+  "players/blu/idle_3",
+  "players/blu/idle_4"
+ ],
+ "players/blu/walk": [
+  "players/blu/walk_1",
+  "players/blu/walk_2",
+  "players/blu/walk_3",
+  "players/blu/walk_4",
+  "players/blu/walk_5",
+  "players/blu/walk_6"
+ ],
+ "players/green/idle": [
+  "players/green/idle_1",
+  "players/green/idle_2",
+  "players/green/idle_3",
+  "players/green/idle_4"
+ ],
+ "players/green/walk": [
+  "players/green/walk_1",
+  "players/green/walk_2",
+  "players/green/walk_3",
+  "players/green/walk_4",
+  "players/green/walk_5",
+  "players/green/walk_6"
+ ],
+ "players/grey/idle": [
+  "players/grey/idle_1",
+  "players/grey/idle_2",
+  "players/grey/idle_3",
+  "players/grey/idle_4"
+ ],
+ "players/grey/walk": [
+  "players/grey/walk_1",
+  "players/grey/walk_2",
+  "players/grey/walk_3",
+  "players/grey/walk_4",
+  "players/grey/walk_5",
+  "players/grey/walk_6"
+ ],
+ "players/purple/idle": [
+  "players/purple/idle_1",
+  "players/purple/idle_2",
+  "players/purple/idle_3",
+  "players/purple/idle_4"
+ ],
+ "players/purple/walk": [
+  "players/purple/walk_1",
+  "players/purple/walk_2",
+  "players/purple/walk_3",
+  "players/purple/walk_4",
+  "players/purple/walk_5",
+  "players/purple/walk_6"
+ ],
+ "players/red/idle": [
+  "players/red/idle_1",
+  "players/red/idle_2",
+  "players/red/idle_3",
+  "players/red/idle_4"
+ ],
+ "players/red/walk": [
+  "players/red/walk_1",
+  "players/red/walk_2",
+  "players/red/walk_3",
+  "players/red/walk_4",
+  "players/red/walk_5",
+  "players/red/walk_6"
+ ],
+ "players/yellow/idle": [
+  "players/yellow/idle_1",
+  "players/yellow/idle_2",
+  "players/yellow/idle_3",
+  "players/yellow/idle_4"
+ ],
+ "players/yellow/walk": [
+  "players/yellow/walk_1",
+  "players/yellow/walk_2",
+  "players/yellow/walk_3",
+  "players/yellow/walk_4",
+  "players/yellow/walk_5",
+  "players/yellow/walk_6"
+ ],
+ "weapons/bow/bow": [
+  "weapons/bow/bow_1",
+  "weapons/bow/bow_2",
+  "weapons/bow/bow_3",
+  "weapons/bow/bow_4"
+ ],
+ "weapons/crossbow/crossbow": [
+  "weapons/crossbow/crossbow_1",
+  "weapons/crossbow/crossbow_2",
+  "weapons/crossbow/crossbow_3",
+  "weapons/crossbow/crossbow_4",
+  "weapons/crossbow/crossbow_5"
+ ],
+ "weapons/heavy/heavy": [
+  "weapons/heavy/heavy_1",
+  "weapons/heavy/heavy_2",
+  "weapons/heavy/heavy_3",
+  "weapons/heavy/heavy_4",
+  "weapons/heavy/heavy_5",
+  "weapons/heavy/heavy_6",
+  "weapons/heavy/heavy_7",
+  "weapons/heavy/heavy_8",
+  "weapons/heavy/heavy_9",
+  "weapons/heavy/heavy_10"
+ ],
+ "weapons/launcher/launcher": [
+  "weapons/launcher/launcher_1",
+  "weapons/launcher/launcher_2",
+  "weapons/launcher/launcher_3",
+  "weapons/launcher/launcher_4",
+  "weapons/launcher/launcher_5",
+  "weapons/launcher/launcher_6"
+ ],
+ "weapons/melee/melee": [
+  "weapons/melee/melee_1",
+  "weapons/melee/melee_2",
+  "weapons/melee/melee_3",
+  "weapons/melee/melee_4",
+  "weapons/melee/melee_5",
+  "weapons/melee/melee_6",
+  "weapons/melee/melee_7",
+  "weapons/melee/melee_8",
+  "weapons/melee/melee_9",
+  "weapons/melee/melee_10",
+  "weapons/melee/melee_11",
+  "weapons/melee/melee_12",
+  "weapons/melee/melee_13"
+ ],
+ "weapons/pistols/pistol": [
+  "weapons/pistols/pistol_1",
+  "weapons/pistols/pistol_2",
+  "weapons/pistols/pistol_3",
+  "weapons/pistols/pistol_4",
+  "weapons/pistols/pistol_5",
+  "weapons/pistols/pistol_6",
+  "weapons/pistols/pistol_7",
+  "weapons/pistols/pistol_8",
+  "weapons/pistols/pistol_9",
+  "weapons/pistols/pistol_10",
+  "weapons/pistols/pistol_11",
+  "weapons/pistols/pistol_12",
+  "weapons/pistols/pistol_13"
+ ],
+ "weapons/rifle/rifle": [
+  "weapons/rifle/rifle_1",
+  "weapons/rifle/rifle_2",
+  "weapons/rifle/rifle_3",
+  "weapons/rifle/rifle_4",
+  "weapons/rifle/rifle_5",
+  "weapons/rifle/rifle_6",
+  "weapons/rifle/rifle_7",
+  "weapons/rifle/rifle_8",
+  "weapons/rifle/rifle_9",
+  "weapons/rifle/rifle_10",
+  "weapons/rifle/rifle_11",
+  "weapons/rifle/rifle_12"
+ ],
+ "weapons/shotgun/shotgun": [
+  "weapons/shotgun/shotgun_1",
+  "weapons/shotgun/shotgun_2",
+  "weapons/shotgun/shotgun_3",
+  "weapons/shotgun/shotgun_4",
+  "weapons/shotgun/shotgun_5",
+  "weapons/shotgun/shotgun_6",
+  "weapons/shotgun/shotgun_7",
+  "weapons/shotgun/shotgun_8",
+  "weapons/shotgun/shotgun_9",
+  "weapons/shotgun/shotgun_10",
+  "weapons/shotgun/shotgun_11",
+  "weapons/shotgun/shotgun_12"
+ ],
+ "weapons/smg/smg": [
+  "weapons/smg/smg_1",
+  "weapons/smg/smg_2",
+  "weapons/smg/smg_3",
+  "weapons/smg/smg_4",
+  "weapons/smg/smg_5",
+  "weapons/smg/smg_6",
+  "weapons/smg/smg_7"
+ ],
+ "weapons/sniper/sniper": [
+  "weapons/sniper/sniper_1",
+  "weapons/sniper/sniper_2",
+  "weapons/sniper/sniper_3",
+  "weapons/sniper/sniper_4",
+  "weapons/sniper/sniper_5",
+  "weapons/sniper/sniper_6",
+  "weapons/sniper/sniper_7",
+  "weapons/sniper/sniper_8",
+  "weapons/sniper/sniper_9",
+  "weapons/sniper/sniper_10"
+ ]
+}

@@ -1,0 +1,165 @@
+{
+ "objects/fruits/cill_fruit": [
+  "objects/fruits/cill_fruit_1",
+  "objects/fruits/cill_fruit_2",
+  "objects/fruits/cill_fruit_3",
+  "objects/fruits/cill_fruit_4",
+  "objects/fruits/cill_fruit_5",
+  "objects/fruits/cill_fruit_6",
+  "objects/fruits/cill_fruit_7"
+ ],
+ "objects/fruits/energy_fruit": [
+  "objects/fruits/energy_fruit_1",
+  "objects/fruits/energy_fruit_2",
+  "objects/fruits/energy_fruit_3",
+  "objects/fruits/energy_fruit_4",
+  "objects/fruits/energy_fruit_5",
+  "objects/fruits/energy_fruit_6",
+  "objects/fruits/energy_fruit_7"
+ ],
+ "objects/fruits/health_fruit": [
+  "objects/fruits/health_fruit_1",
+  "objects/fruits/health_fruit_2",
+  "objects/fruits/health_fruit_3",
+  "objects/fruits/health_fruit_4",
+  "objects/fruits/health_fruit_5",
+  "objects/fruits/health_fruit_6",
+  "objects/fruits/health_fruit_7"
+ ],
+ "objects/fruits/heat_fruit": [
+  "objects/fruits/heat_fruit_1",
+  "objects/fruits/heat_fruit_2",
+  "objects/fruits/heat_fruit_3",
+  "objects/fruits/heat_fruit_4",
+  "objects/fruits/heat_fruit_5",
+  "objects/fruits/heat_fruit_6",
+  "objects/fruits/heat_fruit_7"
+ ],
+ "objects/fruits/paralys_fruit": [
+  "objects/fruits/paralys_fruit_1",
+  "objects/fruits/paralys_fruit_2",
+  "objects/fruits/paralys_fruit_3",
+  "objects/fruits/paralys_fruit_4",
+  "objects/fruits/paralys_fruit_5",
+  "objects/fruits/paralys_fruit_6",
+  "objects/fruits/paralys_fruit_7"
+ ],
+ "objects/fruits/poison_fruit": [
+  "objects/fruits/poison_fruit_1",
+  "objects/fruits/poison_fruit_2",
+  "objects/fruits/poison_fruit_3",
+  "objects/fruits/poison_fruit_4",
+  "objects/fruits/poison_fruit_5",
+  "objects/fruits/poison_fruit_6",
+  "objects/fruits/poison_fruit_7"
+ ],
+ "objects/glass_of_energy/glassofenergy": [
+  "objects/glass_of_energy/glassofenergy_1",
+  "objects/glass_of_energy/glassofenergy_2",
+  "objects/glass_of_energy/glassofenergy_3",
+  "objects/glass_of_energy/glassofenergy_4",
+  "objects/glass_of_energy/glassofenergy_5",
+  "objects/glass_of_energy/glassofenergy_6",
+  "objects/glass_of_energy/glassofenergy_7"
+ ],
+ "objects/potions/eletric_pontions": [
+  "objects/potions/eletric_pontions1",
+  "objects/potions/eletric_pontions2",
+  "objects/potions/eletric_pontions3",
+  "objects/potions/eletric_pontions4",
+  "objects/potions/eletric_pontions5",
+  "objects/potions/eletric_pontions6",
+  "objects/potions/eletric_pontions7"
+ ],
+ "objects/potions/energy_pontions": [
+  "objects/potions/energy_pontions1",
+  "objects/potions/energy_pontions2",
+  "objects/potions/energy_pontions3",
+  "objects/potions/energy_pontions4",
+  "objects/potions/energy_pontions5",
+  "objects/potions/energy_pontions6",
+  "objects/potions/energy_pontions7"
+ ],
+ "objects/potions/fire_pontions": [
+  "objects/potions/fire_pontions1",
+  "objects/potions/fire_pontions2",
+  "objects/potions/fire_pontions3",
+  "objects/potions/fire_pontions4",
+  "objects/potions/fire_pontions5",
+  "objects/potions/fire_pontions6",
+  "objects/potions/fire_pontions7"
+ ],
+ "objects/potions/gamble_pontions": [
+  "objects/potions/gamble_pontions1",
+  "objects/potions/gamble_pontions2",
+  "objects/potions/gamble_pontions3",
+  "objects/potions/gamble_pontions4",
+  "objects/potions/gamble_pontions5",
+  "objects/potions/gamble_pontions6",
+  "objects/potions/gamble_pontions7"
+ ],
+ "objects/potions/health_pontions": [
+  "objects/potions/health_pontions1",
+  "objects/potions/health_pontions2",
+  "objects/potions/health_pontions3",
+  "objects/potions/health_pontions4",
+  "objects/potions/health_pontions5",
+  "objects/potions/health_pontions6",
+  "objects/potions/health_pontions7"
+ ],
+ "objects/potions/healthandenergy_potions": [
+  "objects/potions/healthandenergy_potions1",
+  "objects/potions/healthandenergy_potions2",
+  "objects/potions/healthandenergy_potions3",
+  "objects/potions/healthandenergy_potions4",
+  "objects/potions/healthandenergy_potions5",
+  "objects/potions/healthandenergy_potions6",
+  "objects/potions/healthandenergy_potions7"
+ ],
+ "objects/potions/ice_pontions": [
+  "objects/potions/ice_pontions1",
+  "objects/potions/ice_pontions2",
+  "objects/potions/ice_pontions3",
+  "objects/potions/ice_pontions4",
+  "objects/potions/ice_pontions5",
+  "objects/potions/ice_pontions6",
+  "objects/potions/ice_pontions7"
+ ],
+ "objects/potions/lucky_pontions": [
+  "objects/potions/lucky_pontions1",
+  "objects/potions/lucky_pontions2",
+  "objects/potions/lucky_pontions3",
+  "objects/potions/lucky_pontions4",
+  "objects/potions/lucky_pontions5",
+  "objects/potions/lucky_pontions6",
+  "objects/potions/lucky_pontions7"
+ ],
+ "objects/potions/poison_pontions": [
+  "objects/potions/poison_pontions1",
+  "objects/potions/poison_pontions2",
+  "objects/potions/poison_pontions3",
+  "objects/potions/poison_pontions4",
+  "objects/potions/poison_pontions5",
+  "objects/potions/poison_pontions6",
+  "objects/potions/poison_pontions7"
+ ],
+ "tiny_house/tiny_house": [
+  "tiny_house/tiny_house_1",
+  "tiny_house/tiny_house_2",
+  "tiny_house/tiny_house_3",
+  "tiny_house/tiny_house_4",
+  "tiny_house/tiny_house_5"
+ ],
+ "weapons/melee/melee": [
+  "weapons/melee/melee_38",
+  "weapons/melee/melee_39"
+ ],
+ "weapons/pistol/pistol": [
+  "weapons/pistol/pistol_69",
+  "weapons/pistol/pistol_70"
+ ],
+ "weapons/smg/smg": [
+  "weapons/smg/smg_41",
+  "weapons/smg/smg_42"
+ ]
+}

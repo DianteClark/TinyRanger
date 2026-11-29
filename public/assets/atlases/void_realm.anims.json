@@ -1,0 +1,225 @@
+{
+ "enemies/enemy_149/enemy_149_idle": [
+  "enemies/enemy_149/enemy_149_idle_1",
+  "enemies/enemy_149/enemy_149_idle_2",
+  "enemies/enemy_149/enemy_149_idle_3",
+  "enemies/enemy_149/enemy_149_idle_4"
+ ],
+ "enemies/enemy_149/enemy_149_walk": [
+  "enemies/enemy_149/enemy_149_walk_1",
+  "enemies/enemy_149/enemy_149_walk_2",
+  "enemies/enemy_149/enemy_149_walk_3",
+  "enemies/enemy_149/enemy_149_walk_4",
+  "enemies/enemy_149/enemy_149_walk_5",
+  "enemies/enemy_149/enemy_149_walk_6"
+ ],
+ "enemies/enemy_150/enemy_150_idle": [
+  "enemies/enemy_150/enemy_150_idle_1",
+  "enemies/enemy_150/enemy_150_idle_2",
+  "enemies/enemy_150/enemy_150_idle_3",
+  "enemies/enemy_150/enemy_150_idle_4"
+ ],
+ "enemies/enemy_150/enemy_150_walk": [
+  "enemies/enemy_150/enemy_150_walk_1",
+  "enemies/enemy_150/enemy_150_walk_2",
+  "enemies/enemy_150/enemy_150_walk_3",
+  "enemies/enemy_150/enemy_150_walk_4",
+  "enemies/enemy_150/enemy_150_walk_5",
+  "enemies/enemy_150/enemy_150_walk_6"
+ ],
+ "enemies/enemy_151/enemy_151_idle": [
+  "enemies/enemy_151/enemy_151_idle_1",
+  "enemies/enemy_151/enemy_151_idle_2",
+  "enemies/enemy_151/enemy_151_idle_3",
+  "enemies/enemy_151/enemy_151_idle_4"
+ ],
+ "enemies/enemy_151/enemy_151_walk": [
+  "enemies/enemy_151/enemy_151_walk_1",
+  "enemies/enemy_151/enemy_151_walk_2",
+  "enemies/enemy_151/enemy_151_walk_3",
+  "enemies/enemy_151/enemy_151_walk_4",
+  "enemies/enemy_151/enemy_151_walk_5",
+  "enemies/enemy_151/enemy_151_walk_6"
+ ],
+ "enemies/enemy_152/enemy_152_idle": [
+  "enemies/enemy_152/enemy_152_idle_1",
+  "enemies/enemy_152/enemy_152_idle_2",
+  "enemies/enemy_152/enemy_152_idle_3",
+  "enemies/enemy_152/enemy_152_idle_4"
+ ],
+ "enemies/enemy_152/enemy_152_walk": [
+  "enemies/enemy_152/enemy_152_walk_1",
+  "enemies/enemy_152/enemy_152_walk_2",
+  "enemies/enemy_152/enemy_152_walk_3",
+  "enemies/enemy_152/enemy_152_walk_4",
+  "enemies/enemy_152/enemy_152_walk_5",
+  "enemies/enemy_152/enemy_152_walk_6"
+ ],
+ "enemies/enemy_153/enemy_153_idle": [
+  "enemies/enemy_153/enemy_153_idle_1",
+  "enemies/enemy_153/enemy_153_idle_2",
+  "enemies/enemy_153/enemy_153_idle_3",
+  "enemies/enemy_153/enemy_153_idle_4"
+ ],
+ "enemies/enemy_153/enemy_153_walk": [
+  "enemies/enemy_153/enemy_153_walk_1",
+  "enemies/enemy_153/enemy_153_walk_2",
+  "enemies/enemy_153/enemy_153_walk_3",
+  "enemies/enemy_153/enemy_153_walk_4",
+  "enemies/enemy_153/enemy_153_walk_5",
+  "enemies/enemy_153/enemy_153_walk_6"
+ ],
+ "enemies/enemy_154/enemy_154_attack": [
+  "enemies/enemy_154/enemy_154_attack_1",
+  "enemies/enemy_154/enemy_154_attack_2",
+  "enemies/enemy_154/enemy_154_attack_3",
+  "enemies/enemy_154/enemy_154_attack_4"
+ ],
+ "enemies/enemy_154/enemy_154_idle": [
+  "enemies/enemy_154/enemy_154_idle_1",
+  "enemies/enemy_154/enemy_154_idle_2",
+  "enemies/enemy_154/enemy_154_idle_3",
+  "enemies/enemy_154/enemy_154_idle_4"
+ ],
+ "enemies/enemy_154/enemy_154_run": [
+  "enemies/enemy_154/enemy_154_run_1",
+  "enemies/enemy_154/enemy_154_run_2",
+  "enemies/enemy_154/enemy_154_run_3",
+  "enemies/enemy_154/enemy_154_run_4"
+ ],
+ "enemies/enemy_155/enemy_155_attack": [
+  "enemies/enemy_155/enemy_155_attack_1",
+  "enemies/enemy_155/enemy_155_attack_2",
+  "enemies/enemy_155/enemy_155_attack_3",
+  "enemies/enemy_155/enemy_155_attack_4"
+ ],
+ "enemies/enemy_155/enemy_155_idle": [
+  "enemies/enemy_155/enemy_155_idle_1",
+  "enemies/enemy_155/enemy_155_idle_2",
+  "enemies/enemy_155/enemy_155_idle_3",
+  "enemies/enemy_155/enemy_155_idle_4"
+ ],
+ "enemies/enemy_155/enemy_155_run": [
+  "enemies/enemy_155/enemy_155_run_1",
+  "enemies/enemy_155/enemy_155_run_2",
+  "enemies/enemy_155/enemy_155_run_3",
+  "enemies/enemy_155/enemy_155_run_4"
+ ],
+ "enemies/enemy_156/enemy_156_back": [
+  "enemies/enemy_156/enemy_156_back_1",
+  "enemies/enemy_156/enemy_156_back_2"
+ ],
+ "enemies/enemy_156/enemy_156_front": [
+  "enemies/enemy_156/enemy_156_front_1",
+  "enemies/enemy_156/enemy_156_front_2"
+ ],
+ "enemies/enemy_156/enemy_156_side": [
+  "enemies/enemy_156/enemy_156_side_1",
+  "enemies/enemy_156/enemy_156_side_2"
+ ],
+ "enemies/enemy_157/enemy_157_idle": [
+  "enemies/enemy_157/enemy_157_idle_1",
+  "enemies/enemy_157/enemy_157_idle_2",
+  "enemies/enemy_157/enemy_157_idle_3",
+  "enemies/enemy_157/enemy_157_idle_4"
+ ],
+ "enemies/enemy_157/enemy_157_walk": [
+  "enemies/enemy_157/enemy_157_walk_1",
+  "enemies/enemy_157/enemy_157_walk_2",
+  "enemies/enemy_157/enemy_157_walk_3",
+  "enemies/enemy_157/enemy_157_walk_4"
+ ],
+ "enemies/enemy_158/enemy_158_idle": [
+  "enemies/enemy_158/enemy_158_idle_1",
+  "enemies/enemy_158/enemy_158_idle_2",
+  "enemies/enemy_158/enemy_158_idle_3",
+  "enemies/enemy_158/enemy_158_idle_4"
+ ],
+ "enemies/enemy_158/enemy_158_walk": [
+  "enemies/enemy_158/enemy_158_walk_1",
+  "enemies/enemy_158/enemy_158_walk_2",
+  "enemies/enemy_158/enemy_158_walk_3",
+  "enemies/enemy_158/enemy_158_walk_4"
+ ],
+ "enemies/enemy_158/laser": [
+  "enemies/enemy_158/laser_1",
+  "enemies/enemy_158/laser_2"
+ ],
+ "enemies/small_explosion/small_explosion": [
+  "enemies/small_explosion/small_explosion_1",
+  "enemies/small_explosion/small_explosion_2",
+  "enemies/small_explosion/small_explosion_3",
+  "enemies/small_explosion/small_explosion_4",
+  "enemies/small_explosion/small_explosion_5",
+  "enemies/small_explosion/small_explosion_6",
+  "enemies/small_explosion/small_explosion_7",
+  "enemies/small_explosion/small_explosion_8",
+  "enemies/small_explosion/small_explosion_9"
+ ],
+ "weapons/heavy/heavy": [
+  "weapons/heavy/heavy_33",
+  "weapons/heavy/heavy_34",
+  "weapons/heavy/heavy_35",
+  "weapons/heavy/heavy_36",
+  "weapons/heavy/heavy_37",
+  "weapons/heavy/heavy_38",
+  "weapons/heavy/heavy_39"
+ ],
+ "weapons/melee/melee": [
+  "weapons/melee/melee_35",
+  "weapons/melee/melee_36",
+  "weapons/melee/melee_37"
+ ],
+ "weapons/pistols/pistol": [
+  "weapons/pistols/pistol_58",
+  "weapons/pistols/pistol_59",
+  "weapons/pistols/pistol_60",
+  "weapons/pistols/pistol_61",
+  "weapons/pistols/pistol_62",
+  "weapons/pistols/pistol_63",
+  "weapons/pistols/pistol_64",
+  "weapons/pistols/pistol_65",
+  "weapons/pistols/pistol_66",
+  "weapons/pistols/pistol_67",
+  "weapons/pistols/pistol_68"
+ ],
+ "weapons/rifle/rifle": [
+  "weapons/rifle/rifle_68",
+  "weapons/rifle/rifle_69",
+  "weapons/rifle/rifle_70",
+  "weapons/rifle/rifle_71",
+  "weapons/rifle/rifle_72",
+  "weapons/rifle/rifle_73",
+  "weapons/rifle/rifle_74",
+  "weapons/rifle/rifle_75",
+  "weapons/rifle/rifle_76",
+  "weapons/rifle/rifle_77",
+  "weapons/rifle/rifle_78",
+  "weapons/rifle/rifle_79"
+ ],
+ "weapons/shotgun/shotgun": [
+  "weapons/shotgun/shotgun_56",
+  "weapons/shotgun/shotgun_57",
+  "weapons/shotgun/shotgun_58",
+  "weapons/shotgun/shotgun_59"
+ ],
+ "weapons/smg/smg": [
+  "weapons/smg/smg_33",
+  "weapons/smg/smg_34",
+  "weapons/smg/smg_35",
+  "weapons/smg/smg_36",
+  "weapons/smg/smg_37",
+  "weapons/smg/smg_38",
+  "weapons/smg/smg_39",
+  "weapons/smg/smg_40"
+ ],
+ "weapons/sniper/sniper": [
+  "weapons/sniper/sniper_40",
+  "weapons/sniper/sniper_41",
+  "weapons/sniper/sniper_42",
+  "weapons/sniper/sniper_43",
+  "weapons/sniper/sniper_44",
+  "weapons/sniper/sniper_45",
+  "weapons/sniper/sniper_46"
+ ]
+}

@@ -1,0 +1,306 @@
+{
+ "enemies/enemy_41/enemy_41": [
+  "enemies/enemy_41/enemy_41_1",
+  "enemies/enemy_41/enemy_41_2",
+  "enemies/enemy_41/enemy_41_3",
+  "enemies/enemy_41/enemy_41_4"
+ ],
+ "enemies/enemy_42/enemy_42": [
+  "enemies/enemy_42/enemy_42_1",
+  "enemies/enemy_42/enemy_42_2",
+  "enemies/enemy_42/enemy_42_3",
+  "enemies/enemy_42/enemy_42_4"
+ ],
+ "enemies/enemy_43/enemy_43_idle": [
+  "enemies/enemy_43/enemy_43_idle_1",
+  "enemies/enemy_43/enemy_43_idle_2",
+  "enemies/enemy_43/enemy_43_idle_3",
+  "enemies/enemy_43/enemy_43_idle_4"
+ ],
+ "enemies/enemy_43/enemy_43_walk": [
+  "enemies/enemy_43/enemy_43_walk_1",
+  "enemies/enemy_43/enemy_43_walk_2",
+  "enemies/enemy_43/enemy_43_walk_3",
+  "enemies/enemy_43/enemy_43_walk_4",
+  "enemies/enemy_43/enemy_43_walk_5",
+  "enemies/enemy_43/enemy_43_walk_6"
+ ],
+ "enemies/enemy_44/enemy_44_attack": [
+  "enemies/enemy_44/enemy_44_attack_1",
+  "enemies/enemy_44/enemy_44_attack_2",
+  "enemies/enemy_44/enemy_44_attack_3",
+  "enemies/enemy_44/enemy_44_attack_4"
+ ],
+ "enemies/enemy_44/enemy_44_idle": [
+  "enemies/enemy_44/enemy_44_idle_1",
+  "enemies/enemy_44/enemy_44_idle_2",
+  "enemies/enemy_44/enemy_44_idle_3",
+  "enemies/enemy_44/enemy_44_idle_4"
+ ],
+ "enemies/enemy_44/enemy_44_walk": [
+  "enemies/enemy_44/enemy_44_walk_1",
+  "enemies/enemy_44/enemy_44_walk_2",
+  "enemies/enemy_44/enemy_44_walk_3",
+  "enemies/enemy_44/enemy_44_walk_4",
+  "enemies/enemy_44/enemy_44_walk_5",
+  "enemies/enemy_44/enemy_44_walk_6"
+ ],
+ "enemies/enemy_45/enemy_45_idle": [
+  "enemies/enemy_45/enemy_45_idle_1",
+  "enemies/enemy_45/enemy_45_idle_2",
+  "enemies/enemy_45/enemy_45_idle_3",
+  "enemies/enemy_45/enemy_45_idle_4"
+ ],
+ "enemies/enemy_45/enemy_45_walk": [
+  "enemies/enemy_45/enemy_45_walk_1",
+  "enemies/enemy_45/enemy_45_walk_2",
+  "enemies/enemy_45/enemy_45_walk_3",
+  "enemies/enemy_45/enemy_45_walk_4"
+ ],
+ "enemies/enemy_46and47/enemy": [
+  "enemies/enemy_46and47/enemy_46",
+  "enemies/enemy_46and47/enemy_47"
+ ],
+ "enemies/enemy_46and47/enemy_46": [
+  "enemies/enemy_46and47/enemy_46_1",
+  "enemies/enemy_46and47/enemy_46_2",
+  "enemies/enemy_46and47/enemy_46_3",
+  "enemies/enemy_46and47/enemy_46_4",
+  "enemies/enemy_46and47/enemy_46_5",
+  "enemies/enemy_46and47/enemy_46_6",
+  "enemies/enemy_46and47/enemy_46_7"
+ ],
+ "enemies/enemy_46and47/enemy_46_dead": [
+  "enemies/enemy_46and47/enemy_46_dead1",
+  "enemies/enemy_46and47/enemy_46_dead2",
+  "enemies/enemy_46and47/enemy_46_dead3",
+  "enemies/enemy_46and47/enemy_46_dead4",
+  "enemies/enemy_46and47/enemy_46_dead5"
+ ],
+ "enemies/enemy_46and47/enemy_47": [
+  "enemies/enemy_46and47/enemy_47_1",
+  "enemies/enemy_46and47/enemy_47_2",
+  "enemies/enemy_46and47/enemy_47_3",
+  "enemies/enemy_46and47/enemy_47_4",
+  "enemies/enemy_46and47/enemy_47_5",
+  "enemies/enemy_46and47/enemy_47_6",
+  "enemies/enemy_46and47/enemy_47_7"
+ ],
+ "enemies/enemy_46and47/enemy_47_dead": [
+  "enemies/enemy_46and47/enemy_47_dead1",
+  "enemies/enemy_46and47/enemy_47_dead2",
+  "enemies/enemy_46and47/enemy_47_dead3",
+  "enemies/enemy_46and47/enemy_47_dead4",
+  "enemies/enemy_46and47/enemy_47_dead5"
+ ],
+ "enemies/enemy_48/enemy_48_idle": [
+  "enemies/enemy_48/enemy_48_idle_1",
+  "enemies/enemy_48/enemy_48_idle_2",
+  "enemies/enemy_48/enemy_48_idle_3",
+  "enemies/enemy_48/enemy_48_idle_4"
+ ],
+ "enemies/enemy_48/enemy_48_walk": [
+  "enemies/enemy_48/enemy_48_walk_1",
+  "enemies/enemy_48/enemy_48_walk_2",
+  "enemies/enemy_48/enemy_48_walk_3",
+  "enemies/enemy_48/enemy_48_walk_4",
+  "enemies/enemy_48/enemy_48_walk_5",
+  "enemies/enemy_48/enemy_48_walk_6"
+ ],
+ "enemies/enemy_49/enemy_49_idle": [
+  "enemies/enemy_49/enemy_49_idle_1",
+  "enemies/enemy_49/enemy_49_idle_2",
+  "enemies/enemy_49/enemy_49_idle_3",
+  "enemies/enemy_49/enemy_49_idle_4"
+ ],
+ "enemies/enemy_49/enemy_49_walk": [
+  "enemies/enemy_49/enemy_49_walk_1",
+  "enemies/enemy_49/enemy_49_walk_2",
+  "enemies/enemy_49/enemy_49_walk_3",
+  "enemies/enemy_49/enemy_49_walk_4",
+  "enemies/enemy_49/enemy_49_walk_5",
+  "enemies/enemy_49/enemy_49_walk_6"
+ ],
+ "enemies/enemy_50/enemy_50_idle": [
+  "enemies/enemy_50/enemy_50_idle_1",
+  "enemies/enemy_50/enemy_50_idle_2",
+  "enemies/enemy_50/enemy_50_idle_3",
+  "enemies/enemy_50/enemy_50_idle_4"
+ ],
+ "enemies/enemy_50/enemy_50_walk": [
+  "enemies/enemy_50/enemy_50_walk_1",
+  "enemies/enemy_50/enemy_50_walk_2",
+  "enemies/enemy_50/enemy_50_walk_3",
+  "enemies/enemy_50/enemy_50_walk_4",
+  "enemies/enemy_50/enemy_50_walk_5",
+  "enemies/enemy_50/enemy_50_walk_6"
+ ],
+ "player/super/blu/idle": [
+  "player/super/blu/idle_1",
+  "player/super/blu/idle_2",
+  "player/super/blu/idle_3",
+  "player/super/blu/idle_4"
+ ],
+ "player/super/blu/walk": [
+  "player/super/blu/walk_1",
+  "player/super/blu/walk_2",
+  "player/super/blu/walk_3",
+  "player/super/blu/walk_4",
+  "player/super/blu/walk_5",
+  "player/super/blu/walk_6"
+ ],
+ "player/super/green/idle": [
+  "player/super/green/idle_1",
+  "player/super/green/idle_2",
+  "player/super/green/idle_3",
+  "player/super/green/idle_4"
+ ],
+ "player/super/green/walk": [
+  "player/super/green/walk_1",
+  "player/super/green/walk_2",
+  "player/super/green/walk_3",
+  "player/super/green/walk_4",
+  "player/super/green/walk_5",
+  "player/super/green/walk_6"
+ ],
+ "player/super/grey/idle": [
+  "player/super/grey/idle_1",
+  "player/super/grey/idle_2",
+  "player/super/grey/idle_3",
+  "player/super/grey/idle_4"
+ ],
+ "player/super/grey/walk": [
+  "player/super/grey/walk_1",
+  "player/super/grey/walk_2",
+  "player/super/grey/walk_3",
+  "player/super/grey/walk_4",
+  "player/super/grey/walk_5",
+  "player/super/grey/walk_6"
+ ],
+ "player/super/purple/idle": [
+  "player/super/purple/idle_1",
+  "player/super/purple/idle_2",
+  "player/super/purple/idle_3",
+  "player/super/purple/idle_4"
+ ],
+ "player/super/purple/walk": [
+  "player/super/purple/walk_1",
+  "player/super/purple/walk_2",
+  "player/super/purple/walk_3",
+  "player/super/purple/walk_4",
+  "player/super/purple/walk_5",
+  "player/super/purple/walk_6"
+ ],
+ "player/super/red/idle": [
+  "player/super/red/idle_1",
+  "player/super/red/idle_2",
+  "player/super/red/idle_3",
+  "player/super/red/idle_4"
+ ],
+ "player/super/red/walk": [
+  "player/super/red/walk_1",
+  "player/super/red/walk_2",
+  "player/super/red/walk_3",
+  "player/super/red/walk_4",
+  "player/super/red/walk_5",
+  "player/super/red/walk_6"
+ ],
+ "player/super/yellow/idle": [
+  "player/super/yellow/idle_1",
+  "player/super/yellow/idle_2",
+  "player/super/yellow/idle_3",
+  "player/super/yellow/idle_4"
+ ],
+ "player/super/yellow/walk": [
+  "player/super/yellow/walk_1",
+  "player/super/yellow/walk_2",
+  "player/super/yellow/walk_3",
+  "player/super/yellow/walk_4",
+  "player/super/yellow/walk_5",
+  "player/super/yellow/walk_6"
+ ],
+ "player/ultra/blu/idle": [
+  "player/ultra/blu/idle_1",
+  "player/ultra/blu/idle_2",
+  "player/ultra/blu/idle_3",
+  "player/ultra/blu/idle_4"
+ ],
+ "player/ultra/blu/walk": [
+  "player/ultra/blu/walk_1",
+  "player/ultra/blu/walk_2",
+  "player/ultra/blu/walk_3",
+  "player/ultra/blu/walk_4",
+  "player/ultra/blu/walk_5",
+  "player/ultra/blu/walk_6"
+ ],
+ "player/ultra/green/idle": [
+  "player/ultra/green/idle_1",
+  "player/ultra/green/idle_2",
+  "player/ultra/green/idle_3",
+  "player/ultra/green/idle_4"
+ ],
+ "player/ultra/green/walk": [
+  "player/ultra/green/walk_1",
+  "player/ultra/green/walk_2",
+  "player/ultra/green/walk_3",
+  "player/ultra/green/walk_4",
+  "player/ultra/green/walk_5",
+  "player/ultra/green/walk_6"
+ ],
+ "player/ultra/grey/idle": [
+  "player/ultra/grey/idle_1",
+  "player/ultra/grey/idle_2",
+  "player/ultra/grey/idle_3",
+  "player/ultra/grey/idle_4"
+ ],
+ "player/ultra/grey/walk": [
+  "player/ultra/grey/walk_1",
+  "player/ultra/grey/walk_2",
+  "player/ultra/grey/walk_3",
+  "player/ultra/grey/walk_4",
+  "player/ultra/grey/walk_5",
+  "player/ultra/grey/walk_6"
+ ],
+ "player/ultra/purple/idle": [
+  "player/ultra/purple/idle_1",
+  "player/ultra/purple/idle_2",
+  "player/ultra/purple/idle_3",
+  "player/ultra/purple/idle_4"
+ ],
+ "player/ultra/purple/walk": [
+  "player/ultra/purple/walk_1",
+  "player/ultra/purple/walk_2",
+  "player/ultra/purple/walk_3",
+  "player/ultra/purple/walk_4",
+  "player/ultra/purple/walk_5",
+  "player/ultra/purple/walk_6"
+ ],
+ "player/ultra/red/idle": [
+  "player/ultra/red/idle_1",
+  "player/ultra/red/idle_2",
+  "player/ultra/red/idle_3",
+  "player/ultra/red/idle_4"
+ ],
+ "player/ultra/red/walk": [
+  "player/ultra/red/walk_1",
+  "player/ultra/red/walk_2",
+  "player/ultra/red/walk_3",
+  "player/ultra/red/walk_4",
+  "player/ultra/red/walk_5",
+  "player/ultra/red/walk_6"
+ ],
+ "player/ultra/yellow/idle": [
+  "player/ultra/yellow/idle_1",
+  "player/ultra/yellow/idle_2",
+  "player/ultra/yellow/idle_3",
+  "player/ultra/yellow/idle_4"
+ ],
+ "player/ultra/yellow/walk": [
+  "player/ultra/yellow/walk_1",
+  "player/ultra/yellow/walk_2",
+  "player/ultra/yellow/walk_3",
+  "player/ultra/yellow/walk_4",
+  "player/ultra/yellow/walk_5",
+  "player/ultra/yellow/walk_6"
+ ]
+}
