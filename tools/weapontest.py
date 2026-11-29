@@ -13,7 +13,7 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(f'pageerror: {e}'))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'GL Driver' not in m.text else None)
-        await pg.goto(url + '?god&depth=4')
+        await pg.goto(url + '?play&god&depth=4')
         await pg.wait_for_timeout(1500)
         await pg.mouse.click(400, 200)
         await pg.wait_for_timeout(2500)  # let first wave spawn
@@ -25,10 +25,10 @@ async def main():
             await pg.evaluate(f"""() => {{ const s = window.__game.scene.getScene('game'); window.__run.s.weapons = ['{wid}']; window.__run.s.cur = 0; window.__run.s.energy = 999; s.player.refreshGun(); }}""")
             await pg.keyboard.down(' ')
             await pg.keyboard.down('d' if i % 2 else 'a')
-            await pg.wait_for_timeout(450)
+            await pg.wait_for_timeout(250)
             await pg.keyboard.up('d' if i % 2 else 'a')
             await pg.keyboard.up(' ')
-            if i % 15 == 0:
+            if i % 60 == 0:
                 await pg.screenshot(path=f'{out}/w_{i:02d}.png')
         st = await pg.evaluate("() => { const s = window.__game.scene.getScene('game'); return { bullets: s.bullets.list.length, enemies: s.enemies.length, kills: window.__run.s.kills, depth: window.__run.s.depth } }")
         print(st)

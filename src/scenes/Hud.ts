@@ -99,6 +99,27 @@ export class HudScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
     this.hookGame();
     this.layout();
+    if (!Save.profile.tutorial && this.touch) this.tutorial();
+  }
+
+  /** First-run control hints: pulsing hand icons over the joystick and fire zones. */
+  private tutorial() {
+    const W = this.scale.width, H = this.scale.height;
+    const mk = (x: number, y: number, text: string) => {
+      const g = this.add.graphics().setDepth(30);
+      g.lineStyle(2, 0xffffff, 0.8).strokeCircle(0, 0, 14).fillStyle(0xffffff, 0.25).fillCircle(0, 0, 14);
+      const t = this.add.bitmapText(0, 22, 'pixel', text).setOrigin(0.5, 0).setCenterAlign();
+      const c = this.add.container(x, y, [g, t]).setDepth(30);
+      this.tweens.add({ targets: g, scale: 1.25, alpha: 0.5, duration: 600, yoyo: true, repeat: -1 });
+      return c;
+    };
+    const a = mk(Math.round(W * 0.22), Math.round(H * 0.62), 'Drag here\nto move');
+    const b = mk(Math.round(W * 0.6), Math.round(H * 0.34), 'Hold right side\nto shoot (auto-aims)');
+    const c = mk(this.skillBtn.x, this.skillBtn.y, '');
+    const ct = this.add.bitmapText(this.skillBtn.x, this.skillBtn.y - 26, 'pixel', 'Skill').setOrigin(0.5, 1).setDepth(30);
+    this.tweens.add({ targets: a, x: a.x + 14, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const clear = () => { [a, b, c, ct].forEach((o) => this.tweens.add({ targets: o, alpha: 0, duration: 300, onComplete: () => o.destroy() })); Save.profile.tutorial = true; Save.saveProfile(); };
+    this.time.delayedCall(9000, clear);
   }
 
   /** Re-attach to the game scene's events every time it (re)starts. */
@@ -121,6 +142,17 @@ export class HudScene extends Phaser.Scene {
     };
     attach();
     gs.events.on('room-start', attach);
+    // when the HUD stops (overworld, hub), detach so the game never calls into a dead HUD
+    this.events.once('shutdown', () => {
+      gs.events.off('banner', this.banner, this);
+      gs.events.off('hurt', this.hurt, this);
+      gs.events.off('player-dead', this.showDeath, this);
+      gs.events.off('boss', this.onBoss, this);
+      gs.events.off('powerup-pick', this.showPowerups, this);
+      gs.events.off('victory', this.showVictory, this);
+      gs.events.off('room-start', attach);
+      this.overlay = undefined;
+    });
   }
 
   private layout() {
@@ -366,6 +398,12 @@ export class HudScene extends Phaser.Scene {
     const items: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W * 2, H * 2, 0x0d0a14, 0.78)];
     items.push(this.add.bitmapText(0, -ch / 2 - 18, 'pixel', 'Choose a power-up').setOrigin(0.5).setScale(2).setTint(0xffe14d));
     let picked = false;
+    const kb = this.input.keyboard;
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key) - 1;
+      if (n >= 0 && n < choices.length && !picked) { picked = true; kb?.off('keydown', onKey); this.closeOverlay(); done(choices[n]); }
+    };
+    kb?.on('keydown', onKey);
     choices.forEach((id, i) => {
       const pu = powerupById.get(id)!;
       const x = Math.round((i - (choices.length - 1) / 2) * (cw + 8));
@@ -386,18 +424,12 @@ export class HudScene extends Phaser.Scene {
         picked = true;
         Sfx.play('click');
         this.tweens.add({ targets: card, scale: 1.12, duration: 120, yoyo: true });
+        kb?.off('keydown', onKey);
         this.time.delayedCall(260, () => { this.closeOverlay(); done(id); });
       });
       items.push(card);
     });
     this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
-    // keyboard: 1/2/3
-    const kb = this.input.keyboard;
-    const onKey = (e: KeyboardEvent) => {
-      const n = Number(e.key) - 1;
-      if (n >= 0 && n < choices.length && !picked) { picked = true; kb?.off('keydown', onKey); this.closeOverlay(); done(choices[n]); }
-    };
-    kb?.on('keydown', onKey);
     Sfx.play('levelUp');
   }
 

@@ -59,3 +59,8 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 (window as unknown as { __game: Phaser.Game }).__game = game;
 import('./game/run').then((m) => ((window as unknown as { __run: unknown }).__run = m.Run));
 import('./data/weapons').then((m) => ((window as unknown as { __weaponIds: string[] }).__weaponIds = m.WEAPONS.map((w) => w.id)));
+
+// offline support for the installed app (production only)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => undefined));
+}

@@ -67,7 +67,7 @@ export class OverworldScene extends Phaser.Scene {
 
     // columns: start (home) + one per world/biome
     const midY = Math.round(H / 2 + 10);
-    const home = this.add.image(40, midY, 'house', 'f0_5');
+    const home = this.add.image(40, midY + 8, 'tiny_house', 'tiny_house/postal_box').setOrigin(0.5, 1);
     void home;
     this.add.bitmapText(40, midY + 18, 'pixel', 'Home').setOrigin(0.5, 0).setTint(0xb8b0c8);
     const g = this.add.graphics();

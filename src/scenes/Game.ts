@@ -169,6 +169,21 @@ export class GameScene extends Phaser.Scene {
     this.scene.bringToTop('hud');
     this.events.emit('room-start');
     this.cameras.main.fadeIn(250, 27, 20, 38);
+    // drop into the room
+    const py = this.player.y;
+    this.player.sprite.setY(py - 60);
+    this.player.dead = true;
+    this.tweens.add({
+      targets: { v: 0 }, v: 1, duration: 380, ease: 'Quad.easeIn',
+      onUpdate: (tw) => { this.player.sprite.setY(py - 60 * (1 - tw.getValue()!)); },
+      onComplete: () => {
+        this.player.dead = false;
+        this.fx.dust(this.player.x, this.player.y, 10);
+        this.fx.ring(this.player.x, this.player.y, 0xffffff, 3, 18, 300);
+        this.fx.shake(1);
+        this.sfx('hit', { rate: 0.5, vol: 0.5 });
+      },
+    });
 
     if (rt === 'combat') {
       this.props.populate(this.rngRoom, this.player.x, this.player.y, 1.2 + Math.min(1, s.depth * 0.1), s.depth);
@@ -350,9 +365,19 @@ export class GameScene extends Phaser.Scene {
     this.damageEnemy(other, dmg, false, 'normal', 0, 0, 0x9fe8ff);
   }
 
+  private streak = 0;
+  private streakT = 0;
   private onKill(e: Enemy) {
     const s = Run.s;
     s.kills++;
+    this.streak = this.streakT > 0 ? this.streak + 1 : 1;
+    this.streakT = 1.6;
+    if (this.streak >= 3) {
+      const words = ['', '', '', 'Triple!', 'Quad!', 'Rampage!', 'Unstoppable!', 'Legendary!'];
+      const t = words[Math.min(this.streak, words.length - 1)] || 'Legendary!';
+      this.fx.number(this.player.x, this.player.y - 30, `${this.streak}x ${t}`, this.streak >= 5 ? 0xff7a2f : 0xffe14d, this.streak >= 5);
+      if (this.streak % 3 === 0) this.pickups.drop('energy', e.x, e.y - 4);
+    }
     this.sfx('enemyDie', { vol: 0.7 });
     if (e instanceof Boss) return this.bossDefeated(e);
     this.fx.shake(e.def.hp > 30 ? 2 : 0.8);
@@ -612,6 +637,8 @@ export class GameScene extends Phaser.Scene {
     if (!P.classClears.includes(`${s.ranger}:${s.mode}`)) P.classClears.push(`${s.ranger}:${s.mode}`);
     Save.saveProfile();
     this.player.dead = true;
+    this.paused = true;
+    this.bullets.clearTeam('e', false);
     this.cameras.main.fadeIn(300, 27, 20, 38);
     Music.play('title', 1);
     this.events.emit('victory');
@@ -840,6 +867,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Compact stats for weapon labels: damage x pellets, shots/s, energy, element. */
+  statLine(w: WeaponDef) {
+    const dmg = Math.round(w.dmg * this.damageMul(w) * 10) / 10;
+    const el = w.element !== 'normal' ? ` ${w.element === 'elettric' ? 'shock' : w.element}` : '';
+    return `${dmg}${w.pellets > 1 ? 'x' + w.pellets : ''} dmg  ${w.rate}/s  ${w.energy ? w.energy + ' en' : 'free'}${el}`;
+  }
+
   upgradeCost(w: WeaponDef) {
     const base = 20 + this.upgradeLevel(w.id) * 20 + w.rarity * 8;
     return Math.round(base * (Run.s.ranger === 'grey' ? 0.6 : 1) * this.priceMul());
@@ -952,6 +986,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.update(dt);
     if (this.paused) { this.updateCamera(dt); return; }
     if (!this.player.dead) s.time += dt;
+    this.streakT -= dt;
     if (this.fx.freeze > 0) { this.fx.freeze -= dt; this.updateCamera(dt); return; }
 
     let { move, fire } = this.readInput();
@@ -1013,10 +1048,10 @@ export class GameScene extends Phaser.Scene {
       this.nearest = nb;
       this.labelTxt?.destroy(); this.labelTxt = undefined;
       let label = '', color = 0xffffff;
-      if (nb?.kind === 'weapon') { const w = weaponById.get(nb.weapon!)!; label = w.name; color = RARITY_COLORS[w.rarity]; }
+      if (nb?.kind === 'weapon') { const w = weaponById.get(nb.weapon!)!; label = `${w.name}\n${this.statLine(w)}`; color = RARITY_COLORS[w.rarity]; }
       if (nb?.kind === 'shop') {
         const it = nb.item!;
-        if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; label = w.name; color = RARITY_COLORS[w.rarity]; }
+        if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; label = `${w.name}\n${this.statLine(w)}`; color = RARITY_COLORS[w.rarity]; }
         else if (it.kind === 'powerup') { const pu = powerupById.get(it.id!)!; label = `${pu.name}: ${pu.desc}`; color = 0xffe14d; }
         else label = it.kind === 'heal' ? 'Medkit +2 HP' : it.kind === 'armor' ? 'Helmet +2 armor' : 'Energy cell';
       }
@@ -1024,7 +1059,7 @@ export class GameScene extends Phaser.Scene {
         const w = this.player.weapon, lvl = this.upgradeLevel(w.id);
         label = lvl >= 3 ? `${w.name} is maxed` : `Upgrade ${w.name} to +${lvl + 1}: ${this.upgradeCost(w)} coins`; color = 0x4fc3ff;
       }
-      if (label) this.labelTxt = this.add.bitmapText(Math.round(nb!.x), Math.round(nb!.y - 22), 'pixel', label).setOrigin(0.5, 1).setTint(color).setDepth(100002);
+      if (label) this.labelTxt = this.add.bitmapText(Math.round(nb!.x), Math.round(nb!.y - 22), 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100002);
     }
 
     this.drawHpBars();

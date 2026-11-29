@@ -1,6 +1,37 @@
 # Tiny Ranger
 
-Mobile landscape roguelite shooter (Phaser 3 + TypeScript, installed as a home-screen web app).
+A mobile-landscape roguelite shooter built with Phaser 3 + TypeScript from the Tiny Rangers asset packs.
+Installed as a home-screen web app (offline-capable), deployed to GitHub Pages on every push to `main`.
+
+**Play:** https://dianteclark.github.io/TinyRanger/
+
+## What's in it
+- **Expedition** (6 worlds, branching biome choices) and **Grand Tour** (all 16 biomes, unlocked at Expedition tier 3)
+- 18 biomes (incl. seasonal Winter Village / Hallow Hills), 207 enemies, 18 bosses, 410 weapons, 34 power-ups
+- 6 classes with passives + skills, 10 difficulty tiers, 8 lab upgrades bought with crystals
+- Tiny House hub (5 floors): class beds, expedition map, records, lab, weapon rack, bestiary, settings
+- Autosave every room, procedural chiptune SFX + music, haptics, pixel-perfect scaling on any phone
+
+## Controls
+Touch: drag the left half to move, hold the right half to fire (auto-aim), skill + swap buttons bottom-right;
+the fire button becomes open/take/buy/go near interactables. Keyboard: WASD, Space/J fire, E interact, Q swap, K/Shift skill.
+
+## Debug URL flags
+`?play` skip menus · `?god` invulnerable · `?bot` autopilot (QA) · `?biome=desert` · `?room=boss|shop|treasure` ·
+`?w=<weaponId>` · `?depth=N` · `?events` seasonal biomes · `?inset=N` fake notch insets
+
+## Tools
+```sh
+python3 tools/build_atlas.py .      # pack assets-src/ into atlases (+ verify_atlas.py)
+python3 tools/build_fonts.py        # outlined bitmap fonts
+python3 tools/build_hub.py          # Tiny House floors
+python3 tools/build_decor.py        # per-biome decoration sprites from src/map/biomes.json
+npx tsx tools/gen_enemies.ts        # enemy + boss rosters from pack animations
+npx tsx tools/gen_weapons.ts        # weapons from every pack
+npx tsx tools/check_frames.ts       # every referenced frame exists
+npx tsx tools/biome_sheet.ts        # render a room per biome for visual QA
+python3 tools/botrun.py "<url>?bot&god" out 120   # autopilot soak test
+```
 
 ## Assets
 
