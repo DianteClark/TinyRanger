@@ -24,3 +24,22 @@ pip install rectpack pillow
 python3 tools/build_atlas.py .
 python3 tools/verify_atlas.py .   # checks every frame is pixel-identical to its source
 ```
+
+## Game
+
+```sh
+npm install
+npm run dev            # local dev server
+npm run build          # production build into dist/ (deployed to GitHub Pages on push to main)
+npx tsx tools/preview.ts wood 1 6 preview   # render generated rooms to PNG for review
+```
+
+### Maps
+
+Rooms are a grid of three terrain levels (`src/map/grid.ts`): **pit < floor < wall**.
+`src/map/generate.ts` builds rooms from rectangles, then `clean()` + `validate()` enforce:
+no 1-tile-thin walls/pits/corridors, no diagonal-only contacts, pits never touch walls,
+all floor connected. `src/map/render.ts` draws every tile from its neighbors using the
+artist's rules (1px outlines, rounded outer corners, single-pixel inner corners, cliff
+face on a wall's bottom row, shadow under faces, lip on a pit's top row). Decor never
+covers an outline.

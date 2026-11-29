@@ -1,0 +1,34 @@
+{
+  "name": "tinyranger",
+  "version": "1.0.0",
+  "description": "Mobile landscape roguelite shooter (Phaser 3 + TypeScript, installed as a home-screen web app).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview-rooms": "tsx tools/preview.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DianteClark/tinyranger.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/DianteClark/tinyranger/issues"
+  },
+  "homepage": "https://github.com/DianteClark/tinyranger#readme",
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "type": "module"
+}
