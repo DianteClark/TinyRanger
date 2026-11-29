@@ -7,12 +7,14 @@ export interface BossDef extends EnemyDef {
   moves: BossMove[];
   phase2: BossMove[]; // added below 50% HP
   minions: string[]; // enemy ids for summon
-  bullet: { frame: string; strip: boolean; speed: number };
+  bullet: { frame: string; strip: boolean; speed: number; pack?: string };
 }
 
 const E = 'enemies';
 
-export const BOSSES: Record<string, BossDef> = {
+import gen from './enemies.gen.json';
+
+const WOOD_BOSS: Record<string, BossDef> = {
   wood: {
     id: 'boss.wood', name: 'King Tusker', title: 'Lord of the Thicket', pack: 'wood',
     idle: `${E}/enemy_7/enemy_7_idle`, move: `${E}/enemy_7/enemy_7_walk`, dead: `${E}/enemy_7/enemy_7_dead`,
@@ -25,3 +27,5 @@ export const BOSSES: Record<string, BossDef> = {
     bullet: { frame: `${E}/enemy_6/bullet`, strip: true, speed: 85 },
   },
 };
+
+export const BOSSES: Record<string, BossDef> = { ...WOOD_BOSS, ...((gen as unknown as { bosses: Record<string, BossDef> }).bosses) };

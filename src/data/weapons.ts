@@ -8,7 +8,8 @@ export interface WeaponDef {
   id: string;
   name: string;
   cat: Category;
-  pack: string;
+  pack: string; // atlas of the weapon sprite
+  bulletPack?: string; // atlas of projectile frames (defaults to pack)
   frame: string;
   rarity: number; // 0 common .. 4 legendary
   dmg: number;
@@ -119,6 +120,39 @@ for (const cat of Object.keys(FOLDERS) as Category[]) {
     });
   }
 }
+// ---- every other pack's weapons, generated from their sprites ----
+import gen from './weapons.gen.json';
+
+const ADJ: Record<string, string[]> = {
+  forest: ['Fern', 'Moss', 'Grove', 'Thorn', 'Ranger'], cave: ['Miner', 'Geode', 'Quartz', 'Echo', 'Deep'], desert: ['Dune', 'Mirage', 'Cactus', 'Scorpion', 'Sun'],
+  peak: ['Gale', 'Summit', 'Cloud', 'Eagle', 'Storm'], vulcano: ['Magma', 'Ember', 'Ash', 'Inferno', 'Cinder'], underwater: ['Coral', 'Tide', 'Abyssal', 'Pearl', 'Reef'],
+  pirates_cave: ['Corsair', 'Buccaneer', 'Gold', 'Cutthroat', 'Davy'], void_realm: ['Void', 'Null', 'Eclipse', 'Rift', 'Umbral'], tiny_house: ['Homemade', 'Kitchen', 'Cozy', 'Garage', 'Toy'],
+};
+const NOUN: Record<string, string> = {
+  pistol: 'Pistol', smg: 'SMG', rifle: 'Rifle', shotgun: 'Shotgun', sniper: 'Sniper', heavy: 'Cannon', launcher: 'Lobber', melee: 'Blade', crossbow: 'Crossbow', bow: 'Bow', harpoon: 'Harpoon',
+};
+const ELEM_BY_PACK: Record<string, Element> = { vulcano: 'fire', underwater: 'water', void_realm: 'elettric', cave: 'poison', peak: 'frost' };
+type GenW = { pack: string; cat: string; folder: string; frame: string };
+const counters: Record<string, number> = {};
+for (const g of gen as GenW[]) {
+  const harpoon = g.cat === 'harpoon';
+  const cat = (harpoon ? 'crossbow' : g.cat) as Category;
+  const k = `${g.pack}.${g.cat}`;
+  const i = (counters[k] = (counters[k] ?? 0) + 1);
+  const total = (gen as GenW[]).filter((x) => x.pack === g.pack && x.cat === g.cat).length;
+  const rarity = Math.min(4, Math.floor(((i - 1) / Math.max(1, total)) * 5) + (total < 4 ? 1 : 0));
+  const base = scale(ARCHE[cat], rarity, cat, i + 3);
+  if (harpoon) { base.bullet = 'big_arrow'; base.dmg *= 1.3; base.pierce = 2; }
+  if (g.folder === 'waterbottle') { base.energy = 0; }
+  if (g.folder === 'throwable' || g.folder === 'throw' || g.folder === 'ramen_soup') { base.bullet = 'grenade'; base.speed = 150; base.bounce = 2; base.explode = 26; }
+  if (cat === 'launcher' && base.bullet === 'rocket') base.explode = base.explode ?? 30;
+  const elem: Element = g.folder === 'waterbottle' ? 'water' : g.folder === 'ramen_soup' ? 'fire'
+    : rarity >= 2 && cat !== 'melee' && i % 2 === 0 ? (ELEM_BY_PACK[g.pack] ?? ELEMENTS[(i + g.pack.length) % ELEMENTS.length]) : 'normal';
+  const adj = ADJ[g.pack] ?? ['Odd'];
+  const name = `${adj[(i - 1) % adj.length]} ${g.folder === 'waterbottle' ? 'Squirter' : g.folder === 'ramen_soup' ? 'Hot Ramen' : g.folder === 'slingshot' ? 'Slingshot' : NOUN[g.cat] ?? 'Gun'}${i > adj.length ? ' ' + ['II', 'III', 'IV', 'V'][Math.floor((i - 1) / adj.length) - 1] : ''}`;
+  WEAPONS.push({ ...base, id: `${g.pack}.${g.cat}.${i}`, name, cat, pack: g.pack, bulletPack: 'wood', frame: g.frame, rarity, element: elem });
+}
+
 // The starter pistol is always common, free and reliable.
 export const STARTER = 'wood.pistol.1';
 export const weaponById = new Map(WEAPONS.map((w) => [w.id, w]));

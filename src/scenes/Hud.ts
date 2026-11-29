@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Controls } from '../game/controls';
-import { Run } from '../game/run';
+import { Run, newRun } from '../game/run';
 import { RARITY_COLORS } from '../data/weapons';
 import { cssInsets, isTouch, lockLandscape } from '../core/device';
 import { Sfx } from '../core/sfx';
@@ -421,7 +421,12 @@ export class HudScene extends Phaser.Scene {
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
     ], [
       { label: 'Home', cb: () => { this.closeOverlay(); this.goHome(); } },
-      { label: 'Try again', cb: () => { this.closeOverlay(); this.scene.stop('game'); this.scene.start('game', { fresh: true, ranger: s.ranger, mode: s.mode, tier: s.tier }); this.scene.bringToTop(); } },
+      { label: 'Try again', cb: () => {
+        this.closeOverlay();
+        Run.s = newRun(s.ranger, s.mode, s.tier);
+        Save.profile.stats.runs++; Save.saveProfile(); Save.saveRun(Run.s);
+        this.scene.stop('game'); this.scene.start('overworld');
+      } },
     ]);
   }
 

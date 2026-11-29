@@ -134,6 +134,16 @@ export class Player {
   fire() {
     const g = this.game, s = Run.s, w = this.weapon;
     if (s.energy < w.energy) {
+      // out of energy: switch to a free weapon if we carry one, so the fire button never goes dead
+      const free = s.weapons.findIndex((id) => (weaponById.get(id)?.energy ?? 1) === 0);
+      if (free >= 0 && free !== s.cur) {
+        s.cur = free;
+        this.refreshGun();
+        g.sfx('swap');
+        g.fx.number(this.x, this.y - 22, 'Out of energy!', 0x4fc3ff);
+        this.fireCd = 0.2;
+        return;
+      }
       if (this.noEnergyT <= 0) { g.sfx('noEnergy'); g.fx.number(this.x, this.y - 22, 'No energy', 0x4fc3ff); this.noEnergyT = 0.8; }
       this.fireCd = 0.25;
       return;
@@ -147,7 +157,8 @@ export class Player {
 
     const m = this.muzzle;
     const bf = bulletFrame(w.bullet, w.element);
-    if (bf.strip) g.fx.flash(m.x, m.y, w.pack, [`${bf.frame}#1`], 40, 0, this.y + 1);
+    const bp = w.bulletPack ?? w.pack;
+    if (bf.strip) g.fx.flash(m.x, m.y, bp, [`${bf.frame}#1`], 40, 0, this.y + 1);
     const pellets = w.pellets + (w.cat === 'shotgun' ? g.bonus('pellets') : 0);
     for (let i = 0; i < pellets; i++) {
       const spread = (w.spread * Math.PI) / 180;
@@ -157,7 +168,7 @@ export class Player {
       const crit = Math.random() < w.crit + g.bonus('crit');
       g.bullets.spawn({
         x: m.x, y: m.y, angle: a, speed: w.speed * g.bulletSpeedMul() * (w.cat === 'shotgun' ? 0.85 + Math.random() * 0.3 : 1),
-        team: 'p', dmg: (w.dmg * g.damageMul(w)) * (crit ? 2 : 1), pack: w.pack,
+        team: 'p', dmg: (w.dmg * g.damageMul(w)) * (crit ? 2 : 1), pack: bp,
         frame: bf.strip ? `${bf.frame}#2` : bf.frame, strip: bf.strip ? bf.frame : undefined, kind: w.bullet,
         pierce: w.pierce + g.bonus('pierce'), bounce: w.bounce + g.bonus('bounce') + (w.bullet === 'laser' ? g.laserBounce() : 0), life: w.life, element: g.rollElement(w.element),
         crit, explode: w.explode, knock: w.knock, spin: w.bullet === 'grenade',

@@ -54,7 +54,7 @@ export class TitleScene extends Phaser.Scene {
       const saved = Save.loadRun();
       const y = H * 0.8;
       if (saved) {
-        this.add.existing(button(this, W / 2 - 64, y, 116, 22, `Continue F${saved.depth + 1}`, () => go(() => { Run.s = saved; this.scene.start('game', { fresh: false }); }), { color: 0x2f5a3a }));
+        this.add.existing(button(this, W / 2 - 64, y, 116, 22, `Continue F${saved.depth + 1}`, () => go(() => { Run.s = saved; this.scene.start(saved.atMap ? 'overworld' : 'game', { fresh: false }); }), { color: 0x2f5a3a }));
         this.add.existing(button(this, W / 2 + 64, y, 116, 22, 'Tiny House', () => go(() => this.scene.start('hub'))));
       } else this.add.existing(button(this, W / 2, y, 140, 22, 'Play', () => go(() => this.scene.start('hub')), { color: 0x2f5a3a }));
     };

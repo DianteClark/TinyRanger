@@ -11,7 +11,7 @@ import { Sfx, Haptics } from '../core/sfx';
 import { Fx } from '../game/Fx';
 import { Music } from '../core/music';
 import { cssInsets, isTouch, lockLandscape } from '../core/device';
-import { Run } from '../game/run';
+import { Run, newRun } from '../game/run';
 import { button, modal } from '../ui/ui';
 
 interface HubMeta { rooms: { w: number; h: number; floor: number[]; ladder: number[] | null; furniture: number[][] }[] }
@@ -300,9 +300,12 @@ export class HubScene extends Phaser.Scene {
 
   private startRun(mode: 'expedition' | 'grand', tier: number) {
     Save.clearRun();
-    Music.play('wood', 1);
+    Run.s = newRun(Save.profile.lastClass, mode, tier);
+    Save.profile.stats.runs++;
+    Save.saveProfile();
+    Save.saveRun(Run.s);
     this.cameras.main.fadeOut(300, 20, 15, 30);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: true, ranger: Save.profile.lastClass, mode, tier }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('overworld'));
   }
 
   private continueRun() {
@@ -310,7 +313,7 @@ export class HubScene extends Phaser.Scene {
     if (!r) return;
     Run.s = r;
     this.cameras.main.fadeOut(300, 20, 15, 30);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: false }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(r.atMap ? 'overworld' : 'game', { fresh: false }));
   }
 
   private tierPicker(mode: 'expedition' | 'grand', title: string) {
@@ -401,20 +404,25 @@ export class HubScene extends Phaser.Scene {
     });
   }
 
-  private armoryMenu() {
+  private armoryMenu(page = 0) {
     const P = Save.profile;
-    this.open(310, 196, `Weapon rack  ${P.seenWeapons.length}/${WEAPONS.length}`, (body, w, h) => {
+    const per = 96, pages = Math.ceil(WEAPONS.length / per);
+    const m = this.open(310, 196, `Weapon rack  ${P.seenWeapons.length}/${WEAPONS.length}`, (body, w, h) => {
       const cols = 12, cw = (w - 12) / cols, ch = 19;
-      WEAPONS.forEach((wd, i) => {
+      WEAPONS.slice(page * per, page * per + per).forEach((wd, i) => {
         const x = -w / 2 + 6 + (i % cols) * cw + cw / 2, y = -h / 2 + 32 + Math.floor(i / cols) * ch;
         const seen = P.seenWeapons.includes(wd.id);
         const img = this.add.image(x, y, wd.pack, wd.frame);
-        const sc = Math.min(1, (cw - 2) / img.width, (ch - 3) / img.height);
-        img.setScale(sc);
+        img.setScale(Math.min(1, (cw - 2) / img.width, (ch - 3) / img.height));
         if (!seen) img.setTintFill(0x3d3352);
         body.add(img);
         if (seen) body.add(this.add.rectangle(x, y + ch / 2 - 2, cw - 6, 1, RARITY_COLORS[wd.rarity]));
       });
+      if (pages > 1) {
+        body.add(this.add.bitmapText(0, h / 2 - 12, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
+        body.add(button(this, -40, h / 2 - 12, 22, 14, '<', () => { m.close(); this.armoryMenu((page - 1 + pages) % pages); }));
+        body.add(button(this, 40, h / 2 - 12, 22, 14, '>', () => { m.close(); this.armoryMenu((page + 1) % pages); }));
+      }
     });
   }
 
@@ -432,7 +440,7 @@ export class HubScene extends Phaser.Scene {
         img.setScale(Math.min(1, 30 / img.height, (cw - 2) / img.width));
         if (!known) img.setTintFill(0x3d3352);
         body.add(img);
-        body.add(this.add.bitmapText(x, y + 6, 'pixel', known ? e.name : '???').setOrigin(0.5, 0).setScale(e.name.length > 9 ? 0.75 : 1).setTint(known ? 0xd8d0e8 : 0x6a6478));
+        body.add(this.add.bitmapText(x, y + 6, 'pixel', known ? e.name : '???').setOrigin(0.5, 0).setMaxWidth(cw - 2).setCenterAlign().setTint(known ? 0xd8d0e8 : 0x6a6478));
       });
     });
   }

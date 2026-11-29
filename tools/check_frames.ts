@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { WEAPONS, bulletFrame } from '../src/data/weapons';
 import { ENEMIES } from '../src/data/enemies';
+import { BOSSES } from '../src/data/bosses';
 
 const frames = new Map<string, Set<string>>();
 const anims = new Map<string, Set<string>>();
@@ -23,7 +24,7 @@ const needAnim = (pack: string, a: string, what: string) => {
 for (const w of WEAPONS) {
   need(w.pack, w.frame, w.id);
   const b = bulletFrame(w.bullet, w.element);
-  need(w.pack, b.strip ? `${b.frame}#2` : b.frame, `${w.id} bullet`);
+  need(w.bulletPack ?? w.pack, b.strip ? `${b.frame}#2` : b.frame, `${w.id} bullet`);
 }
 for (const e of ENEMIES) {
   needAnim(e.pack, e.idle, e.id); needAnim(e.pack, e.move, e.id);
@@ -31,9 +32,14 @@ for (const e of ENEMIES) {
   if (e.buried) needAnim(e.pack, e.buried, e.id);
   need(e.pack, e.dead, e.id);
   if (e.weapon) need(e.pack, e.weapon, e.id);
-  if (e.shot) need(e.pack, e.shot.strip ? `${e.shot.frame}#2` : e.shot.frame, `${e.id} shot`);
+  if (e.shot) need(e.shot.pack ?? e.pack, e.shot.strip ? `${e.shot.frame}#2` : e.shot.frame, `${e.id} shot`);
+}
+for (const b of Object.values(BOSSES)) {
+  needAnim(b.pack, b.idle, b.id); needAnim(b.pack, b.move, b.id); need(b.pack, b.dead, b.id);
+  need(b.bullet.pack ?? b.pack, b.bullet.strip ? `${b.bullet.frame}#2` : b.bullet.frame, `${b.id} bullet`);
+  for (const m of b.minions) if (!ENEMIES.find((e) => e.id === m)) { bad++; console.log('missing minion', m); }
 }
 const extra: [string, string][] = (process.argv[2] ?? '').split(',').filter(Boolean).map((s) => s.split(':') as [string, string]);
 for (const [p, f] of extra) need(p, f, 'extra');
-console.log(`${WEAPONS.length} weapons, ${ENEMIES.length} enemies checked — ${bad} missing`);
+console.log(`${WEAPONS.length} weapons, ${ENEMIES.length} enemies, ${Object.keys(BOSSES).length} bosses checked — ${bad} missing`);
 process.exit(bad ? 1 : 0);

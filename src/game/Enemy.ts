@@ -323,7 +323,7 @@ export class Enemy {
     const aim = Math.atan2(p.y - 7 - oy - BULLET_Z / 2, p.x - ox);
     const speed = s.speed * g.enemyBulletSpeedMul();
     const fire = (a: number) => g.bullets.spawn({
-      x: ox, y: oy - BULLET_Z + 6, angle: a, speed, team: 'e', dmg: s.dmg, pack: this.def.pack,
+      x: ox, y: oy - BULLET_Z + 6, angle: a, speed, team: 'e', dmg: s.dmg, pack: s.pack ?? this.def.pack,
       frame: s.strip ? `${s.frame}#2` : s.frame, strip: s.strip ? s.frame : undefined, life: 3, poison: s.poison,
     });
     g.sfx('enemyShot', { vol: 0.6 });

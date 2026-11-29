@@ -28,6 +28,15 @@ export const THEMES: Record<string, Theme> = {
   death: { seed: 5, tempo: 70, root: 50, mode: 'minor' },
 };
 
+/** Deterministic theme for any biome without a hand-made one. */
+export function themeFor(name: string): Theme {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const modes: Theme['mode'][] = ['minor', 'dorian', 'phrygian', 'major', 'lydian', 'minor', 'dorian'];
+  const bright = /christmas|desert|jungle|underwater|peak|forest/.test(name);
+  return { seed: h % 997, tempo: 100 + (h % 36), root: 50 + (h % 12), mode: bright ? (['major', 'lydian', 'dorian'] as const)[h % 3] : modes[h % modes.length] };
+}
+
 const midiHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 class Rand {
@@ -106,7 +115,7 @@ class MusicEngine {
     if (intensity !== undefined) this.intensity = intensity;
     if (name === this.current) return;
     this.current = name;
-    const t = THEMES[name] ?? THEMES.wood;
+    const t = THEMES[name] ?? themeFor(name);
     this.next = compose(t);
     const ctx = this.ensure();
     if (!ctx) return;

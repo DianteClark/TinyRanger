@@ -1,10 +1,13 @@
 import { Grid, T } from './grid';
 import { Rng } from './rng';
-import type { Rect, TerrainSpec } from './tilesets';
+import type { Piece, Rect, TerrainSpec } from './tilesets';
 
 /** The subset of CanvasRenderingContext2D we need (works in browsers and @napi-rs/canvas). */
 export interface Ctx2D {
   imageSmoothingEnabled: boolean;
+  globalAlpha: number;
+  fillStyle: unknown;
+  fillRect(x: number, y: number, w: number, h: number): void;
   drawImage(img: unknown, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void;
 }
 
@@ -12,11 +15,21 @@ const S = 16;
 
 export function renderTerrain(ctx: Ctx2D, img: unknown, g: Grid, spec: TerrainSpec) {
   ctx.imageSmoothingEnabled = false;
-  const tile = (t: readonly [number, number], x: number, y: number) =>
-    ctx.drawImage(img, t[0] * S, t[1] * S, S, S, x * S, y * S, S, S);
-  const px = (p: readonly [number, number], dx: number, dy: number, w = 1, h = 1) =>
-    ctx.drawImage(img, p[0], p[1], 1, 1, dx, dy, w, h);
-  const O = spec.px.outline;
+  const tile = (t: Piece, x: number, y: number) => {
+    if (Array.isArray(t)) ctx.drawImage(img, t[0] * S, t[1] * S, S, S, x * S, y * S, S, S);
+    else ctx.drawImage(img, t.fill[0] * S + 8, t.fill[1] * S + 8, 1, 1, x * S, y * S, S, S);
+  };
+  const px = (p: readonly [number, number] | 'outline', dx: number, dy: number, w = 1, h = 1) => {
+    if (p === 'outline') { ctx.fillStyle = '#000000'; ctx.fillRect(dx, dy, w, h); }
+    else ctx.drawImage(img, p[0], p[1], 1, 1, dx, dy, w, h);
+  };
+  // rounded outer corners: exact pixels on classic sheets, otherwise darken the surface
+  const corner = (which: 'wall' | 'floor', dx: number, dy: number, w: number, h: number) => {
+    const exact = spec.px?.[which === 'wall' ? 'wallCorner' : 'floorCorner'];
+    if (exact) { px(exact, dx, dy, w, h); return; }
+    ctx.globalAlpha = 0.45; ctx.fillStyle = '#000000'; ctx.fillRect(dx, dy, w, h); ctx.globalAlpha = 1;
+  };
+  const O = 'outline' as const;
 
   for (let y = 0; y < g.h; y++)
     for (let x = 0; x < g.w; x++) {
@@ -35,9 +48,8 @@ export function renderTerrain(ctx: Ctx2D, img: unknown, g: Grid, spec: TerrainSp
           if (n) px(O, X, Y, S, 1);
           if (w) px(O, X, Y, 1, S);
           if (e) px(O, X + S - 1, Y, 1, S);
-          const C = spec.px.wallCorner;
-          if (n && w) { px(C, X + 1, Y + 1, 2, 1); px(C, X + 1, Y + 2); }
-          if (n && e) { px(C, X + S - 3, Y + 1, 2, 1); px(C, X + S - 2, Y + 2); }
+          if (n && w) { corner('wall', X + 1, Y + 1, 2, 1); corner('wall', X + 1, Y + 2, 1, 1); }
+          if (n && e) { corner('wall', X + S - 3, Y + 1, 2, 1); corner('wall', X + S - 2, Y + 2, 1, 1); }
           // concave corners: single outline pixel
           if (!n && !w && !g.isWall(x - 1, y - 1)) px(O, X, Y);
           if (!n && !e && !g.isWall(x + 1, y - 1)) px(O, X + S - 1, Y);
@@ -49,9 +61,8 @@ export function renderTerrain(ctx: Ctx2D, img: unknown, g: Grid, spec: TerrainSp
         if (n) px(O, X, Y, S, 1);
         if (w) px(O, X, Y, 1, S);
         if (e) px(O, X + S - 1, Y, 1, S);
-        const C = spec.px.floorCorner;
-        if (n && w) { px(C, X + 1, Y + 1, 2, 1); px(C, X + 1, Y + 2); }
-        if (n && e) { px(C, X + S - 3, Y + 1, 2, 1); px(C, X + S - 2, Y + 2); }
+        if (n && w) { corner('floor', X + 1, Y + 1, 2, 1); corner('floor', X + 1, Y + 2, 1, 1); }
+        if (n && e) { corner('floor', X + S - 3, Y + 1, 2, 1); corner('floor', X + S - 2, Y + 2, 1, 1); }
         if (!n && !w && g.isPit(x - 1, y - 1)) px(O, X, Y);
         if (!n && !e && g.isPit(x + 1, y - 1)) px(O, X + S - 1, Y);
       } else {

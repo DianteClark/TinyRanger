@@ -3,6 +3,7 @@ export type Pattern = 'single' | 'burst' | 'spread' | 'ring' | 'spiral' | 'aimed
 
 export interface ShotDef {
   frame: string; // strip base (index 2 used) or single frame
+  pack?: string; // atlas holding the frame (defaults to the enemy's pack)
   strip: boolean;
   speed: number;
   dmg: number;
@@ -43,7 +44,7 @@ export interface EnemyDef {
 
 const E = 'enemies';
 
-export const ENEMIES: EnemyDef[] = [
+const WOOD: EnemyDef[] = [
   {
     id: 'wood.boar', name: 'Boar', pack: 'wood', idle: `${E}/enemy_1/enemy_1_idle`, move: `${E}/enemy_1/enemy_1_run`, dead: `${E}/enemy_1/enemy_1_dead`,
     hp: 10, speed: 42, radius: 7, height: 16, contact: 1, ai: 'charger',
@@ -105,4 +106,8 @@ export const ENEMIES: EnemyDef[] = [
   },
 ];
 
+import gen from './enemies.gen.json';
+
+/** Wood is hand-tuned; every other biome is generated from its art by tools/gen_enemies.ts. */
+export const ENEMIES: EnemyDef[] = [...WOOD, ...((gen as unknown as { enemies: EnemyDef[] }).enemies)];
 export const enemyById = new Map(ENEMIES.map((e) => [e.id, e]));

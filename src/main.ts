@@ -4,6 +4,7 @@ import { TitleScene } from './scenes/Title';
 import { GameScene } from './scenes/Game';
 import { HudScene } from './scenes/Hud';
 import { HubScene } from './scenes/Hub';
+import { OverworldScene } from './scenes/Overworld';
 
 /** Target visible height in game pixels (~17 tiles). Actual height varies a little per device. */
 const TARGET_H = 270;
@@ -40,7 +41,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4 },
   fps: { target: 60, smoothStep: true },
   audio: { noAudio: true },
-  scene: [BootScene, TitleScene, HubScene, GameScene, HudScene],
+  scene: [BootScene, TitleScene, HubScene, OverworldScene, GameScene, HudScene],
 });
 
 const refit = () => fit(game);

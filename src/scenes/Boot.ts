@@ -4,7 +4,10 @@ import { applySettings } from './Hub';
 import { DEBUG } from '../game/run';
 
 /** Packs loaded at boot. Biome packs will be streamed per world later. */
-export const BOOT_PACKS = ['wood', 'new_tileset', 'peak'];
+import manifest from '../../public/assets/manifest.json';
+
+/** Every pack is loaded at boot (~3MB of atlases; cached by the browser afterwards). */
+export const BOOT_PACKS: string[] = (manifest as { packs: { key: string }[] }).packs.map((p) => p.key);
 
 export class BootScene extends Phaser.Scene {
   constructor() {

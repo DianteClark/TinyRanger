@@ -63,7 +63,7 @@ export class Boss extends Enemy {
     const b = this.bdef.bullet, g = this.g;
     g.bullets.spawn({
       x: this.x, y: this.y - this.def.height * 0.5 - BULLET_Z + 6, angle, speed: b.speed * speedMul * g.enemyBulletSpeedMul(), team: 'e', dmg: 1,
-      pack: this.def.pack, frame: b.strip ? `${b.frame}#2` : b.frame, strip: b.strip ? b.frame : undefined, life: 4, scale: 1.4,
+      pack: b.pack ?? this.def.pack, frame: b.strip ? `${b.frame}#2` : b.frame, strip: b.strip ? b.frame : undefined, life: 4, scale: 1.4,
     });
   }
 

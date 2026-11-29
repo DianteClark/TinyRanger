@@ -14,6 +14,7 @@ import { Props } from '../game/Props';
 import { Controls } from '../game/controls';
 import { Run, newRun, DEBUG, biomePlan, RUN_LENGTH, type RoomType } from '../game/run';
 import { TIERS } from '../data/tiers';
+import { BIOME_NAMES } from '../data/worlds';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
 import { BOSSES } from '../data/bosses';
 import { WEAPONS, weaponById, RARITY_COLORS, type Element, type WeaponDef } from '../data/weapons';
@@ -82,6 +83,9 @@ export class GameScene extends Phaser.Scene {
       Save.saveProfile();
       if (DEBUG.weapon && weaponById.has(DEBUG.weapon)) Run.s.weapons = [DEBUG.weapon, Run.s.weapons[0]];
       Run.s.depth = DEBUG.depth;
+      Run.s.biome = DEBUG.biome ?? 'wood';
+      Run.s.route = [Run.s.biome];
+      Run.s.atMap = false;
       if (DEBUG.room) Run.s.plan[0] = DEBUG.room;
     }
     this.enemies = [];
@@ -170,7 +174,7 @@ export class GameScene extends Phaser.Scene {
       this.props.populate(this.rngRoom, this.player.x, this.player.y, 1.2 + Math.min(1, s.depth * 0.1), s.depth);
       this.planWaves();
       this.waveDelay = 1.1;
-      this.banner(`${this.biomeName()} ${s.biomesCleared + 1}-${s.roomIdx + 1}`, 0xffffff);
+      this.banner(s.roomIdx === 0 ? this.biomeName() : `${s.biomesCleared + 1}-${s.roomIdx + 1}`, 0xffffff);
       Music.play(this.biome, 1);
     } else if (rt === 'boss') {
       this.props.populate(this.rngRoom, this.player.x, this.player.y, 0.5, s.depth);
@@ -187,7 +191,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   biomeName() {
-    return ({ wood: 'Wood' } as Record<string, string>)[this.biome] ?? this.biome;
+    return BIOME_NAMES[this.biome] ?? this.biome;
   }
 
   // ---------- difficulty tiers ----------
@@ -568,9 +572,9 @@ export class GameScene extends Phaser.Scene {
       case 'grey': {
         const tx = p.x + Math.cos(p.aim) * 14, ty = p.y + 4;
         const pt = this.world.blocked(tx, ty) ? { x: p.x, y: p.y } : { x: tx, y: ty };
-        const base = this.add.image(pt.x, pt.y, 'wood', 'tileset/metallic_crate#0').setOrigin(0.5, 1).setScale(0.75).setDepth(pt.y);
+        const base = this.add.image(pt.x, pt.y, 'wood', 'tileset/metallic_crate#0').setOrigin(0.5, 1).setDepth(pt.y);
         const gun = this.add.image(pt.x, pt.y - 20, 'wood', 'weapons/heavy/heavy_1').setOrigin(0.3, 0.5).setDepth(pt.y + 1);
-        base.setScale(0); this.tweens.add({ targets: base, scale: 0.75, duration: 200, ease: 'Back.easeOut' });
+        base.setScale(0); this.tweens.add({ targets: base, scale: 1, duration: 200, ease: 'Back.easeOut' });
         this.fx.dust(pt.x, pt.y, 8);
         this.turrets.push({ base, gun, x: pt.x, y: pt.y, t: 8, cd: 0.3, aim: p.aim });
         break;
@@ -757,7 +761,10 @@ export class GameScene extends Phaser.Scene {
   randomWeapon(minRarity = 0): string {
     const d = Run.s.depth;
     const r = Math.min(4, Math.max(minRarity, Math.floor(Math.pow(this.rngRoom.next(), 1.6 - Math.min(1, d * 0.08)) * 5)));
-    const options = WEAPONS.filter((w) => w.rarity === r && !Run.s.weapons.includes(w.id));
+    let options = WEAPONS.filter((w) => w.rarity === r && !Run.s.weapons.includes(w.id));
+    // 60%: something forged in this biome, when it has its own arsenal
+    const local = options.filter((w) => w.pack === this.biome);
+    if (local.length && this.rngRoom.chance(0.6)) options = local;
     return this.rngRoom.pick(options.length ? options : WEAPONS).id;
   }
 
@@ -848,11 +855,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (s.roomIdx >= s.plan.length) {
-      // biome complete — the overworld will choose the next biome (Stage 4); until then loop with harder plans
+      // biome complete: back to the overworld to pick the next one
       s.biomesCleared++;
       s.roomIdx = 0;
       s.plan = biomePlan(s.biomesCleared);
-      if (Save.profile.lab.medic) { s.maxHp += 0; s.hp = Math.min(s.maxHp, s.hp + 1); }
+      if (Save.profile.lab.medic) s.hp = Math.min(s.maxHp, s.hp + 1);
+      s.atMap = true;
+      Save.saveRun(s);
+      if (DEBUG.bot) { const next = ['wood', 'forest', 'cave', 'desert', 'mountain', 'peak', 'vulcano', 'frosty_forest', 'ice_crystal_peak', 'jungle', 'underwater', 'pirates_cave', 'lost_world', 'castle', 'void_realm', 'city'][s.biomesCleared % 16]; s.biome = next; s.route[s.biomesCleared] = next; s.atMap = false; this.scene.restart({ fresh: false }); return; }
+      this.scene.stop('hud');
+      this.scene.start('overworld');
+      return;
     }
     this.scene.restart({ fresh: false });
   }

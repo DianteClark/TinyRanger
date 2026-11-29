@@ -30,6 +30,8 @@ export interface RunState {
   tier: number;
   skillCd: number;
   banked: boolean; // crystals already added to the profile
+  atMap: boolean; // between biomes, on the overworld
+  route: string[]; // biome chosen for each world so far
 }
 
 /** Biomes in a full run, by mode. */
@@ -55,7 +57,7 @@ export function newRun(ranger = Save.profile.lastClass, mode: RunState['mode'] =
     seed, depth: 0, hp, maxHp: hp, armor, maxArmor: armor, energy, maxEnergy: energy,
     coins: L('wallet') * 15, crystals: 0, weapons: weapons.length ? weapons : [STARTER], cur: 0, kills: 0, time: 0, ranger: c.id, powerups: [],
     biome: 'wood', biomesCleared: 0, roomIdx: 0, plan: biomePlan(0), upgrades: {}, revived: false,
-    mode, tier, skillCd: 0, banked: false,
+    mode, tier, skillCd: 0, banked: false, atMap: true, route: [],
   };
 }
 
@@ -70,4 +72,5 @@ export const DEBUG = {
   room: q.get('room') as RoomType | null,
   bot: q.has('bot'),
   play: q.has('play') || q.has('bot'),
+  biome: q.get('biome'),
 };
