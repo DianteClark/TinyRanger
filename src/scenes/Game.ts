@@ -12,13 +12,16 @@ import { Boss } from '../game/Boss';
 import { Pickups } from '../game/Pickups';
 import { Props } from '../game/Props';
 import { Controls } from '../game/controls';
-import { Run, newRun, DEBUG, biomePlan, type RoomType } from '../game/run';
+import { Run, newRun, DEBUG, biomePlan, RUN_LENGTH, type RoomType } from '../game/run';
+import { TIERS } from '../data/tiers';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
 import { BOSSES } from '../data/bosses';
 import { WEAPONS, weaponById, RARITY_COLORS, type Element, type WeaponDef } from '../data/weapons';
 import { powerupById, rollPowerups, count } from '../data/powerups';
 import { Sfx, buzz, type SfxName } from '../core/sfx';
 import { Music } from '../core/music';
+import { Save } from '../core/save';
+import { classById } from '../data/classes';
 
 type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade';
 export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup'; id?: string; price: number }
@@ -71,9 +74,12 @@ export class GameScene extends Phaser.Scene {
 
   get biome() { return Run.s.biome; }
 
-  init(data: { fresh?: boolean }) {
+  init(data: { fresh?: boolean; ranger?: string; mode?: 'expedition' | 'grand'; tier?: number }) {
     if (data?.fresh) {
-      Run.s = newRun();
+      Run.s = newRun(data.ranger ?? Save.profile.lastClass, data.mode ?? 'expedition', data.tier ?? 0);
+      Save.profile.stats.runs++;
+      Save.profile.lastClass = Run.s.ranger;
+      Save.saveProfile();
       if (DEBUG.weapon && weaponById.has(DEBUG.weapon)) Run.s.weapons = [DEBUG.weapon, Run.s.weapons[0]];
       Run.s.depth = DEBUG.depth;
       if (DEBUG.room) Run.s.plan[0] = DEBUG.room;
@@ -89,10 +95,14 @@ export class GameScene extends Phaser.Scene {
     this.shield = 0;
     this.labelTxt = undefined;
     this.shieldSpr = undefined;
+    this.rageT = 0;
+    this.turrets = [];
   }
 
   create() {
     const s = Run.s;
+    Save.saveRun(s);
+    Save.profile.stats.bestFloor = Math.max(Save.profile.stats.bestFloor, s.depth + 1);
     this.roomType = s.plan[s.roomIdx] ?? 'combat';
     const rt = this.roomType;
     const roomSeed = s.seed * 31 + s.depth * 7919;
@@ -180,12 +190,24 @@ export class GameScene extends Phaser.Scene {
     return ({ wood: 'Wood' } as Record<string, string>)[this.biome] ?? this.biome;
   }
 
+  // ---------- difficulty tiers ----------
+  tier(n: number) { return Run.s.tier >= n; }
+  enemyHpMul() { return (1 + Run.s.depth * 0.09) * (this.tier(5) ? 1.3 : 1); }
+  eliteChance() {
+    const d = Run.s.depth;
+    let c = d >= 3 ? 0.08 + d * 0.01 : 0;
+    if (this.tier(2)) c = Math.max(c, 0.06 + d * 0.01);
+    if (this.tier(9)) c += 0.15;
+    return c;
+  }
+  priceMul() { return this.tier(7) ? 1.25 : 1; }
+
   // ---------- multipliers (power-ups hook in here) ----------
   has(id: string) { return Run.s.powerups.includes(id); }
   n(id: string) { return count(Run.s.powerups, id); }
   bonus(k: 'crit' | 'pierce' | 'bounce' | 'pellets' | 'magnet' | 'heal'): number {
     switch (k) {
-      case 'crit': return this.n('increase_acuraci_and_critical') * 0.08;
+      case 'crit': return this.n('increase_acuraci_and_critical') * 0.08 + (Run.s.ranger === 'yellow' ? 0.12 : 0) + (Save.profile.lab.lucky ?? 0) * 0.04;
       case 'pierce': return this.n('bullets_can_pierce');
       case 'bounce': return this.n('bullets_can_bounche');
       case 'pellets': return this.n('more_bullets_for_shotguns') * 2;
@@ -193,11 +215,12 @@ export class GameScene extends Phaser.Scene {
       case 'heal': return this.n('medikit_get_more_hp');
     }
   }
-  speedMul() { return 1 + this.n('incresate_the_speed') * 0.12; }
-  fireRateMul() { return 1 + this.n('less_time_to_reload_the_shot') * 0.15; }
+  speedMul() { return 1 + this.n('incresate_the_speed') * 0.12 + (Run.s.ranger === 'purple' ? 0.12 : 0); }
+  fireRateMul() { return (1 + this.n('less_time_to_reload_the_shot') * 0.15) * (this.rageT > 0 ? 1.6 : 1); }
+  armorRegenFast() { return Run.s.ranger === 'blu'; }
   accuracyMul() { return Math.max(0.3, 1 - this.n('increase_acuraci_and_critical') * 0.3); }
   bulletSpeedMul() { return 1 + this.n('your_bullets_get_more_speed') * 0.2; }
-  enemyBulletSpeedMul() { return Math.max(0.5, 1 - this.n('enemy_bullets_more_slower') * 0.2) * (1 + Math.min(0.3, Run.s.biomesCleared * 0.04)); }
+  enemyBulletSpeedMul() { return Math.max(0.5, 1 - this.n('enemy_bullets_more_slower') * 0.2) * (1 + Math.min(0.3, Run.s.biomesCleared * 0.04)) * (this.tier(3) ? 1.15 : 1); }
   coinMul() { return 1 + this.n('gat_more_money') * 0.25; }
   energyMul() { return 1 + this.n('energy_cells_get_more_energy') * 0.3; }
   laserBounce() { return this.n('laser_can_bounche') * 2; }
@@ -205,12 +228,15 @@ export class GameScene extends Phaser.Scene {
   upgradeLevel(id: string) { return Run.s.upgrades[id] ?? 0; }
   damageMul(w: WeaponDef) {
     let m = 1 + this.upgradeLevel(w.id) * 0.25;
-    if (w.cat === 'melee') m += this.n('melee_weapons_make_more_demange') * 0.4;
+    if (w.cat === 'melee') m += this.n('melee_weapons_make_more_demange') * 0.4 + (Run.s.ranger === 'red' ? 0.25 : 0);
+    if (this.rageT > 0) m *= 1.3;
     if (w.bullet === 'laser') m += this.n('laser_weapons_more_demange') * 0.4;
     return m;
   }
   rollElement(base: Element): Element {
     if (base !== 'normal') return base;
+    if (this.rageT > 0 && Math.random() < 0.5) return 'fire';
+    if (Run.s.ranger === 'green' && Math.random() < 0.15) return 'poison';
     for (const [id, el] of [['fire_chance_for_fire_bullets', 'fire'], ['frost_chance_for_frost_bullets', 'frost'], ['poison_chance_for_poison_bullets', 'poison'], ['water_chance_for_water_bullets', 'water']] as const)
       if (this.has(id) && Math.random() < 0.2) return el;
     return 'normal';
@@ -231,7 +257,7 @@ export class GameScene extends Phaser.Scene {
     const nWaves = d === 0 ? 2 : 3;
     this.waves = [];
     for (let w = 0; w < nWaves; w++) {
-      let budget = 4 + d * 1.5 + w * 2;
+      let budget = (4 + d * 1.5 + w * 2) * (this.tier(1) ? 1.25 : 1);
       const wave: EnemyDef[] = [];
       for (let guard = 0; budget > 0 && guard < 60; guard++) {
         const total = pool.reduce((a, e) => a + e.weight, 0);
@@ -247,8 +273,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnEnemy(def: EnemyDef, x: number, y: number, elite = false) {
-    const e = new Enemy(this, def, x, y, 1 + Run.s.depth * 0.09, elite);
+    const e = new Enemy(this, def, x, y, this.enemyHpMul(), elite);
     this.enemies.push(e);
+    Save.seeEnemy(def.id);
     return e;
   }
 
@@ -258,7 +285,8 @@ export class GameScene extends Phaser.Scene {
     for (const def of wave) {
       const pt = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 90);
       if (!pt) continue;
-      this.spawnEnemy(def, pt.x, pt.y, d >= 3 && this.rngRoom.chance(0.08 + d * 0.01));
+      this.spawnEnemy(def, pt.x, pt.y, this.rngRoom.chance(this.eliteChance()));
+      void d;
     }
     this.sfx('waveStart');
     Music.setIntensity(2);
@@ -277,7 +305,8 @@ export class GameScene extends Phaser.Scene {
     }
     Music.play('boss', 3);
     this.time.delayedCall(400, () => {
-      this.boss = new Boss(this, def, best.x, best.y, 1 + Run.s.biomesCleared * 0.35);
+      this.boss = new Boss(this, def, best.x, best.y, (1 + Run.s.biomesCleared * 0.35) * (this.tier(5) ? 1.3 : 1));
+      this.boss.enrageAt = this.tier(6) ? 0.7 : 0.5;
       this.enemies.push(this.boss);
       this.events.emit('boss', this.boss);
       this.banner(def.name, 0xff5050);
@@ -328,11 +357,13 @@ export class GameScene extends Phaser.Scene {
     const [c0, c1] = e.def.coins;
     this.pickups.coins(Math.round((c0 + Math.floor(Math.random() * (c1 - c0 + 1))) * (e.elite ? 3 : 1)), e.x, e.y - 4);
     for (let i = 0; i < 1 + (Math.random() < 0.5 ? 1 : 0); i++) this.pickups.drop('energy', e.x, e.y - 4);
-    if (Math.random() < 0.035) this.pickups.drop('heal', e.x, e.y - 4);
+    if (Math.random() < (this.tier(4) ? 0.0175 : 0.035)) this.pickups.drop('heal', e.x, e.y - 4);
     if (e.elite || Math.random() < 0.06) this.pickups.drop('crystal', e.x, e.y - 4);
   }
 
   private bossDefeated(b: Boss) {
+    if (!Save.profile.bosses.includes(b.def.id)) Save.profile.bosses.push(b.def.id);
+    Save.profile.stats.biomes++;
     this.slowmo = 0.25;
     this.fx.shake(5);
     buzz(200);
@@ -409,12 +440,7 @@ export class GameScene extends Phaser.Scene {
 
   private armorBroke() {
     const p = this.player;
-    if (this.has('energy_barrier_when_armor_get_broke')) {
-      this.shield = 3;
-      this.shieldSpr?.destroy();
-      this.shieldSpr = this.add.sprite(p.x, p.y - 9, 'wood', 'effects/energy_barrier#0').setDepth(100000).setAlpha(0.85);
-      this.shieldSpr.play({ key: 'wood:effects/energy_barrier#', repeat: -1 });
-    }
+    if (this.has('energy_barrier_when_armor_get_broke')) this.startShield(3);
     const novas: [string, Element][] = [['fire_bullets_when_armor_get_broke', 'fire'], ['frost_bullets_when_armor_get_broke', 'frost'], ['poison_bullets_when_armor_get_broke', 'poison'], ['water_bullets_when_armor_get_broke', 'water']];
     for (const [id, el] of novas) {
       if (!this.has(id)) continue;
@@ -440,6 +466,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     p.dead = true;
+    this.bank(false);
     p.gun.setVisible(false); p.hand.setVisible(false);
     p.sprite.stop().setFrame(`players/${s.ranger}/dead`).setVisible(true);
     this.sfx('death');
@@ -476,9 +503,135 @@ export class GameScene extends Phaser.Scene {
     else if (team === 'e' && pd < radius) this.hurtPlayer(2, Math.atan2(p.y - y, p.x - x));
   }
 
+  // ---------- class skills ----------
+  rageT = 0;
+  turrets: { base: Phaser.GameObjects.Image; gun: Phaser.GameObjects.Image; x: number; y: number; t: number; cd: number; aim: number }[] = [];
+
+  startShield(t: number) {
+    const p = this.player;
+    this.shield = t;
+    this.shieldSpr?.destroy();
+    this.shieldSpr = this.add.sprite(p.x, p.y - 9, 'wood', 'effects/energy_barrier#0').setDepth(100000).setAlpha(0.85);
+    this.shieldSpr.play({ key: 'wood:effects/energy_barrier#', repeat: -1 });
+  }
+
+  private useSkill(move: Phaser.Math.Vector2) {
+    const s = Run.s, p = this.player;
+    const c = classById.get(s.ranger)!;
+    if (s.skillCd > 0) { this.sfx('noEnergy', { vol: 0.5 }); return; }
+    s.skillCd = c.cooldown;
+    this.sfx('skill');
+    this.events.emit('skill');
+    switch (s.ranger) {
+      case 'red':
+        this.rageT = 6;
+        this.fx.ring(p.x, p.y - 6, 0xff5a3a, 6, 40, 400, 2);
+        this.banner('Rage!', 0xff5a3a);
+        break;
+      case 'blu':
+        this.startShield(4);
+        this.fx.ring(p.x, p.y - 8, 0x7ad8ff, 6, 30, 400, 2);
+        break;
+      case 'green':
+        s.hp = Math.min(s.maxHp, s.hp + 1);
+        this.props.zone('poison', p.x, p.y - 2, 46, 5, true);
+        this.say('+1', 0xff6b6b);
+        this.fx.burst(p.x, p.y - 6, 0x9be22d, 20, { speed: 70, up: 50, z: 6, life: 0.7 });
+        break;
+      case 'yellow': {
+        for (let i = 0; i < 18; i++)
+          this.time.delayedCall(i * 60, () => {
+            if (p.dead) return;
+            const tgt = this.enemies.filter((e) => e.hittable() && Math.hypot(e.x - p.x, e.y - p.y) < 220).sort(() => Math.random() - 0.5)[0];
+            const a = tgt ? Math.atan2(tgt.y - tgt.def.height / 2 - (p.y - 9), tgt.x - p.x) : p.aim + (Math.random() - 0.5) * 0.6;
+            p.setAim(a);
+            this.bullets.spawn({ x: p.x + Math.cos(a) * 10, y: p.y - 9 + Math.sin(a) * 10, angle: a + (Math.random() - 0.5) * 0.08, speed: 360, team: 'p', dmg: 4, pack: 'wood', frame: 'weapons/pistol_and_smg_bullet#2', strip: 'weapons/pistol_and_smg_bullet', crit: Math.random() < 0.3 });
+            this.sfx('pistol', { vol: 0.6, throttleMs: 0 });
+            this.fx.shake(0.4);
+          });
+        break;
+      }
+      case 'purple': {
+        const dir = move.lengthSq() > 0.05 ? Math.atan2(move.y, move.x) : p.aim;
+        const from = { x: p.x, y: p.y };
+        this.fx.burst(p.x, p.y - 8, 0xc86bff, 12, { speed: 50, z: 8, life: 0.4 });
+        this.world.move(p, Math.cos(dir) * 72, Math.sin(dir) * 72, 5, 6);
+        for (let i = 0; i < 6; i++) {
+          const t = i / 6;
+          const ghost = this.add.image(from.x + (p.x - from.x) * t, from.y + (p.y - from.y) * t, 'wood', p.sprite.frame.name).setOrigin(0.5, 1).setTint(0xc86bff).setAlpha(0.5).setFlipX(p.sprite.flipX).setDepth(p.y - 1);
+          this.tweens.add({ targets: ghost, alpha: 0, duration: 250 + i * 40, onComplete: () => ghost.destroy() });
+        }
+        p.invuln = Math.max(p.invuln, 0.35);
+        this.sfx('dash');
+        break;
+      }
+      case 'grey': {
+        const tx = p.x + Math.cos(p.aim) * 14, ty = p.y + 4;
+        const pt = this.world.blocked(tx, ty) ? { x: p.x, y: p.y } : { x: tx, y: ty };
+        const base = this.add.image(pt.x, pt.y, 'wood', 'tileset/metallic_crate#0').setOrigin(0.5, 1).setScale(0.75).setDepth(pt.y);
+        const gun = this.add.image(pt.x, pt.y - 20, 'wood', 'weapons/heavy/heavy_1').setOrigin(0.3, 0.5).setDepth(pt.y + 1);
+        base.setScale(0); this.tweens.add({ targets: base, scale: 0.75, duration: 200, ease: 'Back.easeOut' });
+        this.fx.dust(pt.x, pt.y, 8);
+        this.turrets.push({ base, gun, x: pt.x, y: pt.y, t: 8, cd: 0.3, aim: p.aim });
+        break;
+      }
+    }
+  }
+
+  private updateTurrets(dt: number) {
+    for (const t of this.turrets) {
+      t.t -= dt; t.cd -= dt;
+      const tgt = this.enemies.filter((e) => e.hittable() && Math.hypot(e.x - t.x, e.y - t.y) < 200 && this.world.los(t.x, t.y - 18, e.x, e.y - 8))
+        .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+      if (tgt) {
+        t.aim = Phaser.Math.Angle.RotateTo(t.aim, Math.atan2(tgt.y - tgt.def.height / 2 - (t.y - 20), tgt.x - t.x), dt * 10);
+        if (t.cd <= 0) {
+          t.cd = 0.2;
+          this.bullets.spawn({ x: t.x + Math.cos(t.aim) * 12, y: t.y - 20 + Math.sin(t.aim) * 12, angle: t.aim + (Math.random() - 0.5) * 0.1, speed: 320, team: 'p', dmg: 3, pack: 'wood', frame: 'weapons/heavy_bullet#2', strip: 'weapons/heavy_bullet' });
+          this.sfx('smg', { vol: 0.35 });
+        }
+      }
+      t.gun.setRotation(t.aim).setFlipY(Math.cos(t.aim) < 0);
+      if (t.t < 1.5) t.base.setAlpha(Math.floor(t.t * 8) % 2 ? 0.4 : 1);
+      if (t.t <= 0) { this.fx.burst(t.x, t.y - 8, 0x9aa4b8, 10, { speed: 60, up: 60, z: 8 }); t.base.destroy(); t.gun.destroy(); }
+    }
+    this.turrets = this.turrets.filter((t) => t.t > 0);
+  }
+
+  private victory() {
+    const s = Run.s, P = Save.profile;
+    s.crystals += 10 + s.tier * 5;
+    this.bank(true);
+    P.tiers[s.mode] = Math.max(P.tiers[s.mode] ?? 0, Math.min(TIERS.length - 1, s.tier + 1));
+    const key = `${s.mode}:${s.tier}`;
+    P.clears[key] = (P.clears[key] ?? 0) + 1;
+    if (!P.classClears.includes(`${s.ranger}:${s.mode}`)) P.classClears.push(`${s.ranger}:${s.mode}`);
+    Save.saveProfile();
+    this.player.dead = true;
+    this.cameras.main.fadeIn(300, 27, 20, 38);
+    Music.play('title', 1);
+    this.events.emit('victory');
+  }
+
+  /** Move this run's crystals into the profile (once). */
+  bank(victory: boolean) {
+    const s = Run.s, P = Save.profile;
+    if (s.banked) return;
+    s.banked = true;
+    s.crystals = Math.round(s.crystals * TIERS[s.tier].reward);
+    P.crystals += s.crystals;
+    P.stats.kills += s.kills;
+    P.stats.coins += s.coins;
+    P.stats.time += s.time;
+    if (!victory) P.stats.deaths++;
+    Save.saveProfile();
+    Save.clearRun();
+  }
+
   // ---------- rewards / rooms ----------
   private roomClear() {
     this.roomCleared = true;
+    if (Run.s.ranger === 'green' && Run.s.hp < Run.s.maxHp) { Run.s.hp++; this.sfx('heal'); this.say('+1', 0xff6b6b); }
     this.pickups.magnetAll = true;
     this.bullets.clearTeam('e');
     this.sfx('clear');
@@ -507,7 +660,7 @@ export class GameScene extends Phaser.Scene {
 
   private offerPowerups(then: () => void) {
     if (this.player.dead) return;
-    const choices = rollPowerups(Run.s.powerups, 3, () => this.rngRoom.next());
+    const choices = rollPowerups(Run.s.powerups, 3 + (Save.profile.lab.insight ? 1 : 0), () => this.rngRoom.next());
     if (!choices.length) return then();
     this.paused = true;
     Controls.reset();
@@ -564,6 +717,7 @@ export class GameScene extends Phaser.Scene {
     ];
     if (pu) items.push({ kind: 'powerup', id: pu, price: 70 });
     for (const it of items) if (it.kind === 'weapon') it.price = PRICE_BY_RARITY[weaponById.get(it.id!)!.rarity];
+    for (const it of items) it.price = Math.round(it.price * this.priceMul());
     const spacing = 34, x0 = cx - ((items.length - 1) * spacing) / 2;
     items.forEach((it, i) => {
       const x = Math.round(x0 + i * spacing), y = cy + 34;
@@ -609,6 +763,7 @@ export class GameScene extends Phaser.Scene {
 
   private takeWeapon(id: string, x: number, y: number) {
     const s = Run.s;
+    Save.seeWeapon(id);
     if (s.weapons.length < this.maxWeapons()) { s.weapons.push(id); s.cur = s.weapons.length - 1; }
     else { const old = s.weapons[s.cur]; s.weapons[s.cur] = id; this.dropWeapon(old, x, y); }
     this.player.refreshGun();
@@ -679,18 +834,25 @@ export class GameScene extends Phaser.Scene {
   }
 
   upgradeCost(w: WeaponDef) {
-    return 20 + this.upgradeLevel(w.id) * 20 + w.rarity * 8;
+    const base = 20 + this.upgradeLevel(w.id) * 20 + w.rarity * 8;
+    return Math.round(base * (Run.s.ranger === 'grey' ? 0.6 : 1) * this.priceMul());
   }
 
   private nextRoom() {
     const s = Run.s;
     s.depth++;
     s.roomIdx++;
+    if (s.roomIdx >= s.plan.length && s.biomesCleared + 1 >= RUN_LENGTH[s.mode]) {
+      s.biomesCleared++;
+      this.victory();
+      return;
+    }
     if (s.roomIdx >= s.plan.length) {
       // biome complete — the overworld will choose the next biome (Stage 4); until then loop with harder plans
       s.biomesCleared++;
       s.roomIdx = 0;
       s.plan = biomePlan(s.biomesCleared);
+      if (Save.profile.lab.medic) { s.maxHp += 0; s.hp = Math.min(s.maxHp, s.hp + 1); }
     }
     this.scene.restart({ fresh: false });
   }
@@ -717,6 +879,7 @@ export class GameScene extends Phaser.Scene {
     const fire = Controls.fire || k.SPACE.isDown || k.J.isDown || mouseDown;
     if (Phaser.Input.Keyboard.JustDown(k.E)) Controls.interactPressed = true;
     if (Phaser.Input.Keyboard.JustDown(k.Q)) Controls.swapPressed = true;
+    if (Phaser.Input.Keyboard.JustDown(k.K) || Phaser.Input.Keyboard.JustDown(k.SHIFT)) Controls.skillPressed = true;
     return { move, fire };
   }
 
@@ -784,7 +947,16 @@ export class GameScene extends Phaser.Scene {
     const near = this.nearest;
     if (Controls.interactPressed && near && !near.used && !this.player.dead) this.interact(near);
     if (Controls.swapPressed) this.swapWeapon();
+    if (Controls.skillPressed && !this.player.dead) this.useSkill(move);
     Controls.interactPressed = Controls.swapPressed = Controls.skillPressed = false;
+    s.skillCd = Math.max(0, s.skillCd - dt);
+    if (this.rageT > 0) {
+      this.rageT -= dt;
+      if (Math.random() < dt * 20) this.fx.burst(this.player.x + (Math.random() - 0.5) * 10, this.player.y, 0xff5a3a, 1, { speed: 8, up: 40, grav: -30, z: 4, life: 0.5 });
+      this.player.sprite.setTint(Math.floor(this.rageT * 8) % 2 ? 0xffa0a0 : 0xffffff);
+      if (this.rageT <= 0) this.player.sprite.clearTint();
+    }
+    this.updateTurrets(dt);
     this.player.update(dt, this.player.dead ? new Phaser.Math.Vector2() : move, fire && !near && !this.player.dead);
 
     if (this.shield > 0) {

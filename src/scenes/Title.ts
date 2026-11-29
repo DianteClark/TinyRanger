@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
+import { Save } from '../core/save';
+import { Run } from '../game/run';
+import { button } from '../ui/ui';
 import { lockLandscape } from '../core/device';
 import { generateRoom } from '../map/generate';
 import { placeDecor, renderDecor, renderTerrain, type Ctx2D } from '../map/render';
@@ -39,15 +42,29 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: title, y: title.y - 3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const tap = this.add.bitmapText(W / 2, H * 0.8, 'pixel', 'Tap to start').setOrigin(0.5).setScale(2);
     this.tweens.add({ targets: tap, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
+    const crystals = this.add.bitmapText(W - 8, 8, 'pixel', Save.profile.crystals ? `Crystals ${Save.profile.crystals}` : '').setOrigin(1, 0).setTint(0xc86bff);
+    void crystals;
 
+    const go = (fn: () => void) => {
+      this.cameras.main.fadeOut(300, 27, 20, 38);
+      this.cameras.main.once('camerafadeoutcomplete', fn);
+    };
+    const showMenu = () => {
+      tap.destroy();
+      const saved = Save.loadRun();
+      const y = H * 0.8;
+      if (saved) {
+        this.add.existing(button(this, W / 2 - 64, y, 116, 22, `Continue F${saved.depth + 1}`, () => go(() => { Run.s = saved; this.scene.start('game', { fresh: false }); }), { color: 0x2f5a3a }));
+        this.add.existing(button(this, W / 2 + 64, y, 116, 22, 'Tiny House', () => go(() => this.scene.start('hub'))));
+      } else this.add.existing(button(this, W / 2, y, 140, 22, 'Play', () => go(() => this.scene.start('hub')), { color: 0x2f5a3a }));
+    };
     this.input.once('pointerdown', () => {
       Sfx.unlock();
       void lockLandscape();
       Sfx.play('levelUp');
-      Music.play('wood', 1);
-      this.cameras.main.fadeOut(300, 27, 20, 38);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: true }));
+      Music.play('title', 1);
+      showMenu();
     });
-    this.input.keyboard?.once('keydown', () => this.input.emit('pointerdown'));
+    this.input.keyboard?.once('keydown', () => this.input.emit('pointerdown', { x: 0, y: 0 }));
   }
 }

@@ -35,6 +35,7 @@ export interface Zone {
   x: number; y: number; r: number; t: number;
   img: Phaser.GameObjects.Image;
   tick: number;
+  friendly: boolean;
 }
 
 export class Props {
@@ -124,12 +125,12 @@ export class Props {
     }
   }
 
-  zone(kind: Zone['kind'], x: number, y: number, r: number, t: number) {
+  zone(kind: Zone['kind'], x: number, y: number, r: number, t: number, friendly = false) {
     const frame = kind === 'frost' ? 'effects/frost_zone' : kind === 'fire' ? 'effects/fire_zone' : 'effects/water_zone';
     const img = this.game.add.image(x, y, 'wood', frame).setDepth(y - 30).setScale((r * 2) / 48).setAlpha(0);
     if (kind === 'poison') img.setTint(0x9be22d);
     this.game.tweens.add({ targets: img, alpha: 0.85, duration: 150 });
-    this.zones.push({ kind, x, y, r, t, img, tick: 0 });
+    this.zones.push({ kind, x, y, r, t, img, tick: 0, friendly });
   }
 
   update(dt: number) {
@@ -179,7 +180,7 @@ export class Props {
         else g.damageEnemy(e, 2, false, 'fire', 0, 0, 0xff7a2f);
       }
       const pl = g.player;
-      if (Math.hypot(pl.x - z.x, (pl.y - z.y) * 1.4) < z.r) g.hazardHurt(1, z.kind, 0);
+      if (!z.friendly && Math.hypot(pl.x - z.x, (pl.y - z.y) * 1.4) < z.r) g.hazardHurt(1, z.kind, 0);
     }
   }
 

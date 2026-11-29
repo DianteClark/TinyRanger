@@ -80,9 +80,10 @@ export class Player {
     this.recoil = Math.max(0, this.recoil - dt * 40);
 
     // armor regenerates after 3.5s without taking damage
-    if (this.sinceHit > 3.5 && s.armor < s.maxArmor) {
+    const fast = g.armorRegenFast();
+    if (this.sinceHit > (fast ? 2.4 : 3.5) + (g.tier(8) ? 1.5 : 0) && s.armor < s.maxArmor) {
       this.armorTick -= dt;
-      if (this.armorTick <= 0) { s.armor++; this.armorTick = 0.9; g.sfx('armorHit', { vol: 0.35, rate: 1.4 }); }
+      if (this.armorTick <= 0) { s.armor++; this.armorTick = fast ? 0.55 : 0.9; g.sfx('armorHit', { vol: 0.35, rate: 1.4 }); }
     } else this.armorTick = 0.4;
 
     // movement

@@ -1,0 +1,479 @@
+import Phaser from 'phaser';
+import { FLOORS, type Furniture, type Station } from '../data/hubLayout';
+import { CLASSES, classById } from '../data/classes';
+import { LAB } from '../data/lab';
+import { TIERS } from '../data/tiers';
+import { WEAPONS, RARITY_COLORS } from '../data/weapons';
+import { ENEMIES } from '../data/enemies';
+import { BOSSES } from '../data/bosses';
+import { Save } from '../core/save';
+import { Sfx, Haptics } from '../core/sfx';
+import { Fx } from '../game/Fx';
+import { Music } from '../core/music';
+import { cssInsets, isTouch, lockLandscape } from '../core/device';
+import { Run } from '../game/run';
+import { button, modal } from '../ui/ui';
+
+interface HubMeta { rooms: { w: number; h: number; floor: number[]; ladder: number[] | null; furniture: number[][] }[] }
+interface Placed { f: Furniture; spr: Phaser.GameObjects.Image; sx: number; sy: number }
+
+export class HubScene extends Phaser.Scene {
+  private floor = 0;
+  private meta!: HubMeta;
+  private player!: Phaser.GameObjects.Sprite;
+  private px = 0;
+  private py = 0;
+  private placed: Placed[] = [];
+  private stations: { station: Station; x: number; y: number; label: string; ref?: Placed }[] = [];
+  private near: (typeof this.stations)[number] | null = null;
+  private label?: Phaser.GameObjects.BitmapText;
+  private ui!: Phaser.GameObjects.Container;
+  private actBtn!: Phaser.GameObjects.Container;
+  private actTxt!: Phaser.GameObjects.BitmapText;
+  private stick = { id: -1, bx: 0, by: 0, x: 0, y: 0 };
+  private stickG!: Phaser.GameObjects.Graphics;
+  private move = new Phaser.Math.Vector2();
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private modalOpen = false;
+  private crystalsTxt!: Phaser.GameObjects.BitmapText;
+  private ell = { cx: 0, cy: 0, rx: 0, ry: 0 };
+  private stepT = 0;
+
+  constructor() {
+    super('hub');
+  }
+
+  init(data: { floor?: number }) {
+    this.floor = data?.floor ?? 0;
+    this.placed = [];
+    this.stations = [];
+    this.near = null;
+    this.modalOpen = false;
+    this.stick.id = -1;
+  }
+
+  create() {
+    this.meta = this.cache.json.get('hub') as HubMeta;
+    const room = this.meta.rooms[this.floor];
+    const layout = FLOORS[this.floor];
+    const W = this.scale.width, H = this.scale.height;
+    this.cameras.main.setBackgroundColor('#140f1e');
+    this.add.image(0, 0, `hub:room${this.floor + 1}`).setOrigin(0).setDepth(-1000);
+    const [x0, y0, x1, y1] = room.floor;
+    this.ell = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 2, rx: (x1 - x0) / 2 + 4, ry: (y1 - y0) / 2 + 2 };
+
+    for (const f of layout.items) {
+      const spr = this.add.image(f.x, f.y, 'house', `f${this.floor}_${f.f}`).setOrigin(0.5, 1).setDepth(f.y).setFlipX(!!f.flip);
+      const p: Placed = { f, spr, sx: f.x, sy: f.y };
+      this.placed.push(p);
+      if (f.station) this.stations.push({ station: f.station, x: f.x, y: f.y + (f.r === 0 ? 34 : 8), label: f.label ?? '', ref: p });
+    }
+    // class beds glow if unlocked / selected
+    for (const p of this.placed) {
+      const st = p.f.station;
+      if (!st?.startsWith('class:')) continue;
+      const id = st.slice(6);
+      if (!Save.profile.classes.includes(id)) p.spr.setTint(0x6a6478);
+    }
+    if (room.ladder) this.stations.push({ station: 'ladder', x: room.ladder[0], y: room.ladder[1] + 10, label: 'Ladder' });
+
+    // player starts at the ladder
+    const lx = room.ladder ? room.ladder[0] : this.ell.cx, ly = room.ladder ? room.ladder[1] + 24 : this.ell.cy;
+    this.px = lx; this.py = ly;
+    const ranger = Save.profile.lastClass;
+    this.player = this.add.sprite(lx, ly, 'wood', `players/${ranger}/idle_1`).setOrigin(0.5, 1);
+    this.player.play(`wood:players/${ranger}/idle`);
+    this.add.image(lx, ly, 'shadow').setAlpha(0.3).setName('pshadow');
+
+    // camera: center small rooms, follow in big ones
+    const cam = this.cameras.main;
+    cam.setRoundPixels(true);
+    cam.setBounds(Math.min(0, (room.w - W) / 2), Math.min(0, (room.h - H) / 2) - 10, Math.max(room.w, W), Math.max(room.h, H) + 10);
+    cam.startFollow(this.player, true, 0.12, 0.12, 0, 10);
+
+    this.buildUi();
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.input.on('pointerdown', this.onDown, this);
+    this.input.on('pointermove', this.onMove, this);
+    this.input.on('pointerup', this.onUp, this);
+    this.input.on('pointerupoutside', this.onUp, this);
+    Music.play('shop', 0);
+    cam.fadeIn(250, 20, 15, 30);
+    this.toast(layout.name);
+  }
+
+  private buildUi() {
+    const W = this.scale.width, H = this.scale.height;
+    const ins = cssInsets(), k = this.registry.get('gamePxPerCss') ?? 1;
+    const S = { l: Math.round(ins.l * k) + 6, r: Math.round(ins.r * k) + 6, t: Math.round(ins.t * k) + 5, b: Math.round(ins.b * k) + 5 };
+    this.ui = this.add.container(0, 0).setScrollFactor(0).setDepth(4000);
+    const g = this.add.graphics();
+    g.fillStyle(0x140f1e, 0.6).fillRoundedRect(W - S.r - 70, S.t - 2, 70, 16, 4);
+    const ci = this.add.image(W - S.r - 62, S.t + 6, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
+    this.crystalsTxt = this.add.bitmapText(W - S.r - 54, S.t + 7, 'num', String(Save.profile.crystals)).setOrigin(0, 0.5);
+    const fl = this.add.bitmapText(S.l, S.t + 7, 'pixel', `Tiny House - ${FLOORS[this.floor].name}`).setOrigin(0, 0.5).setTint(0xffe14d);
+    const home = button(this, S.l + 24, H - S.b - 12, 44, 18, 'Title', () => this.scene.start('title'));
+    const ring = this.add.graphics();
+    ring.fillStyle(0x140f1e, 0.55).fillCircle(0, 0, 26).lineStyle(2, 0xe8e8f0, 0.9).strokeCircle(0, 0, 25);
+    this.actTxt = this.add.bitmapText(0, 1, 'pixel', 'use').setOrigin(0.5);
+    this.actBtn = this.add.container(W - S.r - 32, H - S.b - 34, [ring, this.actTxt]).setAlpha(0.45);
+    this.stickG = this.add.graphics();
+    this.ui.add([g, ci, this.crystalsTxt, fl, home, this.actBtn, this.stickG]);
+    if (!isTouch()) this.actBtn.setVisible(false);
+  }
+
+  private toast(text: string) {
+    const t = this.add.bitmapText(this.scale.width / 2, this.scale.height * 0.22, 'pixel', text).setOrigin(0.5).setScale(2).setScrollFactor(0).setDepth(4500);
+    t.setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 200, yoyo: true, hold: 900, onComplete: () => t.destroy() });
+  }
+
+  // ---------- input ----------
+  private onDown(p: Phaser.Input.Pointer) {
+    Sfx.unlock();
+    void lockLandscape();
+    if (this.modalOpen) return;
+    const a = this.actBtn;
+    if (a.visible && (p.x - a.x) ** 2 + (p.y - a.y) ** 2 < 32 * 32) { this.activate(); return; }
+    if (p.x < this.scale.width * 0.55 && this.stick.id === -1 && p.y > 24) this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
+    else if (p.x >= this.scale.width * 0.55 && p.y > 24 && this.near) this.activate();
+  }
+  private onMove(p: Phaser.Input.Pointer) {
+    if (p.id !== this.stick.id) return;
+    this.stick.x = p.x; this.stick.y = p.y;
+    const R = 24;
+    const dx = p.x - this.stick.bx, dy = p.y - this.stick.by, l = Math.hypot(dx, dy);
+    if (l > R * 1.6) { this.stick.bx += (dx / l) * (l - R * 1.6); this.stick.by += (dy / l) * (l - R * 1.6); }
+    const ddx = p.x - this.stick.bx, ddy = p.y - this.stick.by, l2 = Math.hypot(ddx, ddy);
+    this.move.set(l2 < 3 ? 0 : ddx / l2, l2 < 3 ? 0 : ddy / l2).scale(Math.min(1, l2 / R));
+    const k = l2 > R ? R / l2 : 1;
+    this.stickG.clear().fillStyle(0x140f1e, 0.35).fillCircle(this.stick.bx, this.stick.by, R + 7).lineStyle(2, 0xe8e8f0, 0.5).strokeCircle(this.stick.bx, this.stick.by, R + 7)
+      .fillStyle(0xe8e8f0, 0.75).fillCircle(this.stick.bx + ddx * k, this.stick.by + ddy * k, 10);
+  }
+  private onUp(p: Phaser.Input.Pointer) {
+    if (p.id !== this.stick.id) return;
+    this.stick.id = -1; this.move.reset(); this.stickG.clear();
+  }
+
+  // ---------- frame ----------
+  update(_t: number, dtMs: number) {
+    const dt = Math.min(dtMs, 50) / 1000;
+    this.crystalsTxt.setText(String(Save.profile.crystals));
+    if (this.modalOpen) return;
+    const k = this.keys;
+    const kv = new Phaser.Math.Vector2((k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0), (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0));
+    const mv = kv.lengthSq() ? kv.normalize() : this.move;
+    if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.activate();
+
+    const sp = 72;
+    const tryMove = (nx: number, ny: number) => {
+      const e = this.ell;
+      if (((nx - e.cx) / e.rx) ** 2 + ((ny - e.cy) / e.ry) ** 2 > 1) return false;
+      for (const p of this.placed) {
+        const r = p.f.r ?? 8;
+        if (r && Math.hypot(nx - p.sx, (ny - (p.sy - 3)) * 1.4) < r) return false;
+      }
+      const lad = this.meta.rooms[this.floor].ladder;
+      if (lad && Math.hypot(nx - lad[0], (ny - lad[1]) * 1.6) < 14) return false;
+      return true;
+    };
+    const dx = mv.x * sp * dt, dy = mv.y * sp * dt;
+    if (dx && tryMove(this.px + dx, this.py)) this.px += dx;
+    if (dy && tryMove(this.px, this.py + dy)) this.py += dy;
+    const moving = mv.lengthSq() > 0.02;
+    const c = Save.profile.lastClass;
+    const anim = `wood:players/${c}/${moving ? 'walk' : 'idle'}`;
+    if (this.player.anims.currentAnim?.key !== anim) this.player.play(anim);
+    if (mv.x < -0.05) this.player.setFlipX(true); else if (mv.x > 0.05) this.player.setFlipX(false);
+    this.player.setPosition(Math.round(this.px), Math.round(this.py)).setDepth(this.py);
+    (this.children.getByName('pshadow') as Phaser.GameObjects.Image)?.setPosition(Math.round(this.px), Math.round(this.py) - 1).setDepth(this.py - 50);
+    if (moving) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.3; } }
+
+    // nearest station
+    let best: (typeof this.stations)[number] | null = null, bd = 22;
+    for (const s of this.stations) {
+      const d = Math.hypot(s.x - this.px, s.y - this.py);
+      if (d < bd) { bd = d; best = s; }
+    }
+    if (best !== this.near) {
+      this.near = best;
+      this.label?.destroy(); this.label = undefined;
+      if (best) {
+        const ref = best.ref?.spr;
+        const ly = ref ? ref.y - ref.height - 4 : best.y - 26;
+        this.label = this.add.bitmapText(Math.round(best.x), Math.round(ly), 'pixel', this.stationLabel(best.station, best.label)).setOrigin(0.5, 1).setDepth(3000).setTint(0xffe14d);
+        Sfx.play('click', { vol: 0.4 });
+      }
+      this.actBtn.setAlpha(best ? 1 : 0.45);
+      this.actTxt.setText(best ? (best.station === 'ladder' ? 'climb' : best.station.startsWith('class:') ? 'rest' : 'use') : 'use');
+    }
+    if (this.label) this.label.setY(this.label.y + Math.sin(_t / 200) * 0.05);
+  }
+
+  private stationLabel(st: Station, fallback: string) {
+    if (st.startsWith('class:')) {
+      const c = classById.get(st.slice(6))!;
+      return Save.profile.classes.includes(c.id) ? `${c.title}${Save.profile.lastClass === c.id ? ' (you)' : ''}` : `${c.title} - locked`;
+    }
+    if (st === 'expedition' && Save.hasRun()) return 'Expedition (saved run!)';
+    return fallback;
+  }
+
+  // ---------- stations ----------
+  private activate() {
+    const st = this.near?.station;
+    if (!st || this.modalOpen) return;
+    if (st === 'ladder') return this.ladderMenu();
+    if (st.startsWith('class:')) return this.classMenu(st.slice(6));
+    switch (st) {
+      case 'expedition': return this.expeditionMenu();
+      case 'grand': return this.grandMenu();
+      case 'records': return this.recordsMenu();
+      case 'lab': return this.labMenu();
+      case 'armory': return this.armoryMenu();
+      case 'bestiary': return this.bestiaryMenu();
+      case 'settings': return this.settingsMenu();
+      case 'training': return this.dummy();
+    }
+  }
+
+  private open(w: number, h: number, title: string, build: (c: Phaser.GameObjects.Container, w: number, h: number) => void) {
+    this.modalOpen = true;
+    this.move.reset(); this.stick.id = -1; this.stickG.clear();
+    Sfx.play('chest', { vol: 0.5, rate: 1.4 });
+    const W = this.scale.width, H = this.scale.height;
+    const m = modal(this, Math.min(w, W - 16), Math.min(h, H - 12), title, build, () => { this.modalOpen = false; });
+    return m;
+  }
+
+  private ladderMenu() {
+    const m = this.open(180, 40 + FLOORS.length * 22, 'Ladder', (c, _w, h) => {
+      FLOORS.forEach((f, i) => {
+        const cur = i === this.floor;
+        c.add(button(this, 0, -h / 2 + 34 + i * 22, 150, 18, `${i + 1}F  ${f.name}${cur ? '  (here)' : ''}`, () => {
+          m.close();
+          if (cur) return;
+          Sfx.play('stairs');
+          this.cameras.main.fadeOut(220, 20, 15, 30);
+          this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ floor: i }));
+        }, { color: cur ? 0x3d3352 : undefined }));
+      });
+    });
+  }
+
+  private classMenu(id: string) {
+    const c = classById.get(id)!;
+    const P = Save.profile;
+    const owned = P.classes.includes(id);
+    const m = this.open(250, 160, `${c.title} - ${c.name}`, (body, _w, h) => {
+      const top = -h / 2 + 28;
+      const spr = this.add.sprite(-90, top + 40, 'wood', `players/${id}/idle_1`).setScale(2).setOrigin(0.5, 1);
+      spr.play(`wood:players/${id}/idle`);
+      if (!owned) spr.setTint(0x6a6478);
+      body.add(spr);
+      body.add(this.add.bitmapText(-90, top + 46, 'num', `${c.hp}/${c.armor}/${c.energy}`).setOrigin(0.5).setTint(0xb8b0c8));
+      body.add(this.add.bitmapText(-90, top + 58, 'pixel', 'HP/Arm/En').setOrigin(0.5).setTint(0x8a8498));
+      const tx = -55;
+      body.add(this.add.bitmapText(tx, top, 'pixel', 'Passive').setTint(0xffe14d));
+      body.add(this.add.bitmapText(tx, top + 11, 'pixel', c.passive).setMaxWidth(170));
+      body.add(this.add.bitmapText(tx, top + 36, 'pixel', `Skill: ${c.skill}  (${c.cooldown}s)`).setTint(0x7ad8ff));
+      body.add(this.add.bitmapText(tx, top + 47, 'pixel', c.skillDesc).setMaxWidth(170));
+      const btnY = h / 2 - 18;
+      if (owned) {
+        const sel = P.lastClass === id;
+        body.add(button(this, 0, btnY, 110, 20, sel ? 'Selected' : 'Choose', () => {
+          P.lastClass = id; Save.saveProfile(); Sfx.play('levelUp');
+          this.player.play(`wood:players/${id}/idle`);
+          m.close(); this.near = null;
+        }, { disabled: sel }));
+      } else {
+        const can = P.crystals >= c.cost;
+        body.add(button(this, 0, btnY, 150, 20, `Unlock - ${c.cost} crystals`, () => {
+          P.crystals -= c.cost; P.classes.push(id); P.lastClass = id; Save.saveProfile();
+          Sfx.play('levelUp');
+          m.close(); this.scene.restart({ floor: this.floor });
+        }, { disabled: !can, color: 0x4a2f62 }));
+      }
+    });
+  }
+
+  private startRun(mode: 'expedition' | 'grand', tier: number) {
+    Save.clearRun();
+    Music.play('wood', 1);
+    this.cameras.main.fadeOut(300, 20, 15, 30);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: true, ranger: Save.profile.lastClass, mode, tier }));
+  }
+
+  private continueRun() {
+    const r = Save.loadRun();
+    if (!r) return;
+    Run.s = r;
+    this.cameras.main.fadeOut(300, 20, 15, 30);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { fresh: false }));
+  }
+
+  private tierPicker(mode: 'expedition' | 'grand', title: string) {
+    const P = Save.profile;
+    const maxTier = P.tiers[mode] ?? 0;
+    let tier = Math.min(maxTier, (this.registry.get(`tier:${mode}`) as number) ?? maxTier);
+    const m = this.open(260, 170, title, (body, _w, h) => {
+      const saved = Save.loadRun();
+      const top = -h / 2 + 30;
+      const name = this.add.bitmapText(0, top + 10, 'pixel', '').setOrigin(0.5).setScale(2);
+      const mods = this.add.bitmapText(0, top + 30, 'pixel', '').setOrigin(0.5, 0).setMaxWidth(230).setCenterAlign();
+      const refresh = () => {
+        const t = TIERS[tier];
+        name.setText(`Tier ${tier + 1}: ${t.name}`).setTint(tier === 0 ? 0xffffff : tier < 5 ? 0xffa33a : 0xff5050);
+        const lines = TIERS.slice(1, tier + 1).map((x) => x.mod);
+        mods.setText(tier === 0 ? `${t.mod}\nCrystals x${t.reward}` : `${lines.slice(-3).join('\n')}${lines.length > 3 ? `\n+${lines.length - 3} more` : ''}\nCrystals x${t.reward}`);
+      };
+      refresh();
+      body.add([name, mods]);
+      body.add(button(this, -100, top + 10, 22, 18, '<', () => { tier = Math.max(0, tier - 1); this.registry.set(`tier:${mode}`, tier); refresh(); }));
+      body.add(button(this, 100, top + 10, 22, 18, '>', () => {
+        if (tier >= maxTier) { Sfx.play('noEnergy'); return; }
+        tier++; this.registry.set(`tier:${mode}`, tier); refresh();
+      }));
+      if (maxTier < TIERS.length - 1) body.add(this.add.bitmapText(0, h / 2 - 44, 'pixel', `Clear tier ${maxTier + 1} to unlock the next`).setOrigin(0.5).setTint(0x8a8498));
+      const by = h / 2 - 18;
+      if (saved) {
+        body.add(button(this, -62, by, 110, 20, `Continue (F${saved.depth + 1})`, () => { m.close(); this.continueRun(); }, { color: 0x2f5a3a }));
+        body.add(button(this, 62, by, 110, 20, 'New run', () => { m.close(); this.startRun(mode, tier); }));
+      } else body.add(button(this, 0, by, 130, 20, 'Start run', () => { m.close(); this.startRun(mode, tier); }, { color: 0x2f5a3a }));
+    });
+  }
+
+  private expeditionMenu() {
+    this.tierPicker('expedition', 'Expedition');
+  }
+
+  private grandMenu() {
+    const P = Save.profile;
+    if ((P.tiers.expedition ?? 0) < 3) {
+      this.open(240, 100, 'Grand Tour', (body, _w, h) => {
+        body.add(this.add.bitmapText(0, -h / 2 + 34, 'pixel', 'Every biome. One run. No mercy.').setOrigin(0.5).setTint(0xffe14d));
+        body.add(this.add.bitmapText(0, -h / 2 + 52, 'pixel', 'Clear an Expedition on Tier 3\nto unlock the Grand Tour.').setOrigin(0.5, 0).setCenterAlign().setTint(0xb8b0c8));
+      });
+      return;
+    }
+    this.tierPicker('grand', 'Grand Tour');
+  }
+
+  private recordsMenu() {
+    const P = Save.profile, s = P.stats;
+    const mins = Math.floor(s.time / 60);
+    this.open(230, 160, 'Records', (body, _w, h) => {
+      const rows: [string, string][] = [
+        ['Runs', String(s.runs)], ['Deaths', String(s.deaths)], ['Enemies defeated', String(s.kills)], ['Biomes cleared', String(s.biomes)],
+        ['Deepest floor', String(s.bestFloor)], ['Coins collected', String(s.coins)], ['Time played', `${Math.floor(mins / 60)}h ${mins % 60}m`],
+        ['Bosses defeated', `${P.bosses.length}/${Object.keys(BOSSES).length}`], ['Highest tier', `${(P.tiers.expedition ?? 0) + 1}`],
+      ];
+      rows.forEach(([k, v], i) => {
+        const y = -h / 2 + 30 + i * 13;
+        body.add(this.add.bitmapText(-100, y, 'pixel', k).setTint(0xb8b0c8));
+        body.add(this.add.bitmapText(100, y, 'pixel', v).setOrigin(1, 0));
+      });
+    });
+  }
+
+  private labMenu() {
+    const P = Save.profile;
+    const m = this.open(340, 186, 'Lab upgrades', (body, w, h) => {
+      const colW = (w - 16) / 2;
+      LAB.forEach((u, i) => {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x = -w / 2 + 8 + col * colW, y = -h / 2 + 26 + row * 38;
+        const lvl = P.lab[u.id] ?? 0, max = u.costs.length;
+        const g = this.add.graphics();
+        g.fillStyle(0x3d3352, 1).fillRoundedRect(x, y, colW - 6, 34, 4);
+        body.add(g);
+        body.add(this.add.image(x + 12, y + 17, u.icon[0], u.icon[1]));
+        body.add(this.add.bitmapText(x + 24, y + 4, 'pixel', u.name).setTint(0xffe14d));
+        body.add(this.add.bitmapText(x + 24, y + 15, 'pixel', u.desc).setTint(0xd8d0e8));
+        for (let k = 0; k < max; k++) g.fillStyle(k < lvl ? 0x8fd14f : 0x140f1e, 1).fillRect(x + 24 + k * 6, y + 27, 4, 3);
+        const maxed = lvl >= max, cost = maxed ? 0 : u.costs[lvl];
+        body.add(button(this, x + colW - 26, y + 17, 34, 18, maxed ? 'MAX' : String(cost), () => {
+          P.crystals -= cost; P.lab[u.id] = lvl + 1; Save.saveProfile(); Sfx.play('levelUp');
+          m.close(); this.labMenu();
+        }, { disabled: maxed || P.crystals < cost }));
+      });
+    });
+  }
+
+  private armoryMenu() {
+    const P = Save.profile;
+    this.open(310, 196, `Weapon rack  ${P.seenWeapons.length}/${WEAPONS.length}`, (body, w, h) => {
+      const cols = 12, cw = (w - 12) / cols, ch = 19;
+      WEAPONS.forEach((wd, i) => {
+        const x = -w / 2 + 6 + (i % cols) * cw + cw / 2, y = -h / 2 + 32 + Math.floor(i / cols) * ch;
+        const seen = P.seenWeapons.includes(wd.id);
+        const img = this.add.image(x, y, wd.pack, wd.frame);
+        const sc = Math.min(1, (cw - 2) / img.width, (ch - 3) / img.height);
+        img.setScale(sc);
+        if (!seen) img.setTintFill(0x3d3352);
+        body.add(img);
+        if (seen) body.add(this.add.rectangle(x, y + ch / 2 - 2, cw - 6, 1, RARITY_COLORS[wd.rarity]));
+      });
+    });
+  }
+
+  private bestiaryMenu() {
+    const P = Save.profile;
+    const all = [...ENEMIES.map((e) => ({ id: e.id, pack: e.pack, frame: `${e.idle}_1`, name: e.name })), ...Object.values(BOSSES).map((b) => ({ id: b.id, pack: b.pack, frame: `${b.idle}_1`, name: b.name }))];
+    const seen = all.filter((e) => P.seenEnemies.includes(e.id) || P.bosses.includes(e.id)).length;
+    this.open(300, 180, `Bestiary  ${seen}/${all.length}`, (body, w, h) => {
+      const cols = 8, cw = (w - 12) / cols, ch = 44;
+      all.forEach((e, i) => {
+        const x = -w / 2 + 6 + (i % cols) * cw + cw / 2, y = -h / 2 + 50 + Math.floor(i / cols) * ch;
+        const known = P.seenEnemies.includes(e.id) || P.bosses.includes(e.id);
+        const fr = this.textures.get(e.pack).has(e.frame) ? e.frame : e.frame.replace(/_1$/, '');
+        const img = this.add.image(x, y, e.pack, fr).setOrigin(0.5, 1);
+        img.setScale(Math.min(1, 30 / img.height, (cw - 2) / img.width));
+        if (!known) img.setTintFill(0x3d3352);
+        body.add(img);
+        body.add(this.add.bitmapText(x, y + 6, 'pixel', known ? e.name : '???').setOrigin(0.5, 0).setScale(e.name.length > 9 ? 0.75 : 1).setTint(known ? 0xd8d0e8 : 0x6a6478));
+      });
+    });
+  }
+
+  private settingsMenu() {
+    const P = Save.profile;
+    const m = this.open(230, 170, 'Settings', (body, _w, h) => {
+      const opts: [string, keyof typeof P.settings][] = [['Sound effects', 'sfx'], ['Music', 'music'], ['Vibration', 'haptics'], ['Screen shake', 'shake']];
+      opts.forEach(([label, key], i) => {
+        const y = -h / 2 + 34 + i * 24;
+        body.add(this.add.bitmapText(-95, y, 'pixel', label).setOrigin(0, 0.5));
+        body.add(button(this, 70, y, 50, 18, P.settings[key] ? 'On' : 'Off', () => {
+          P.settings[key] = !P.settings[key]; Save.saveProfile(); applySettings();
+          m.close(); this.settingsMenu();
+        }, { color: P.settings[key] ? 0x2f5a3a : 0x5a2f3a }));
+      });
+      let armed = false;
+      const reset = button(this, 0, h / 2 - 18, 140, 18, 'Reset all progress', () => {
+        if (!armed) { armed = true; (reset.list[1] as Phaser.GameObjects.BitmapText).setText('Tap again to confirm'); return; }
+        Save.resetAll(); applySettings(); m.close(); this.scene.restart({ floor: this.floor });
+      }, { color: 0x5a2f3a });
+      body.add(reset);
+    });
+  }
+
+  private dummy() {
+    const p = this.near?.ref;
+    if (!p) return;
+    Sfx.play('hit');
+    this.tweens.add({ targets: p.spr, angle: { from: -12, to: 0 }, duration: 300, ease: 'Elastic.easeOut' });
+    const n = 1 + Math.floor(Math.random() * 9);
+    const t = this.add.bitmapText(p.sx, p.sy - 24, 'pixel', String(n)).setOrigin(0.5).setDepth(3000).setTint(n > 7 ? 0xffd23f : 0xffffff);
+    this.tweens.add({ targets: t, y: t.y - 14, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+  }
+}
+
+/** Push saved settings into the audio engines (and haptics flag). */
+export function applySettings() {
+  const s = Save.profile.settings;
+  Sfx.muted = !s.sfx;
+  Music.setMuted(!s.music);
+  Haptics.on = s.haptics;
+  Fx.shakeOn = s.shake;
+}

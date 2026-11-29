@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { TERRAIN } from '../map/tilesets';
+import { applySettings } from './Hub';
+import { DEBUG } from '../game/run';
 
 /** Packs loaded at boot. Biome packs will be streamed per world later. */
 export const BOOT_PACKS = ['wood', 'new_tileset', 'peak'];
@@ -21,11 +23,19 @@ export class BootScene extends Phaser.Scene {
     }
     for (const [key, spec] of Object.entries(TERRAIN)) this.load.image(`tiles:${key}`, `assets/tilesets/${spec.file}`);
     this.load.bitmapFont('pixel', 'assets/fonts/pixel.png', 'assets/fonts/pixel.xml');
+    this.load.json('hub', 'assets/hub/hub.json');
+    this.load.image('house', 'assets/hub/house_sheet.png');
+    for (let i = 1; i <= 5; i++) this.load.image(`hub:room${i}`, `assets/hub/room${i}.png`);
     this.load.bitmapFont('num', 'assets/fonts/num.png', 'assets/fonts/num.xml');
   }
 
   create() {
     for (const p of BOOT_PACKS) registerAnims(this, p);
+    // furniture frames from the hub sheet
+    const meta = this.cache.json.get('hub') as { rooms: { furniture: number[][] }[] };
+    const house = this.textures.get('house');
+    meta.rooms.forEach((r, i) => r.furniture.forEach((f, j) => house.add(`f${i}_${j}`, 0, f[0], f[1], f[2], f[3])));
+    applySettings();
     // generated helper textures
     const g = this.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xffffff, 1).fillRect(0, 0, 1, 1);
@@ -33,7 +43,8 @@ export class BootScene extends Phaser.Scene {
     g.clear().fillStyle(0x000000, 1).fillEllipse(6, 2.5, 12, 5);
     g.generateTexture('shadow', 12, 5);
     g.destroy();
-    this.scene.start('title');
+    if (DEBUG.play) this.scene.start('game', { fresh: true });
+    else this.scene.start('title');
   }
 }
 

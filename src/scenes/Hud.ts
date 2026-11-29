@@ -7,6 +7,13 @@ import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
 import { powerupById } from '../data/powerups';
 import type { Boss } from '../game/Boss';
+import { classById } from '../data/classes';
+import { Save } from '../core/save';
+
+const SKILL_ICONS: Record<string, string> = {
+  red: 'power_ups/fire_chance_for_fire_bullets', blu: 'power_ups/energy_barrier_when_armor_get_broke', green: 'power_ups/poison_chance_for_poison_bullets',
+  yellow: 'power_ups/increase_acuraci_and_critical', purple: 'power_ups/if_get_hit_can_teleport', grey: 'power_ups/extra_weapons',
+};
 import type { GameScene } from './Game';
 
 const BAR_W = 62, BAR_H = 11;
@@ -19,6 +26,12 @@ export class HudScene extends Phaser.Scene {
   private fireIcon!: Phaser.GameObjects.Image;
   private fireLabel!: Phaser.GameObjects.BitmapText;
   private swapBtn!: Phaser.GameObjects.Container;
+  private skillBtn!: Phaser.GameObjects.Container;
+  private skillRing!: Phaser.GameObjects.Image;
+  private skillIcon!: Phaser.GameObjects.Image;
+  private skillG!: Phaser.GameObjects.Graphics;
+  private skillTxt!: Phaser.GameObjects.BitmapText;
+  private lastReady = true;
   private pauseBtn!: Phaser.GameObjects.Container;
   private stick = { id: -1, bx: 0, by: 0, x: 0, y: 0 };
   private fireId = -1;
@@ -63,6 +76,11 @@ export class HudScene extends Phaser.Scene {
     sring.fillStyle(0x140f1e, 0.55).fillCircle(0, 0, 17).lineStyle(2, 0xe8e8f0, 0.85).strokeCircle(0, 0, 17);
     const sic = this.add.image(0, 0, 'new_tileset', 'hud/weapon_change_icon_2').setScale(1.5);
     this.swapBtn = this.add.container(0, 0, [sring, sic]).setDepth(5);
+    this.skillRing = this.add.image(0, 0, 'new_tileset', 'hud/circular_label').setScale(1.25);
+    this.skillIcon = this.add.image(0, -1, 'wood', SKILL_ICONS.blu).setScale(1.25);
+    this.skillG = this.add.graphics();
+    this.skillTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0.5);
+    this.skillBtn = this.add.container(0, 0, [this.skillRing, this.skillIcon, this.skillG, this.skillTxt]).setDepth(5);
     const pg = this.add.graphics();
     pg.fillStyle(0x140f1e, 0.7).fillRoundedRect(-9, -9, 18, 18, 4).lineStyle(1, 0xe8e8f0, 0.9).strokeRoundedRect(-9, -9, 18, 18, 4);
     pg.fillStyle(0xe8e8f0, 1).fillRect(-4, -5, 3, 10).fillRect(1, -5, 3, 10);
@@ -91,6 +109,8 @@ export class HudScene extends Phaser.Scene {
       gs.events.off('hurt', this.hurt, this);
       gs.events.off('player-dead', this.showDeath, this);
       gs.events.off('boss', this.onBoss, this);
+      gs.events.off('victory', this.showVictory, this);
+      gs.events.on('victory', this.showVictory, this);
       gs.events.off('powerup-pick', this.showPowerups, this);
       gs.events.on('boss', this.onBoss, this);
       gs.events.on('powerup-pick', this.showPowerups, this);
@@ -110,11 +130,13 @@ export class HudScene extends Phaser.Scene {
     this.safe = { l: Math.round(ins.l * zoomPx) + 6, r: Math.round(ins.r * zoomPx) + 6, t: Math.round(ins.t * zoomPx) + 5, b: Math.round(ins.b * zoomPx) + 5 };
     const W = this.scale.width, H = this.scale.height, S = this.safe;
     this.fireBtn.setPosition(W - S.r - 34, H - S.b - 36);
-    this.swapBtn.setPosition(W - S.r - 82, H - S.b - 20);
+    this.swapBtn.setPosition(W - S.r - 94, H - S.b - 22);
+    this.skillBtn.setPosition(W - S.r - 80, H - S.b - 68);
     this.pauseBtn.setPosition(W - S.r - 10, S.t + 10);
     this.bannerTxt.setPosition(W / 2, Math.round(H * 0.26));
     this.fireBtn.setVisible(this.touch);
     this.swapBtn.setVisible(this.touch);
+    this.skillBtn.setVisible(this.touch);
     this.overlay && this.overlay.setPosition(W / 2, H / 2);
   }
 
@@ -127,7 +149,8 @@ export class HudScene extends Phaser.Scene {
     void lockLandscape();
     if (this.overlay) return;
     if (this.inCircle(p, this.pauseBtn, 16)) { this.showPause(); return; }
-    if (this.inCircle(p, this.swapBtn, 24)) { Controls.swapPressed = true; this.press(this.swapBtn); return; }
+    if (this.inCircle(p, this.swapBtn, 22)) { Controls.swapPressed = true; this.press(this.swapBtn); return; }
+    if (this.inCircle(p, this.skillBtn, 24)) { Controls.skillPressed = true; this.press(this.skillBtn); return; }
     if (this.inCircle(p, this.fireBtn, 42) || (p.x > this.scale.width * 0.5 && this.touch && this.fireId === -1)) {
       this.fireId = p.id;
       if (this.game2.nearest) Controls.interactPressed = true;
@@ -271,6 +294,22 @@ export class HudScene extends Phaser.Scene {
     if (!this.touch && w) this.texts.weapon.setText(`${w.name}${w.energy ? '  ' + w.energy : ''}`).setTint(RARITY_COLORS[w.rarity]).setPosition(this.scale.width - S.r - 60, this.scale.height - S.b - 8).setVisible(true);
     else this.texts.weapon.setVisible(false);
 
+    // skill button: class color ring, icon, cooldown sweep
+    const cls = classById.get(s.ranger)!;
+    const ringFrame = cls.id === 'grey' ? 'hud/circular_label' : `hud/circular_label_${cls.id}`;
+    if (this.skillRing.frame.name !== ringFrame) this.skillRing.setFrame(ringFrame);
+    if (this.skillIcon.frame.name !== SKILL_ICONS[cls.id]) this.skillIcon.setFrame(SKILL_ICONS[cls.id]);
+    const sg = this.skillG.clear();
+    const ready = s.skillCd <= 0;
+    if (!ready) {
+      const f = s.skillCd / cls.cooldown;
+      sg.fillStyle(0x0d0a14, 0.6).slice(0, 0, 17, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2, false).fillPath();
+      this.skillTxt.setText(String(Math.ceil(s.skillCd)));
+    } else this.skillTxt.setText('');
+    if (ready && !this.lastReady) { this.press(this.skillBtn); Sfx.play('energy', { rate: 1.6, vol: 0.4 }); }
+    this.lastReady = ready;
+    this.skillIcon.setAlpha(ready ? 1 : 0.6);
+
     // hurt vignette
     const vg = this.vignette.clear();
     const W = this.scale.width, H = this.scale.height;
@@ -323,7 +362,7 @@ export class HudScene extends Phaser.Scene {
     Controls.reset();
     this.stick.id = -1; this.fireId = -1; this.stickG.clear();
     const W = this.scale.width, H = this.scale.height;
-    const cw = Math.min(104, Math.floor((W - this.safe.l - this.safe.r - 16) / 3) - 6), ch = Math.min(124, H - 70);
+    const cw = Math.min(104, Math.floor((W - this.safe.l - this.safe.r - 16) / choices.length) - 6), ch = Math.min(124, H - 70);
     const items: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W * 2, H * 2, 0x0d0a14, 0.78)];
     items.push(this.add.bitmapText(0, -ch / 2 - 18, 'pixel', 'Choose a power-up').setOrigin(0.5).setScale(2).setTint(0xffe14d));
     let picked = false;
@@ -368,7 +407,7 @@ export class HudScene extends Phaser.Scene {
     this.panel([{ text: 'Paused', scale: 2 }, { text: `Floor ${Run.s.depth + 1}   Kills ${Run.s.kills}`, color: 0xb8b0c8 }], [
       { label: 'Resume', cb: () => { this.closeOverlay(); this.scene.resume('game'); } },
       { label: Sfx.muted ? 'Sound on' : 'Sound off', cb: () => { Sfx.muted = !Sfx.muted; Music.setMuted(Sfx.muted); this.closeOverlay(); this.showPause(); } },
-      { label: 'Restart', cb: () => { this.closeOverlay(); this.scene.stop('game'); this.scene.start('game', { fresh: true }); this.scene.bringToTop(); } },
+      { label: 'Save & home', cb: () => { this.closeOverlay(); Save.saveRun(Run.s); this.goHome(); } },
     ]);
   }
 
@@ -379,6 +418,28 @@ export class HudScene extends Phaser.Scene {
       { text: 'You fell', scale: 3, color: 0xff6b6b },
       { text: `Floor ${s.depth + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
-    ], [{ label: 'Try again', cb: () => { this.closeOverlay(); this.scene.stop('game'); this.scene.start('game', { fresh: true }); this.scene.bringToTop(); } }]);
+      { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
+    ], [
+      { label: 'Home', cb: () => { this.closeOverlay(); this.goHome(); } },
+      { label: 'Try again', cb: () => { this.closeOverlay(); this.scene.stop('game'); this.scene.start('game', { fresh: true, ranger: s.ranger, mode: s.mode, tier: s.tier }); this.scene.bringToTop(); } },
+    ]);
+  }
+
+  private showVictory() {
+    const s = Run.s;
+    const mins = Math.floor(s.time / 60), secs = Math.floor(s.time % 60);
+    this.panel([
+      { text: 'Victory!', scale: 3, color: 0xffe14d },
+      { text: `${s.mode === 'grand' ? 'Grand Tour' : 'Expedition'} cleared on tier ${s.tier + 1}`, color: 0xffffff },
+      { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
+      { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
+      { text: s.tier + 1 < 10 ? `Tier ${s.tier + 2} unlocked!` : 'You are a legend.', color: 0x8fd14f },
+    ], [{ label: 'Home', cb: () => { this.closeOverlay(); this.goHome(); } }]);
+  }
+
+  goHome() {
+    Music.play('shop', 0);
+    this.scene.stop('game');
+    this.scene.start('hub');
   }
 }

@@ -20,7 +20,9 @@ export class Fx {
 
   constructor(private scene: Phaser.Scene) {}
 
+  static shakeOn = true;
   shake(amount: number) {
+    if (!Fx.shakeOn) return;
     this.trauma = Math.min(1, this.trauma + amount * 0.12);
   }
 

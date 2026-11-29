@@ -139,6 +139,9 @@ class SfxEngine {
 export const Sfx = new SfxEngine();
 
 /** Short haptic buzz where supported (Android). iOS web has no vibration API. */
+export const Haptics = { on: true };
 export function buzz(ms: number) {
+  if (!Haptics.on) return;
+  if ((navigator as unknown as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === false) return;
   try { navigator.vibrate?.(ms); } catch { /* unsupported */ }
 }

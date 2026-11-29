@@ -11,6 +11,7 @@ export class Boss extends Enemy {
   private last: BossMove | null = null;
   private chargesLeft = 0;
   phase2 = false;
+  enrageAt = 0.5;
   private lift = 0;
   readonly bdef: BossDef;
 
@@ -31,7 +32,7 @@ export class Boss extends Enemy {
     if (!this.alive || this.state === 'spawn') return;
     if (this.lift) this.sprite.y -= this.lift;
 
-    if (!this.phase2 && this.hp < this.maxHp / 2) {
+    if (!this.phase2 && this.hp < this.maxHp * this.enrageAt) {
       this.phase2 = true;
       this.g.banner('Enraged!', 0xff5050);
       this.g.sfx('enemyCharge', { rate: 0.6 });
