@@ -41,6 +41,13 @@
   "enemies/enemy_53/enemy_53_walk_5",
   "enemies/enemy_53/enemy_53_walk_6"
  ],
+ "enemies/enemy_54/bullet#": [
+  "enemies/enemy_54/bullet#0",
+  "enemies/enemy_54/bullet#1",
+  "enemies/enemy_54/bullet#2",
+  "enemies/enemy_54/bullet#3",
+  "enemies/enemy_54/bullet#4"
+ ],
  "enemies/enemy_54/enemy_54_fly": [
   "enemies/enemy_54/enemy_54_fly_1",
   "enemies/enemy_54/enemy_54_fly_2",
@@ -64,6 +71,13 @@
   "enemies/enemy_55/enemy_55_2",
   "enemies/enemy_55/enemy_55_3",
   "enemies/enemy_55/enemy_55_4"
+ ],
+ "enemies/enemy_55/speed_bullet#": [
+  "enemies/enemy_55/speed_bullet#0",
+  "enemies/enemy_55/speed_bullet#1",
+  "enemies/enemy_55/speed_bullet#2",
+  "enemies/enemy_55/speed_bullet#3",
+  "enemies/enemy_55/speed_bullet#4"
  ],
  "enemies/enemy_56/enemy_56_attack": [
   "enemies/enemy_56/enemy_56_attack1",
@@ -150,6 +164,27 @@
   "enemies/enemy_60/enemy_60_archer_3",
   "enemies/enemy_60/enemy_60_archer_4"
  ],
+ "enemies/enemy_pistol_and_smg_bullet#": [
+  "enemies/enemy_pistol_and_smg_bullet#0",
+  "enemies/enemy_pistol_and_smg_bullet#1",
+  "enemies/enemy_pistol_and_smg_bullet#2",
+  "enemies/enemy_pistol_and_smg_bullet#3",
+  "enemies/enemy_pistol_and_smg_bullet#4"
+ ],
+ "enemies/enemy_shotgun_bullet#": [
+  "enemies/enemy_shotgun_bullet#0",
+  "enemies/enemy_shotgun_bullet#1",
+  "enemies/enemy_shotgun_bullet#2",
+  "enemies/enemy_shotgun_bullet#3",
+  "enemies/enemy_shotgun_bullet#4"
+ ],
+ "enemies/enemy_sniper_bullet#": [
+  "enemies/enemy_sniper_bullet#0",
+  "enemies/enemy_sniper_bullet#1",
+  "enemies/enemy_sniper_bullet#2",
+  "enemies/enemy_sniper_bullet#3",
+  "enemies/enemy_sniper_bullet#4"
+ ],
  "merchant/merchant_idle": [
   "merchant/merchant_idle_1",
   "merchant/merchant_idle_2",
@@ -161,6 +196,216 @@
   "merchant/merchant_walk_2",
   "merchant/merchant_walk_3",
   "merchant/merchant_walk_4"
+ ],
+ "weapons/bullets/elettric_bullets/heavy_bullet#": [
+  "weapons/bullets/elettric_bullets/heavy_bullet#0",
+  "weapons/bullets/elettric_bullets/heavy_bullet#1",
+  "weapons/bullets/elettric_bullets/heavy_bullet#2",
+  "weapons/bullets/elettric_bullets/heavy_bullet#3",
+  "weapons/bullets/elettric_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/elettric_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/elettric_bullets/rifle_bullet#": [
+  "weapons/bullets/elettric_bullets/rifle_bullet#0",
+  "weapons/bullets/elettric_bullets/rifle_bullet#1",
+  "weapons/bullets/elettric_bullets/rifle_bullet#2",
+  "weapons/bullets/elettric_bullets/rifle_bullet#3",
+  "weapons/bullets/elettric_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/elettric_bullets/shotgun_bullet#": [
+  "weapons/bullets/elettric_bullets/shotgun_bullet#0",
+  "weapons/bullets/elettric_bullets/shotgun_bullet#1",
+  "weapons/bullets/elettric_bullets/shotgun_bullet#2",
+  "weapons/bullets/elettric_bullets/shotgun_bullet#3",
+  "weapons/bullets/elettric_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/elettric_bullets/sniper_bullet#": [
+  "weapons/bullets/elettric_bullets/sniper_bullet#0",
+  "weapons/bullets/elettric_bullets/sniper_bullet#1",
+  "weapons/bullets/elettric_bullets/sniper_bullet#2",
+  "weapons/bullets/elettric_bullets/sniper_bullet#3",
+  "weapons/bullets/elettric_bullets/sniper_bullet#4"
+ ],
+ "weapons/bullets/fire_bullets/heavy_bullet#": [
+  "weapons/bullets/fire_bullets/heavy_bullet#0",
+  "weapons/bullets/fire_bullets/heavy_bullet#1",
+  "weapons/bullets/fire_bullets/heavy_bullet#2",
+  "weapons/bullets/fire_bullets/heavy_bullet#3",
+  "weapons/bullets/fire_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/fire_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/fire_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/fire_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/fire_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/fire_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/fire_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/fire_bullets/rifle_bullet#": [
+  "weapons/bullets/fire_bullets/rifle_bullet#0",
+  "weapons/bullets/fire_bullets/rifle_bullet#1",
+  "weapons/bullets/fire_bullets/rifle_bullet#2",
+  "weapons/bullets/fire_bullets/rifle_bullet#3",
+  "weapons/bullets/fire_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/fire_bullets/shotgun_bullet#": [
+  "weapons/bullets/fire_bullets/shotgun_bullet#0",
+  "weapons/bullets/fire_bullets/shotgun_bullet#1",
+  "weapons/bullets/fire_bullets/shotgun_bullet#2",
+  "weapons/bullets/fire_bullets/shotgun_bullet#3",
+  "weapons/bullets/fire_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/fire_bullets/sniper_bullet#": [
+  "weapons/bullets/fire_bullets/sniper_bullet#0",
+  "weapons/bullets/fire_bullets/sniper_bullet#1",
+  "weapons/bullets/fire_bullets/sniper_bullet#2",
+  "weapons/bullets/fire_bullets/sniper_bullet#3",
+  "weapons/bullets/fire_bullets/sniper_bullet#4"
+ ],
+ "weapons/bullets/frost_bullets/heavy_bullet#": [
+  "weapons/bullets/frost_bullets/heavy_bullet#0",
+  "weapons/bullets/frost_bullets/heavy_bullet#1",
+  "weapons/bullets/frost_bullets/heavy_bullet#2",
+  "weapons/bullets/frost_bullets/heavy_bullet#3",
+  "weapons/bullets/frost_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/frost_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/frost_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/frost_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/frost_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/frost_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/frost_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/frost_bullets/rifle_bullet#": [
+  "weapons/bullets/frost_bullets/rifle_bullet#0",
+  "weapons/bullets/frost_bullets/rifle_bullet#1",
+  "weapons/bullets/frost_bullets/rifle_bullet#2",
+  "weapons/bullets/frost_bullets/rifle_bullet#3",
+  "weapons/bullets/frost_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/frost_bullets/shotgun_bullet#": [
+  "weapons/bullets/frost_bullets/shotgun_bullet#0",
+  "weapons/bullets/frost_bullets/shotgun_bullet#1",
+  "weapons/bullets/frost_bullets/shotgun_bullet#2",
+  "weapons/bullets/frost_bullets/shotgun_bullet#3",
+  "weapons/bullets/frost_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/frost_bullets/sniper_bullet#": [
+  "weapons/bullets/frost_bullets/sniper_bullet#0",
+  "weapons/bullets/frost_bullets/sniper_bullet#1",
+  "weapons/bullets/frost_bullets/sniper_bullet#2",
+  "weapons/bullets/frost_bullets/sniper_bullet#3",
+  "weapons/bullets/frost_bullets/sniper_bullet#4"
+ ],
+ "weapons/bullets/normal_bullets/heavy_bullet#": [
+  "weapons/bullets/normal_bullets/heavy_bullet#0",
+  "weapons/bullets/normal_bullets/heavy_bullet#1",
+  "weapons/bullets/normal_bullets/heavy_bullet#2",
+  "weapons/bullets/normal_bullets/heavy_bullet#3",
+  "weapons/bullets/normal_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/normal_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/normal_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/normal_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/normal_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/normal_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/normal_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/normal_bullets/rifle_bullet#": [
+  "weapons/bullets/normal_bullets/rifle_bullet#0",
+  "weapons/bullets/normal_bullets/rifle_bullet#1",
+  "weapons/bullets/normal_bullets/rifle_bullet#2",
+  "weapons/bullets/normal_bullets/rifle_bullet#3",
+  "weapons/bullets/normal_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/normal_bullets/shotgun_bullet#": [
+  "weapons/bullets/normal_bullets/shotgun_bullet#0",
+  "weapons/bullets/normal_bullets/shotgun_bullet#1",
+  "weapons/bullets/normal_bullets/shotgun_bullet#2",
+  "weapons/bullets/normal_bullets/shotgun_bullet#3",
+  "weapons/bullets/normal_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/normal_bullets/sniper_bullet#": [
+  "weapons/bullets/normal_bullets/sniper_bullet#0",
+  "weapons/bullets/normal_bullets/sniper_bullet#1",
+  "weapons/bullets/normal_bullets/sniper_bullet#2",
+  "weapons/bullets/normal_bullets/sniper_bullet#3",
+  "weapons/bullets/normal_bullets/sniper_bullet#4"
+ ],
+ "weapons/bullets/poison_bullets/heavy_bullet#": [
+  "weapons/bullets/poison_bullets/heavy_bullet#0",
+  "weapons/bullets/poison_bullets/heavy_bullet#1",
+  "weapons/bullets/poison_bullets/heavy_bullet#2",
+  "weapons/bullets/poison_bullets/heavy_bullet#3",
+  "weapons/bullets/poison_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/poison_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/poison_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/poison_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/poison_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/poison_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/poison_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/poison_bullets/rifle_bullet#": [
+  "weapons/bullets/poison_bullets/rifle_bullet#0",
+  "weapons/bullets/poison_bullets/rifle_bullet#1",
+  "weapons/bullets/poison_bullets/rifle_bullet#2",
+  "weapons/bullets/poison_bullets/rifle_bullet#3",
+  "weapons/bullets/poison_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/poison_bullets/shotgun_bullet#": [
+  "weapons/bullets/poison_bullets/shotgun_bullet#0",
+  "weapons/bullets/poison_bullets/shotgun_bullet#1",
+  "weapons/bullets/poison_bullets/shotgun_bullet#2",
+  "weapons/bullets/poison_bullets/shotgun_bullet#3",
+  "weapons/bullets/poison_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/poison_bullets/sniper_bullet#": [
+  "weapons/bullets/poison_bullets/sniper_bullet#0",
+  "weapons/bullets/poison_bullets/sniper_bullet#1",
+  "weapons/bullets/poison_bullets/sniper_bullet#2",
+  "weapons/bullets/poison_bullets/sniper_bullet#3",
+  "weapons/bullets/poison_bullets/sniper_bullet#4"
+ ],
+ "weapons/bullets/water_bullets/heavy_bullet#": [
+  "weapons/bullets/water_bullets/heavy_bullet#0",
+  "weapons/bullets/water_bullets/heavy_bullet#1",
+  "weapons/bullets/water_bullets/heavy_bullet#2",
+  "weapons/bullets/water_bullets/heavy_bullet#3",
+  "weapons/bullets/water_bullets/heavy_bullet#4"
+ ],
+ "weapons/bullets/water_bullets/pistol_and_smg_bullet#": [
+  "weapons/bullets/water_bullets/pistol_and_smg_bullet#0",
+  "weapons/bullets/water_bullets/pistol_and_smg_bullet#1",
+  "weapons/bullets/water_bullets/pistol_and_smg_bullet#2",
+  "weapons/bullets/water_bullets/pistol_and_smg_bullet#3",
+  "weapons/bullets/water_bullets/pistol_and_smg_bullet#4"
+ ],
+ "weapons/bullets/water_bullets/rifle_bullet#": [
+  "weapons/bullets/water_bullets/rifle_bullet#0",
+  "weapons/bullets/water_bullets/rifle_bullet#1",
+  "weapons/bullets/water_bullets/rifle_bullet#2",
+  "weapons/bullets/water_bullets/rifle_bullet#3",
+  "weapons/bullets/water_bullets/rifle_bullet#4"
+ ],
+ "weapons/bullets/water_bullets/shotgun_bullet#": [
+  "weapons/bullets/water_bullets/shotgun_bullet#0",
+  "weapons/bullets/water_bullets/shotgun_bullet#1",
+  "weapons/bullets/water_bullets/shotgun_bullet#2",
+  "weapons/bullets/water_bullets/shotgun_bullet#3",
+  "weapons/bullets/water_bullets/shotgun_bullet#4"
+ ],
+ "weapons/bullets/water_bullets/sniper_bullet#": [
+  "weapons/bullets/water_bullets/sniper_bullet#0",
+  "weapons/bullets/water_bullets/sniper_bullet#1",
+  "weapons/bullets/water_bullets/sniper_bullet#2",
+  "weapons/bullets/water_bullets/sniper_bullet#3",
+  "weapons/bullets/water_bullets/sniper_bullet#4"
  ],
  "weapons/crossbow/crossbow": [
   "weapons/crossbow/crossbow_6",

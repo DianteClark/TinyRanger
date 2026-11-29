@@ -158,8 +158,43 @@
   "weapons/pistol/pistol_69",
   "weapons/pistol/pistol_70"
  ],
+ "weapons/pistol/water_bullet#": [
+  "weapons/pistol/water_bullet#0",
+  "weapons/pistol/water_bullet#1",
+  "weapons/pistol/water_bullet#2",
+  "weapons/pistol/water_bullet#3",
+  "weapons/pistol/water_bullet#4"
+ ],
+ "weapons/shotgun/shotgun_bullet#": [
+  "weapons/shotgun/shotgun_bullet#0",
+  "weapons/shotgun/shotgun_bullet#1",
+  "weapons/shotgun/shotgun_bullet#2",
+  "weapons/shotgun/shotgun_bullet#3",
+  "weapons/shotgun/shotgun_bullet#4"
+ ],
+ "weapons/smg/pistol_and_smg_bullet#": [
+  "weapons/smg/pistol_and_smg_bullet#0",
+  "weapons/smg/pistol_and_smg_bullet#1",
+  "weapons/smg/pistol_and_smg_bullet#2",
+  "weapons/smg/pistol_and_smg_bullet#3",
+  "weapons/smg/pistol_and_smg_bullet#4"
+ ],
+ "weapons/smg/rifle_bullet#": [
+  "weapons/smg/rifle_bullet#0",
+  "weapons/smg/rifle_bullet#1",
+  "weapons/smg/rifle_bullet#2",
+  "weapons/smg/rifle_bullet#3",
+  "weapons/smg/rifle_bullet#4"
+ ],
  "weapons/smg/smg": [
   "weapons/smg/smg_41",
   "weapons/smg/smg_42"
+ ],
+ "weapons/sniper/sniper_bullet#": [
+  "weapons/sniper/sniper_bullet#0",
+  "weapons/sniper/sniper_bullet#1",
+  "weapons/sniper/sniper_bullet#2",
+  "weapons/sniper/sniper_bullet#3",
+  "weapons/sniper/sniper_bullet#4"
  ]
 }

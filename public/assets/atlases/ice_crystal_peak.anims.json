@@ -27,6 +27,13 @@
   "enemies/enemy_140/enemy_140_walk_5",
   "enemies/enemy_140/enemy_140_walk_6"
  ],
+ "enemies/enemy_140/pistol_bullet#": [
+  "enemies/enemy_140/pistol_bullet#0",
+  "enemies/enemy_140/pistol_bullet#1",
+  "enemies/enemy_140/pistol_bullet#2",
+  "enemies/enemy_140/pistol_bullet#3",
+  "enemies/enemy_140/pistol_bullet#4"
+ ],
  "enemies/enemy_141/enemy_141_idle": [
   "enemies/enemy_141/enemy_141_idle_1",
   "enemies/enemy_141/enemy_141_idle_2",
@@ -40,6 +47,13 @@
   "enemies/enemy_141/enemy_141_walk_4",
   "enemies/enemy_141/enemy_141_walk_5",
   "enemies/enemy_141/enemy_141_walk_6"
+ ],
+ "enemies/enemy_141/rifle_bullet#": [
+  "enemies/enemy_141/rifle_bullet#0",
+  "enemies/enemy_141/rifle_bullet#1",
+  "enemies/enemy_141/rifle_bullet#2",
+  "enemies/enemy_141/rifle_bullet#3",
+  "enemies/enemy_141/rifle_bullet#4"
  ],
  "enemies/enemy_142/enemy_142_idle": [
   "enemies/enemy_142/enemy_142_idle_1",
@@ -95,6 +109,15 @@
   "enemies/enemy_145/enemy_145_walk_3",
   "enemies/enemy_145/enemy_145_walk_4"
  ],
+ "enemies/enemy_146/bullet#": [
+  "enemies/enemy_146/bullet#0",
+  "enemies/enemy_146/bullet#1",
+  "enemies/enemy_146/bullet#2",
+  "enemies/enemy_146/bullet#3",
+  "enemies/enemy_146/bullet#4",
+  "enemies/enemy_146/bullet#5",
+  "enemies/enemy_146/bullet#6"
+ ],
  "enemies/enemy_146/enemy_146": [
   "enemies/enemy_146/enemy_146_1",
   "enemies/enemy_146/enemy_146_2"
@@ -103,6 +126,13 @@
   "enemies/enemy_146/enemy_146_attack_1",
   "enemies/enemy_146/enemy_146_attack_2",
   "enemies/enemy_146/enemy_146_attack_3"
+ ],
+ "enemies/enemy_147/big_bullet#": [
+  "enemies/enemy_147/big_bullet#0",
+  "enemies/enemy_147/big_bullet#1",
+  "enemies/enemy_147/big_bullet#2",
+  "enemies/enemy_147/big_bullet#3",
+  "enemies/enemy_147/big_bullet#4"
  ],
  "enemies/enemy_147/enemy_147_idle": [
   "enemies/enemy_147/enemy_147_idle_1",
@@ -127,6 +157,13 @@
   "enemies/enemy_147/enemy_147_walk_2",
   "enemies/enemy_147/enemy_147_walk_3",
   "enemies/enemy_147/enemy_147_walk_4"
+ ],
+ "enemies/enemy_147/small_bullet#": [
+  "enemies/enemy_147/small_bullet#0",
+  "enemies/enemy_147/small_bullet#1",
+  "enemies/enemy_147/small_bullet#2",
+  "enemies/enemy_147/small_bullet#3",
+  "enemies/enemy_147/small_bullet#4"
  ],
  "enemies/enemy_148/enemy_148_attack_1": [
   "enemies/enemy_148/enemy_148_attack_1_1",

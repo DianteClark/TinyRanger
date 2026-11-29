@@ -1,20 +1,28 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/Boot';
-import { RoomScene } from './scenes/Room';
+import { TitleScene } from './scenes/Title';
+import { GameScene } from './scenes/Game';
+import { HudScene } from './scenes/Hud';
 
-/** Target visible height in game pixels (~18 tiles). Actual height varies per device. */
-const TARGET_H = 288;
+/** Target visible height in game pixels (~17 tiles). Actual height varies a little per device. */
+const TARGET_H = 270;
+const MIN_H = 230;
 
 /**
  * Pixel-perfect scaling: pick an integer number of *physical* pixels per game pixel,
- * then size the game so it fills the screen exactly. Every art pixel is an exact
- * NxN block on every phone, with no letterboxing.
+ * then size the game so it fills the screen exactly — every art pixel is an exact NxN
+ * block on every phone, with no letterboxing and no blurry fractional scaling.
  */
 function fit(game: Phaser.Game) {
   const dpr = window.devicePixelRatio || 1;
-  const pw = Math.round(window.innerWidth * dpr), ph = Math.round(window.innerHeight * dpr);
-  const zoom = Math.max(1, Math.round(ph / TARGET_H));
-  game.scale.resize(Math.ceil(pw / zoom), Math.ceil(ph / zoom));
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const pw = Math.round(vw * dpr), ph = Math.round(vh * dpr);
+  let zoom = Math.max(1, Math.round(ph / TARGET_H));
+  while (zoom > 1 && ph / zoom < MIN_H) zoom--;
+  const gw = Math.ceil(pw / zoom), gh = Math.ceil(ph / zoom);
+  game.registry.set('gamePxPerCss', dpr / zoom);
+  if (game.scale.width !== gw || game.scale.height !== gh) game.scale.resize(gw, gh);
   game.scale.setZoom(zoom / dpr);
 }
 
@@ -26,11 +34,26 @@ const game = new Phaser.Game({
   backgroundColor: '#1b1426',
   pixelArt: true,
   roundPixels: true,
+  antialias: false,
   scale: { mode: Phaser.Scale.NONE },
-  input: { activePointers: 3 },
-  scene: [BootScene, RoomScene],
+  input: { activePointers: 4 },
+  fps: { target: 60, smoothStep: true },
+  audio: { noAudio: true },
+  scene: [BootScene, TitleScene, GameScene, HudScene],
 });
 
-game.events.once(Phaser.Core.Events.READY, () => fit(game));
-window.addEventListener('resize', () => fit(game));
-window.addEventListener('orientationchange', () => setTimeout(() => fit(game), 200));
+const refit = () => fit(game);
+game.events.once(Phaser.Core.Events.READY, refit);
+window.addEventListener('resize', refit);
+window.visualViewport?.addEventListener('resize', refit);
+window.addEventListener('orientationchange', () => { refit(); setTimeout(refit, 250); setTimeout(refit, 800); });
+// iOS can report stale sizes right after returning to the app
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refit, 100); });
+
+// block pinch / double-tap zoom and long-press menus inside the game
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+(window as unknown as { __game: Phaser.Game }).__game = game;
+import('./game/run').then((m) => ((window as unknown as { __run: unknown }).__run = m.Run));
+import('./data/weapons').then((m) => ((window as unknown as { __weaponIds: string[] }).__weaponIds = m.WEAPONS.map((w) => w.id)));

@@ -103,11 +103,27 @@
   "enemies/enemy_124/enemy_124_3",
   "enemies/enemy_124/enemy_124_4"
  ],
+ "enemies/enemy_125/bullet#": [
+  "enemies/enemy_125/bullet#0",
+  "enemies/enemy_125/bullet#1",
+  "enemies/enemy_125/bullet#2",
+  "enemies/enemy_125/bullet#3",
+  "enemies/enemy_125/bullet#4",
+  "enemies/enemy_125/bullet#5",
+  "enemies/enemy_125/bullet#6"
+ ],
  "enemies/enemy_125/enemy_125": [
   "enemies/enemy_125/enemy_125_1",
   "enemies/enemy_125/enemy_125_2",
   "enemies/enemy_125/enemy_125_3",
   "enemies/enemy_125/enemy_125_4"
+ ],
+ "enemies/enemy_126/big_bullet#": [
+  "enemies/enemy_126/big_bullet#0",
+  "enemies/enemy_126/big_bullet#1",
+  "enemies/enemy_126/big_bullet#2",
+  "enemies/enemy_126/big_bullet#3",
+  "enemies/enemy_126/big_bullet#4"
  ],
  "enemies/enemy_126/enemy_126": [
   "enemies/enemy_126/enemy_126_1",
@@ -122,6 +138,13 @@
   "enemies/enemy_126/enemy_126_attack_4",
   "enemies/enemy_126/enemy_126_attack_5",
   "enemies/enemy_126/enemy_126_attack_6"
+ ],
+ "enemies/enemy_126/small_bullet#": [
+  "enemies/enemy_126/small_bullet#0",
+  "enemies/enemy_126/small_bullet#1",
+  "enemies/enemy_126/small_bullet#2",
+  "enemies/enemy_126/small_bullet#3",
+  "enemies/enemy_126/small_bullet#4"
  ],
  "enemies/enemy_127/enemy_127_idle": [
   "enemies/enemy_127/enemy_127_idle_1",
@@ -158,5 +181,40 @@
   "enemies/enemy_128/tentacle/tentacle_from_ground_4",
   "enemies/enemy_128/tentacle/tentacle_from_ground_5",
   "enemies/enemy_128/tentacle/tentacle_from_ground_6"
+ ],
+ "enemies/enemy_heavy_bullet#": [
+  "enemies/enemy_heavy_bullet#0",
+  "enemies/enemy_heavy_bullet#1",
+  "enemies/enemy_heavy_bullet#2",
+  "enemies/enemy_heavy_bullet#3",
+  "enemies/enemy_heavy_bullet#4"
+ ],
+ "enemies/enemy_pistol_and_smg_bullet#": [
+  "enemies/enemy_pistol_and_smg_bullet#0",
+  "enemies/enemy_pistol_and_smg_bullet#1",
+  "enemies/enemy_pistol_and_smg_bullet#2",
+  "enemies/enemy_pistol_and_smg_bullet#3",
+  "enemies/enemy_pistol_and_smg_bullet#4"
+ ],
+ "enemies/enemy_rifle_bullet#": [
+  "enemies/enemy_rifle_bullet#0",
+  "enemies/enemy_rifle_bullet#1",
+  "enemies/enemy_rifle_bullet#2",
+  "enemies/enemy_rifle_bullet#3",
+  "enemies/enemy_rifle_bullet#4"
+ ],
+ "enemies/enemy_shotgun_bullet#": [
+  "enemies/enemy_shotgun_bullet#0",
+  "enemies/enemy_shotgun_bullet#1",
+  "enemies/enemy_shotgun_bullet#2",
+  "enemies/enemy_shotgun_bullet#3",
+  "enemies/enemy_shotgun_bullet#4"
+ ],
+ "enemies/enemy_sniper_bullet#": [
+  "enemies/enemy_sniper_bullet#0",
+  "enemies/enemy_sniper_bullet#1",
+  "enemies/enemy_sniper_bullet#2",
+  "enemies/enemy_sniper_bullet#3",
+  "enemies/enemy_sniper_bullet#4"
  ]
 }

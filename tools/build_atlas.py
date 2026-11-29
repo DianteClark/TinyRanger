@@ -32,6 +32,21 @@ def norm(rel: Path) -> str:
     return s
 
 
+SLICE_NAMES = ("energy_barrier", "water_drops", "melee_attack", "paralisys")
+
+
+def slices(rel: Path, im: Image.Image):
+    """Horizontal sprite strips -> list of frame widths, or None to keep whole.
+    Bullet strips are [shadow, muzzle flash, bullet, impact1, impact2] at h x h."""
+    name = rel.name.lower()
+    w, h = im.size
+    if ("bullet" in name and w % h == 0 and w // h >= 4) or (rel.stem.lower() in SLICE_NAMES and w % h == 0):
+        return h
+    if rel.parent.name.lower() in ("bow", "bows") and w % 2 == 0 and w > h * 2:
+        return w // 2
+    return None
+
+
 def is_tileset(rel: Path, im: Image.Image) -> bool:
     name = rel.name.lower()
     if "tileset" in name:
@@ -69,10 +84,14 @@ def build_pack(pack_dir: Path, out_atlas: Path, out_tiles: Path):
             shutil.copyfile(p, dst)
             tilesets.append(dst.name)
             continue
-        bbox = im.getchannel("A").getbbox()
-        if bbox is None:  # fully transparent: keep a 1x1 frame so lookups don't fail
-            bbox = (0, 0, 1, 1)
-        frames.append((norm(rel), im.crop(bbox), bbox, im.size))
+        sw = slices(rel, im)
+        parts = [(norm(rel), im)] if not sw else [
+            (f"{norm(rel)}#{i}", im.crop((i * sw, 0, (i + 1) * sw, im.height))) for i in range(im.width // sw)]
+        for name, part in parts:
+            bbox = part.getchannel("A").getbbox()
+            if bbox is None:  # fully transparent: keep a 1x1 frame so lookups don't fail
+                bbox = (0, 0, 1, 1)
+            frames.append((name, part.crop(bbox), bbox, part.size))
 
     names = [f[0] for f in frames]
     dupes = {n for n in names if names.count(n) > 1}

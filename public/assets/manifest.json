@@ -5,8 +5,8 @@
    "textures": [
     "castle-0.png"
    ],
-   "frames": 152,
-   "anims": 23,
+   "frames": 186,
+   "anims": 31,
    "tilesets": [
     "castle__castle_tileset.png",
     "castle__flowers_plains_tileset.png"
@@ -17,8 +17,8 @@
    "textures": [
     "cave-0.png"
    ],
-   "frames": 248,
-   "anims": 33,
+   "frames": 430,
+   "anims": 75,
    "tilesets": [
     "cave__cave_tileset.png",
     "cave__toxic_crater_tileset.png",
@@ -30,8 +30,8 @@
    "textures": [
     "christmas-0.png"
    ],
-   "frames": 207,
-   "anims": 37,
+   "frames": 239,
+   "anims": 45,
    "tilesets": [
     "christmas__christmas_tileset.png"
    ]
@@ -41,8 +41,8 @@
    "textures": [
     "city-0.png"
    ],
-   "frames": 144,
-   "anims": 22,
+   "frames": 165,
+   "anims": 27,
    "tilesets": [
     "city__city_tileset.png"
    ]
@@ -52,8 +52,8 @@
    "textures": [
     "desert-0.png"
    ],
-   "frames": 208,
-   "anims": 27,
+   "frames": 369,
+   "anims": 67,
    "tilesets": [
     "desert__desert_map_tileset_8x8.png",
     "desert__hot_desert_tileset.png",
@@ -66,8 +66,8 @@
    "textures": [
     "forest-0.png"
    ],
-   "frames": 327,
-   "anims": 51,
+   "frames": 477,
+   "anims": 88,
    "tilesets": [
     "forest__foggy_forest_tileset.png",
     "forest__forest_tileset.png",
@@ -79,8 +79,8 @@
    "textures": [
     "frosty_forest-0.png"
    ],
-   "frames": 124,
-   "anims": 22,
+   "frames": 140,
+   "anims": 26,
    "tilesets": [
     "frosty_forest__floating_island_world_map_tileset_8x8.png",
     "frosty_forest__frosty_forest_tileset.png",
@@ -92,8 +92,8 @@
    "textures": [
     "halloween-0.png"
    ],
-   "frames": 157,
-   "anims": 24,
+   "frames": 191,
+   "anims": 32,
    "tilesets": [
     "halloween__halloween_tileset.png"
    ]
@@ -103,8 +103,8 @@
    "textures": [
     "ice_crystal_peak-0.png"
    ],
-   "frames": 147,
-   "anims": 28,
+   "frames": 169,
+   "anims": 33,
    "tilesets": [
     "ice_crystal_peak__crystal_peak_tileset.png",
     "ice_crystal_peak__crystal_peak_world_map_8x8_tileset.png"
@@ -115,8 +115,8 @@
    "textures": [
     "jungle-0.png"
    ],
-   "frames": 164,
-   "anims": 31,
+   "frames": 203,
+   "anims": 40,
    "tilesets": [
     "jungle__island_world_map_tileset_8x8.png",
     "jungle__jungle_temple_tileset.png",
@@ -128,8 +128,8 @@
    "textures": [
     "lost_world-0.png"
    ],
-   "frames": 168,
-   "anims": 31,
+   "frames": 188,
+   "anims": 36,
    "tilesets": [
     "lost_world__lost_world_tileset.png"
    ]
@@ -139,8 +139,8 @@
    "textures": [
     "mountain-0.png"
    ],
-   "frames": 251,
-   "anims": 44,
+   "frames": 270,
+   "anims": 49,
    "tilesets": [
     "mountain__crystal_cave_tileset.png",
     "mountain__mountain_world_map_tileset_8x8.png",
@@ -163,8 +163,8 @@
    "textures": [
     "peak-0.png"
    ],
-   "frames": 204,
-   "anims": 31,
+   "frames": 344,
+   "anims": 66,
    "tilesets": [
     "peak__peak_world_map_tileset_8x8.png",
     "peak__windy_peak_tileset.png"
@@ -175,8 +175,8 @@
    "textures": [
     "pirates_cave-0.png"
    ],
-   "frames": 267,
-   "anims": 38,
+   "frames": 407,
+   "anims": 73,
    "tilesets": [
     "pirates_cave__golden_chamber_tileset.png",
     "pirates_cave__pirates_cave_tileset.png"
@@ -187,8 +187,8 @@
    "textures": [
     "tiny_house-0.png"
    ],
-   "frames": 140,
-   "anims": 20,
+   "frames": 160,
+   "anims": 25,
    "tilesets": [
     "tiny_house__camp_fire_tileset.png",
     "tiny_house__tiny_house_tileset.png"
@@ -199,8 +199,8 @@
    "textures": [
     "underwater-0.png"
    ],
-   "frames": 235,
-   "anims": 34,
+   "frames": 387,
+   "anims": 72,
    "tilesets": [
     "underwater__sea_tileset.png",
     "underwater__sea_world_map_tileset_8x8.png",
@@ -212,8 +212,8 @@
    "textures": [
     "void_realm-0.png"
    ],
-   "frames": 241,
-   "anims": 32,
+   "frames": 378,
+   "anims": 66,
    "tilesets": [
     "void_realm__chasm_tileset.png",
     "void_realm__dark_fortress_tileset.png",
@@ -227,8 +227,8 @@
    "textures": [
     "vulcano-0.png"
    ],
-   "frames": 312,
-   "anims": 39,
+   "frames": 460,
+   "anims": 77,
    "tilesets": [
     "vulcano__lavahills_tileset.png",
     "vulcano__vulcano_cave_tileset.png",
@@ -240,8 +240,8 @@
    "textures": [
     "wood-0.png"
    ],
-   "frames": 639,
-   "anims": 77,
+   "frames": 812,
+   "anims": 123,
    "tilesets": [
     "wood__wood_tileset.png",
     "wood__wood_world_map_tileset_8x8.png"

@@ -13,6 +13,20 @@
   "enemies/enemy_1/enemy_1_walk_5",
   "enemies/enemy_1/enemy_1_walk_6"
  ],
+ "enemies/enemy_1/enemy_poison_pistol_bullet#": [
+  "enemies/enemy_1/enemy_poison_pistol_bullet#0",
+  "enemies/enemy_1/enemy_poison_pistol_bullet#1",
+  "enemies/enemy_1/enemy_poison_pistol_bullet#2",
+  "enemies/enemy_1/enemy_poison_pistol_bullet#3",
+  "enemies/enemy_1/enemy_poison_pistol_bullet#4"
+ ],
+ "enemies/enemy_10/bullet#": [
+  "enemies/enemy_10/bullet#0",
+  "enemies/enemy_10/bullet#1",
+  "enemies/enemy_10/bullet#2",
+  "enemies/enemy_10/bullet#3",
+  "enemies/enemy_10/bullet#4"
+ ],
  "enemies/enemy_10/enemy_10": [
   "enemies/enemy_10/enemy_10_1",
   "enemies/enemy_10/enemy_10_2",
@@ -67,6 +81,13 @@
   "enemies/enemy_2/enemy_2_walk_5",
   "enemies/enemy_2/enemy_2_walk_6"
  ],
+ "enemies/enemy_2/enemy_fire_shotgun_bullet#": [
+  "enemies/enemy_2/enemy_fire_shotgun_bullet#0",
+  "enemies/enemy_2/enemy_fire_shotgun_bullet#1",
+  "enemies/enemy_2/enemy_fire_shotgun_bullet#2",
+  "enemies/enemy_2/enemy_fire_shotgun_bullet#3",
+  "enemies/enemy_2/enemy_fire_shotgun_bullet#4"
+ ],
  "enemies/enemy_3/enemy_3_idle": [
   "enemies/enemy_3/enemy_3_idle_1",
   "enemies/enemy_3/enemy_3_idle_2",
@@ -81,6 +102,13 @@
   "enemies/enemy_3/enemy_3_walk_5",
   "enemies/enemy_3/enemy_3_walk_6"
  ],
+ "enemies/enemy_3/enemy_rifle_fire_bullet#": [
+  "enemies/enemy_3/enemy_rifle_fire_bullet#0",
+  "enemies/enemy_3/enemy_rifle_fire_bullet#1",
+  "enemies/enemy_3/enemy_rifle_fire_bullet#2",
+  "enemies/enemy_3/enemy_rifle_fire_bullet#3",
+  "enemies/enemy_3/enemy_rifle_fire_bullet#4"
+ ],
  "enemies/enemy_4/enemy_4_idle": [
   "enemies/enemy_4/enemy_4_idle_1",
   "enemies/enemy_4/enemy_4_idle_2",
@@ -94,6 +122,22 @@
   "enemies/enemy_4/enemy_4_walk_4",
   "enemies/enemy_4/enemy_4_walk_5",
   "enemies/enemy_4/enemy_4_walk_6"
+ ],
+ "enemies/enemy_4/enemy_heavy_bullet#": [
+  "enemies/enemy_4/enemy_heavy_bullet#0",
+  "enemies/enemy_4/enemy_heavy_bullet#1",
+  "enemies/enemy_4/enemy_heavy_bullet#2",
+  "enemies/enemy_4/enemy_heavy_bullet#3",
+  "enemies/enemy_4/enemy_heavy_bullet#4"
+ ],
+ "enemies/enemy_5/confusion_bullet#": [
+  "enemies/enemy_5/confusion_bullet#0",
+  "enemies/enemy_5/confusion_bullet#1",
+  "enemies/enemy_5/confusion_bullet#2",
+  "enemies/enemy_5/confusion_bullet#3",
+  "enemies/enemy_5/confusion_bullet#4",
+  "enemies/enemy_5/confusion_bullet#5",
+  "enemies/enemy_5/confusion_bullet#6"
  ],
  "enemies/enemy_5/enemy_5": [
   "enemies/enemy_5/enemy_5_1",
@@ -127,6 +171,13 @@
   "enemies/enemy_6/enemy_6_jump_11",
   "enemies/enemy_6/enemy_6_jump_12"
  ],
+ "enemies/enemy_7/bullet#": [
+  "enemies/enemy_7/bullet#0",
+  "enemies/enemy_7/bullet#1",
+  "enemies/enemy_7/bullet#2",
+  "enemies/enemy_7/bullet#3",
+  "enemies/enemy_7/bullet#4"
+ ],
  "enemies/enemy_7/enemy_7_idle": [
   "enemies/enemy_7/enemy_7_idle_1",
   "enemies/enemy_7/enemy_7_idle_2",
@@ -138,6 +189,13 @@
   "enemies/enemy_7/enemy_7_walk_2",
   "enemies/enemy_7/enemy_7_walk_3",
   "enemies/enemy_7/enemy_7_walk_4"
+ ],
+ "enemies/enemy_8/bullet#": [
+  "enemies/enemy_8/bullet#0",
+  "enemies/enemy_8/bullet#1",
+  "enemies/enemy_8/bullet#2",
+  "enemies/enemy_8/bullet#3",
+  "enemies/enemy_8/bullet#4"
  ],
  "enemies/enemy_8/enemy_8_idle": [
   "enemies/enemy_8/enemy_8_idle_1",

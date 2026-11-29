@@ -27,6 +27,13 @@
   "enemies/enemy_130/enemy_130_walk_5",
   "enemies/enemy_130/enemy_130_walk_6"
  ],
+ "enemies/enemy_130/enemy_sniper_bullet#": [
+  "enemies/enemy_130/enemy_sniper_bullet#0",
+  "enemies/enemy_130/enemy_sniper_bullet#1",
+  "enemies/enemy_130/enemy_sniper_bullet#2",
+  "enemies/enemy_130/enemy_sniper_bullet#3",
+  "enemies/enemy_130/enemy_sniper_bullet#4"
+ ],
  "enemies/enemy_131/enemy_131_idle": [
   "enemies/enemy_131/enemy_131_idle_1",
   "enemies/enemy_131/enemy_131_idle_2",
@@ -41,6 +48,13 @@
   "enemies/enemy_131/enemy_131_walk_5",
   "enemies/enemy_131/enemy_131_walk_6"
  ],
+ "enemies/enemy_131/enemy_rifle_bullet#": [
+  "enemies/enemy_131/enemy_rifle_bullet#0",
+  "enemies/enemy_131/enemy_rifle_bullet#1",
+  "enemies/enemy_131/enemy_rifle_bullet#2",
+  "enemies/enemy_131/enemy_rifle_bullet#3",
+  "enemies/enemy_131/enemy_rifle_bullet#4"
+ ],
  "enemies/enemy_132/enemy_132_idle": [
   "enemies/enemy_132/enemy_132_idle_1",
   "enemies/enemy_132/enemy_132_idle_2",
@@ -54,6 +68,20 @@
   "enemies/enemy_132/enemy_132_walk_4",
   "enemies/enemy_132/enemy_132_walk_5",
   "enemies/enemy_132/enemy_132_walk_6"
+ ],
+ "enemies/enemy_132/enemy_ice_axe_bullet#": [
+  "enemies/enemy_132/enemy_ice_axe_bullet#0",
+  "enemies/enemy_132/enemy_ice_axe_bullet#1",
+  "enemies/enemy_132/enemy_ice_axe_bullet#2",
+  "enemies/enemy_132/enemy_ice_axe_bullet#3",
+  "enemies/enemy_132/enemy_ice_axe_bullet#4"
+ ],
+ "enemies/enemy_133/bullet#": [
+  "enemies/enemy_133/bullet#0",
+  "enemies/enemy_133/bullet#1",
+  "enemies/enemy_133/bullet#2",
+  "enemies/enemy_133/bullet#3",
+  "enemies/enemy_133/bullet#4"
  ],
  "enemies/enemy_133/enemy_133_attack": [
   "enemies/enemy_133/enemy_133_attack_1",

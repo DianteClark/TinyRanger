@@ -133,6 +133,14 @@
   "enemies/enemy_8/enemy_8_run_3",
   "enemies/enemy_8/enemy_8_run_4"
  ],
+ "enemies/enemy_9/bullet#": [
+  "enemies/enemy_9/bullet#0",
+  "enemies/enemy_9/bullet#1",
+  "enemies/enemy_9/bullet#2",
+  "enemies/enemy_9/bullet#3",
+  "enemies/enemy_9/bullet#4",
+  "enemies/enemy_9/bullet#5"
+ ],
  "enemies/enemy_9/enemy_9_attack": [
   "enemies/enemy_9/enemy_9_attack_1",
   "enemies/enemy_9/enemy_9_attack_2",
@@ -144,5 +152,33 @@
  "enemies/enemy_9/laser": [
   "enemies/enemy_9/laser_1",
   "enemies/enemy_9/laser_2"
+ ],
+ "enemies/enemy_heavy_bullet#": [
+  "enemies/enemy_heavy_bullet#0",
+  "enemies/enemy_heavy_bullet#1",
+  "enemies/enemy_heavy_bullet#2",
+  "enemies/enemy_heavy_bullet#3",
+  "enemies/enemy_heavy_bullet#4"
+ ],
+ "enemies/enemy_pistol_and_smg_bullet#": [
+  "enemies/enemy_pistol_and_smg_bullet#0",
+  "enemies/enemy_pistol_and_smg_bullet#1",
+  "enemies/enemy_pistol_and_smg_bullet#2",
+  "enemies/enemy_pistol_and_smg_bullet#3",
+  "enemies/enemy_pistol_and_smg_bullet#4"
+ ],
+ "enemies/enemy_rifle_bullet#": [
+  "enemies/enemy_rifle_bullet#0",
+  "enemies/enemy_rifle_bullet#1",
+  "enemies/enemy_rifle_bullet#2",
+  "enemies/enemy_rifle_bullet#3",
+  "enemies/enemy_rifle_bullet#4"
+ ],
+ "enemies/enemy_shotgun_bullet#": [
+  "enemies/enemy_shotgun_bullet#0",
+  "enemies/enemy_shotgun_bullet#1",
+  "enemies/enemy_shotgun_bullet#2",
+  "enemies/enemy_shotgun_bullet#3",
+  "enemies/enemy_shotgun_bullet#4"
  ]
 }
