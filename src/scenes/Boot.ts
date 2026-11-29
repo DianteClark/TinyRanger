@@ -9,6 +9,19 @@ import manifest from '../../public/assets/manifest.json';
 /** Every pack is loaded at boot (~3MB of atlases; cached by the browser afterwards). */
 export const BOOT_PACKS: string[] = (manifest as { packs: { key: string }[] }).packs.map((p) => p.key);
 
+/** Loads just the logo so the real loading screen can show it. */
+export class PrebootScene extends Phaser.Scene {
+  constructor() {
+    super('preboot');
+  }
+  preload() {
+    this.load.image('ui:logo', 'assets/ui/logo.png');
+  }
+  create() {
+    this.scene.start('boot');
+  }
+}
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -16,9 +29,20 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     const { width, height } = this.scale;
-    const bar = this.add.rectangle(width / 2 - 60, height / 2, 0, 4, 0x8fd14f).setOrigin(0, 0.5);
-    this.add.rectangle(width / 2, height / 2, 122, 6).setStrokeStyle(1, 0xffffff);
-    this.load.on('progress', (p: number) => (bar.width = 120 * p));
+    this.cameras.main.setBackgroundColor('#1b1426');
+    const logo = this.add.image(width / 2, Math.round(height * 0.4), 'ui:logo').setScale(3);
+    this.tweens.add({ targets: logo, y: logo.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const bw = Math.min(160, width - 80), bx = Math.round(width / 2 - bw / 2), by = Math.round(height * 0.62);
+    const g = this.add.graphics();
+    const draw = (p: number) => {
+      g.clear();
+      g.fillStyle(0x140f1e, 1).fillRoundedRect(bx - 3, by - 3, bw + 6, 12, 4);
+      g.lineStyle(2, 0xe8e8f0, 1).strokeRoundedRect(bx - 2, by - 2, bw + 4, 10, 3);
+      g.fillStyle(0x8fd14f, 1).fillRect(bx, by, Math.round(bw * p), 6);
+      g.fillStyle(0xc8f080, 1).fillRect(bx, by, Math.round(bw * p), 2);
+    };
+    draw(0);
+    this.load.on('progress', draw);
 
     for (const p of BOOT_PACKS) {
       this.load.multiatlas(p, `assets/atlases/${p}.json`, 'assets/atlases/');

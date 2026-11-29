@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BootScene } from './scenes/Boot';
+import { BootScene, PrebootScene } from './scenes/Boot';
 import { TitleScene } from './scenes/Title';
 import { GameScene } from './scenes/Game';
 import { HudScene } from './scenes/Hud';
@@ -41,7 +41,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4 },
   fps: { target: 60, smoothStep: true },
   audio: { noAudio: true },
-  scene: [BootScene, TitleScene, HubScene, OverworldScene, GameScene, HudScene],
+  scene: [PrebootScene, BootScene, TitleScene, HubScene, OverworldScene, GameScene, HudScene],
 });
 
 const refit = () => fit(game);

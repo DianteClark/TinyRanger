@@ -16,14 +16,15 @@
         touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       #game { position: fixed; inset: 0; }
       #game canvas { display: block; image-rendering: pixelated; }
-      #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #1b1426; color: #fff;
-        font: 600 18px system-ui, sans-serif; align-items: center; justify-content: center; text-align: center; }
+      #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #1b1426; align-items: center; justify-content: center; }
+      #rotate img { width: min(70vw, 228px); image-rendering: pixelated; animation: tilt 2.4s ease-in-out infinite; }
+      @keyframes tilt { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
       @media (orientation: portrait) { #rotate { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <div id="rotate">Rotate your phone<br />to landscape ↻</div>
+    <div id="rotate"><img src="./assets/ui/rotate.png" alt="Rotate your phone to landscape" /></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

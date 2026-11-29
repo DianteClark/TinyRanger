@@ -62,6 +62,8 @@ export class GameScene extends Phaser.Scene {
   private camY = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private labelTxt?: Phaser.GameObjects.BitmapText;
+  private labelBg?: Phaser.GameObjects.Graphics;
+  private labelAnchor = { x: 0, y: 0 };
   private shield = 0;
   private shieldSpr?: Phaser.GameObjects.Sprite;
   totalWaves = 0;
@@ -759,8 +761,8 @@ export class GameScene extends Phaser.Scene {
       else if (it.kind === 'energy') spr = this.add.image(x, y - 6, 'wood', 'objects/energy_cell/big_energy_cell/big_enery_cell_1');
       else spr = this.add.image(x, y - 8, 'wood', `power_ups/${it.id}`);
       spr.setDepth(y);
-      const price = this.add.bitmapText(x + 4, y + 9, 'num', String(it.price)).setOrigin(0.5).setDepth(y + 1);
-      const coin = this.add.image(Math.round(x + 4 - price.width / 2 - 5), y + 9, 'wood', 'hud/money_icon').setDepth(y + 1);
+      const price = this.add.bitmapText(x + 4, y + 9, 'num', String(it.price)).setOrigin(0.5).setDepth(99990);
+      const coin = this.add.image(Math.round(x + 4 - price.width / 2 - 5), y + 9, 'wood', 'hud/money_icon').setDepth(99990);
       this.interactables.push({ kind: 'shop', x, y, spr, extra: [price, coin], item: it, used: false, age: 0 });
     });
     const st = this.world.randomFloor(this.rngRoom, cx, cy + 40, 90) ?? { x: cx + 80, y: cy + 60 };
@@ -1047,6 +1049,7 @@ export class GameScene extends Phaser.Scene {
     if (nb !== this.nearest) {
       this.nearest = nb;
       this.labelTxt?.destroy(); this.labelTxt = undefined;
+      this.labelBg?.destroy(); this.labelBg = undefined;
       let label = '', color = 0xffffff;
       if (nb?.kind === 'weapon') { const w = weaponById.get(nb.weapon!)!; label = `${w.name}\n${this.statLine(w)}`; color = RARITY_COLORS[w.rarity]; }
       if (nb?.kind === 'shop') {
@@ -1059,7 +1062,21 @@ export class GameScene extends Phaser.Scene {
         const w = this.player.weapon, lvl = this.upgradeLevel(w.id);
         label = lvl >= 3 ? `${w.name} is maxed` : `Upgrade ${w.name} to +${lvl + 1}: ${this.upgradeCost(w)} coins`; color = 0x4fc3ff;
       }
-      if (label) this.labelTxt = this.add.bitmapText(Math.round(nb!.x), Math.round(nb!.y - 22), 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100002);
+      if (label) {
+        this.labelTxt = this.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100003).setMaxWidth(Math.min(220, this.scale.width - 20));
+        const b = this.labelTxt.getTextBounds().local;
+        this.labelBg = this.add.graphics().setDepth(100002);
+        this.labelBg.fillStyle(0x0d0a14, 0.78).fillRoundedRect(-b.width / 2 - 4, -b.height - 3, b.width + 8, b.height + 5, 3);
+        this.labelAnchor = { x: nb!.x, y: nb!.y - 22 };
+      }
+    }
+    if (this.labelTxt && this.labelBg) {
+      // keep the label fully on screen
+      const cam = this.cameras.main, hw = this.labelTxt.width / 2 + 6;
+      const lx = Phaser.Math.Clamp(this.labelAnchor.x, cam.scrollX + hw, cam.scrollX + this.scale.width - hw);
+      const ly = Math.max(cam.scrollY + this.labelTxt.height + 24, this.labelAnchor.y);
+      this.labelTxt.setPosition(Math.round(lx), Math.round(ly));
+      this.labelBg.setPosition(Math.round(lx), Math.round(ly));
     }
 
     this.drawHpBars();

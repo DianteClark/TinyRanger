@@ -38,6 +38,7 @@ EXTRA = {
     ")": ["", "x ", " x", " x", " x", " x", "x ", "", ""],
     "=": ["", "", "", "xxx", "", "xxx", "", "", ""],
     "*": ["", "", "x x", " x ", "x x", "", "", "", ""],
+    "_": ["", "", "", "", "", "", "", "xxxx", ""],
     "&": ["", " x  ", "x x ", " x  ", "x x x", "x  x ", " xx x", "", ""],
     "#": ["", " x x", "xxxx", " x x", "xxxx", " x x", "", "", ""],
 }
@@ -91,3 +92,56 @@ def build(name, sheet_path, rows, cw, ch, space_w, mono=False, extra=False):
 build("pixel", ROOT / "assets-src/wood/HUD/fonts.png",
       ["0123456789-^v<>/!?", "ABCDEFGHIJKLMNO", "PQRSTUVWXYZ", "abcdefghijklmno", "pqrstuvwxyz"], 8, 9, 4, extra=True)
 build("num", ROOT / "assets-src/wood/HUD/numbers.png", ["/0123456789"], 8, 8, 4)
+
+
+# ---- pre-rendered UI images (used before fonts load: loading screen, rotate overlay) ----
+def render_text(text, tint=(255, 255, 255), scale=1):
+    sheet = Image.open(OUT / "pixel.png").convert("RGBA")
+    import xml.etree.ElementTree as ET
+    chars = {int(c.get("id")): c for c in ET.parse(OUT / "pixel.xml").getroot().iter("char")}
+    w = sum(int(chars[ord(ch)].get("xadvance")) for ch in text if ord(ch) in chars) + 2
+    img = Image.new("RGBA", (w, 11), (0, 0, 0, 0))
+    x = 0
+    for ch in text:
+        c = chars.get(ord(ch))
+        if c is None:
+            continue
+        cw, chh = int(c.get("width")), int(c.get("height"))
+        if cw:
+            g = sheet.crop((int(c.get("x")), 0, int(c.get("x")) + cw, chh))
+            px = g.load()
+            for yy in range(chh):
+                for xx in range(cw):
+                    r, gg, b, a = px[xx, yy]
+                    if a and r > 200 and gg > 200 and b > 200:
+                        px[xx, yy] = (*tint, a)
+            img.alpha_composite(g, (x, 0))
+        x += int(c.get("xadvance"))
+    return img.resize((img.width * scale, img.height * scale), Image.NEAREST) if scale > 1 else img
+
+
+UI = ROOT / "public/assets/ui"
+UI.mkdir(parents=True, exist_ok=True)
+render_text("TINY RANGER", (255, 225, 77)).save(UI / "logo.png")
+# rotate overlay: phone icon + text, 4x for crisp CSS display
+phone = Image.new("RGBA", (56, 34), (0, 0, 0, 0))
+from PIL import ImageDraw
+d = ImageDraw.Draw(phone)
+d.rounded_rectangle([4, 8, 51, 33], radius=4, fill=(20, 16, 30, 255), outline=(232, 232, 240, 255), width=2)
+d.rectangle([9, 12, 46, 29], fill=(81, 136, 34, 255))   # grass-green screen
+d.rectangle([9, 24, 46, 29], fill=(88, 49, 38, 255))    # dirt floor
+d.rectangle([48, 18, 49, 23], fill=(232, 232, 240, 255))  # button
+ranger = Image.open(ROOT / "assets-src/wood/Players/Blu/idle_1.png").convert("RGBA").crop((8, 10, 24, 32))
+phone.alpha_composite(ranger.resize((11, 15), Image.NEAREST), (22, 13))
+# curved rotate arrow above the phone
+for i, (ax, ay) in enumerate([(18, 5), (21, 3), (25, 2), (29, 2), (33, 3), (36, 5)]):
+    d.rectangle([ax, ay, ax + 1, ay + 1], fill=(255, 225, 77, 255))
+d.polygon([(36, 2), (40, 6), (35, 8)], fill=(255, 225, 77, 255))
+t1 = render_text("Rotate your phone"); t2 = render_text("to landscape", (255, 225, 77))
+W = max(t1.width, t2.width, phone.width) + 4
+rot = Image.new("RGBA", (W, 34 + 4 + 11 + 2 + 11), (0, 0, 0, 0))
+rot.alpha_composite(phone, ((W - phone.width) // 2, 0))
+rot.alpha_composite(t1, ((W - t1.width) // 2, 38))
+rot.alpha_composite(t2, ((W - t2.width) // 2, 51))
+rot.resize((rot.width * 4, rot.height * 4), Image.NEAREST).save(UI / "rotate.png")
+print("ui images", (UI / "logo.png").exists(), (UI / "rotate.png").exists())

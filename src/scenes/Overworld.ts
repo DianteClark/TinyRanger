@@ -8,7 +8,7 @@ import { Save } from '../core/save';
 import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
 import { lockLandscape } from '../core/device';
-import { button, modal } from '../ui/ui';
+import { button, modal, fadeTo } from '../ui/ui';
 
 const COL = 84;
 
@@ -67,50 +67,56 @@ export class OverworldScene extends Phaser.Scene {
 
     // columns: start (home) + one per world/biome
     const midY = Math.round(H / 2 + 10);
-    const home = this.add.image(40, midY + 8, 'tiny_house', 'tiny_house/postal_box').setOrigin(0.5, 1);
+    const home = this.add.image(36, midY + 8, 'tiny_house', 'tiny_house/postal_box').setOrigin(0.5, 1);
     void home;
-    this.add.bitmapText(40, midY + 18, 'pixel', 'Home').setOrigin(0.5, 0).setTint(0xb8b0c8);
+    this.add.bitmapText(44, midY + 12, 'pixel', 'Home').setOrigin(0.5, 0).setTint(0xb8b0c8);
     const g = this.add.graphics();
     const route = s.mode === 'grand' ? GRAND : null;
     let prev: { x: number; y: number }[] = [{ x: 40, y: midY }];
     for (let col = 0; col < len; col++) {
       const x = 40 + (col + 1) * COL;
       let keys: string[];
-      if (route) keys = [route[col]];
+      if (route) { keys = [route[col]]; if (col < s.biomesCleared) s.route[col] = route[col]; }
       else if (col < s.biomesCleared) keys = [s.route[col]];
       else if (col === s.biomesCleared) keys = worldChoices(col, s.seed);
       else keys = WORLDS[col].biomes.slice(0, 1);
       const state = (k: string): 'done' | 'choice' | 'future' | 'next' => col < s.biomesCleared ? 'done' : col === s.biomesCleared ? (route ? 'next' : 'choice') : 'future';
-      const ys = keys.map((_, i) => Math.round(midY + (i - (keys.length - 1) / 2) * 52));
+      const gap = Math.min(64, Math.floor((H - 76) / Math.max(1, keys.length)));
+      const ys = keys.map((_, i) => Math.round(midY + (i - (keys.length - 1) / 2) * gap));
+      const xs = keys.map((_, i) => (keys.length > 2 ? x + (i % 2 ? 10 : -10) : x));
       // dotted paths from previous nodes
-      for (const p of prev) for (const y of ys) {
-        const dx = x - p.x, dy = y - p.y, n = Math.floor(Math.hypot(dx, dy) / 6);
+      for (const p of prev) for (let yi = 0; yi < ys.length; yi++) {
+        const y = ys[yi], nx = xs[yi];
+        const dx = nx - p.x, dy = y - p.y, n = Math.floor(Math.hypot(dx, dy) / 6);
         const done = col < s.biomesCleared && keys[0] === s.route[col];
         for (let i = 2; i < n - 2; i++) g.fillStyle(done ? 0xffe14d : 0xe8e8f0, done ? 0.9 : 0.35).fillRect(Math.round(p.x + (dx * i) / n), Math.round(p.y + (dy * i) / n), 2, 2);
       }
       keys.forEach((k, i) => {
         const st = state(k);
-        const img = this.add.image(x, ys[i], this.icon(k)).setInteractive({ useHandCursor: true });
+        const nx = xs[i];
+        const img = this.add.image(nx, ys[i], this.icon(k)).setInteractive({ useHandCursor: true });
         if (st === 'future') img.setTintFill(0x2a3a4e).setAlpha(0.8);
         if (st === 'done') img.setAlpha(0.65);
         if (st === 'choice' || st === 'next') {
           this.tweens.add({ targets: img, y: img.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 200 });
-          const glow = this.add.ellipse(x, ys[i] + 22, 34, 8, 0xffe14d, 0.25).setDepth(-1);
+          const glow = this.add.ellipse(nx, ys[i] + 20, 34, 8, 0xffe14d, 0.25).setDepth(-1);
           this.tweens.add({ targets: glow, alpha: 0.05, duration: 700, yoyo: true, repeat: -1 });
         }
         const label = st === 'future' ? '???' : BIOME_NAMES[k] ?? k;
-        this.add.bitmapText(x, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(COL - 8).setCenterAlign();
-        if (st === 'done') this.add.bitmapText(x + 14, ys[i] - 18, 'pixel', 'v').setTint(0x8fd14f);
+        const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(keys.length > 2 ? COL + 30 : COL - 8).setCenterAlign();
+        const lb = lab.getTextBounds().local;
+        this.add.graphics().fillStyle(0x0d0a14, 0.55).fillRoundedRect(Math.round(nx - lb.width / 2 - 3), ys[i] + 20, Math.round(lb.width + 6), Math.round(lb.height + 3), 3).setDepth(-0.5);
+        lab.setDepth(1);
+        if (st === 'done') this.add.bitmapText(nx + 14, ys[i] - 18, 'pixel', 'v').setTint(0x8fd14f);
         img.on('pointerup', () => { if (st === 'choice' || st === 'next') this.preview(k, img); else Sfx.play('noEnergy', { vol: 0.4 }); });
-        this.nodes.push({ key: k, x, y: ys[i], col, img, state: st });
+        this.nodes.push({ key: k, x: nx, y: ys[i], col, img, state: st });
       });
       if (!route) this.add.bitmapText(x, 16, 'pixel', WORLDS[col].name.replace('The ', '')).setOrigin(0.5, 0).setTint(col === s.biomesCleared ? 0xffffff : 0x6a7a8e).setScrollFactor(1, 0);
-      else if (col % 4 === 0) this.add.bitmapText(x, 16, 'pixel', `${col + 1}`).setOrigin(0.5, 0).setTint(0x6a7a8e).setScrollFactor(1, 0);
-      prev = col < s.biomesCleared ? [{ x, y: ys[keys.indexOf(s.route[col])] ?? ys[0] }] : keys.map((_, i) => ({ x, y: ys[i] }));
+      prev = col < s.biomesCleared ? [{ x: xs[Math.max(0, keys.indexOf(s.route[col]))], y: ys[keys.indexOf(s.route[col])] ?? ys[0] }] : keys.map((_, i) => ({ x: xs[i], y: ys[i] }));
     }
 
     // hero stands on the last cleared node (or home)
-    const last = s.biomesCleared === 0 ? { x: 40, y: midY } : this.nodes.find((n) => n.col === s.biomesCleared - 1 && n.key === s.route[s.biomesCleared - 1]) ?? { x: 40, y: midY };
+    const last = s.biomesCleared === 0 ? { x: 58, y: midY + 4 } : this.nodes.find((n) => n.col === s.biomesCleared - 1 && n.key === s.route[s.biomesCleared - 1]) ?? this.nodes.find((n) => n.col === s.biomesCleared - 1) ?? { x: 58, y: midY + 4 };
     this.hero = this.add.sprite(last.x, last.y - 6, 'wood', `players/${s.ranger}/idle_1`).setOrigin(0.5, 1).setDepth(10);
     this.hero.play(`wood:players/${s.ranger}/idle`);
 
@@ -126,10 +132,14 @@ export class OverworldScene extends Phaser.Scene {
     const hdr = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
     const hg = this.add.graphics().fillStyle(0x140f1e, 0.7).fillRect(0, 0, W, 14);
     const modeName = s.mode === 'grand' ? 'Grand Tour' : 'Expedition';
-    hdr.add([hg, this.add.bitmapText(6, 3, 'pixel', `${modeName}  Tier ${s.tier + 1}   HP ${s.hp}/${s.maxHp}   Coins ${s.coins}   Biome ${s.biomesCleared + 1}/${len}`).setTint(0xe8e8f0)]);
-    hdr.add(button(this, W - 44, H - 14, 80, 18, 'Save & home', () => { Save.saveRun(s); this.scene.start('hub'); }));
-    const hint = this.add.bitmapText(W / 2, H - 14, 'pixel', s.mode === 'grand' ? 'Tap the next biome' : 'Choose your path').setOrigin(0.5).setScrollFactor(0).setDepth(100);
-    this.tweens.add({ targets: hint, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
+    const info = this.add.bitmapText(6, 3, 'pixel', `${modeName}  Tier ${s.tier + 1}   HP ${s.hp}/${s.maxHp}   Coins ${s.coins}   Biome ${s.biomesCleared + 1}/${len}`).setTint(0xe8e8f0);
+    const hint = this.add.bitmapText(W - 6, 3, 'pixel', s.mode === 'grand' ? 'Tap the next biome' : 'Choose your path').setOrigin(1, 0).setTint(0xffe14d);
+    // narrow screens: compact header, and drop the hint if it still doesn't fit
+    if (info.width + hint.width + 18 > W) info.setText(`T${s.tier + 1}  HP ${s.hp}/${s.maxHp}  Coins ${s.coins}  ${s.biomesCleared + 1}/${len}`);
+    if (info.width + hint.width + 18 > W) hint.setVisible(false);
+    hdr.add([hg, info, hint]);
+    this.tweens.add({ targets: hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+    hdr.add(button(this, W - 44, H - 14, 80, 18, 'Save & home', () => { Save.saveRun(s); fadeTo(this, 'hub'); }));
     s.atMap = true;
     Save.saveRun(s);
     cam.fadeIn(300, 20, 15, 30);

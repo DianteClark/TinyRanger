@@ -38,6 +38,7 @@ export function worldChoices(world: number, seed: number): string[] {
   let s = (seed * 9301 + world * 49297) >>> 0;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-  const picks = list.slice(0, Math.min(list.length, 3));
-  return [...picks, ...seasonal(world)];
+  const extra = seasonal(world);
+  const picks = list.slice(0, Math.min(list.length, 3 - extra.length));
+  return [...picks, ...extra]; // never more than 3, so the map stays readable
 }

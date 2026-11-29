@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Screenshot every screen / popup in the game at a given device size.
+usage: audit.py <base-url> <outdir> <WxH@dpr> [inset]"""
+import asyncio, sys
+from playwright.async_api import async_playwright
+
+base, out, vp = sys.argv[1], sys.argv[2], sys.argv[3]
+inset = sys.argv[4] if len(sys.argv) > 4 else ''
+w, rest = vp.split('x'); h, dpr = rest.split('@'); W, H = int(w), int(h)
+Q = f'?events{"&inset=" + inset if inset else ""}'
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        pg = await b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=float(dpr), has_touch=True, is_mobile=True)
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        n = [0]
+        async def shot(name, wait=500):
+            await pg.wait_for_timeout(wait)
+            n[0] += 1
+            await pg.screenshot(path=f'{out}/{n[0]:02d}_{name}.png')
+        ev = pg.evaluate
+        scene = lambda k: f"window.__game.scene.getScene('{k}')"
+        # fresh profile with some progress so menus have content
+        await pg.goto(base + Q)
+        await ev("() => { localStorage.clear(); }")
+        await pg.goto(base + Q); await pg.wait_for_timeout(300)
+        await shot('loading', 50)
+        await pg.wait_for_timeout(1200)
+        await shot('title_tap', 100)
+        await pg.mouse.click(W // 2, H // 2)
+        await shot('title_menu', 600)
+        await ev(f"() => {scene('title')}.scene.start('hub')")
+        await shot('hub_f1', 1300)
+        hub = scene('hub')
+        for menu in ["classMenu('blu')", "classMenu('red')", "classMenu('purple')"]:
+            await ev(f"() => {{ const h = {hub}; h.children.list.filter(o => o.depth >= 5000).forEach(o => o.destroy()); h.modalOpen = false; h.{menu}; }}")
+            await shot(f"hub_{menu.split('(')[0]}_{menu.split(chr(39))[1]}")
+        await ev(f"() => {{ const h = {hub}; h.children.list.filter(o => o.depth >= 5000).forEach(o => o.destroy()); h.modalOpen = false; h.ladderMenu(); }}")
+        await shot('hub_ladder')
+        for f, menus in [(1, ['expeditionMenu()', 'grandMenu()', 'recordsMenu()']), (2, ['labMenu()']), (3, ['armoryMenu()', 'armoryMenu(4)', 'bestiaryMenu()']), (4, ['settingsMenu()'])]:
+            await ev(f"() => {hub}.scene.restart({{floor:{f}}})")
+            await shot(f'hub_f{f + 1}', 1100)
+            for m in menus:
+                await ev(f"() => {{ const h = {hub}; h.children.list.filter(o => o.depth >= 5000).forEach(o => o.destroy()); h.modalOpen = false; h.{m}; }}")
+                await shot(f"hub_{m.replace('()', '').replace('(', '_').replace(')', '')}")
+        # give progress: unlock grand + some crystals + saved run, then expedition menu again
+        await ev("() => { const s = JSON.parse(localStorage.getItem('tinyranger.profile.v1') || '{}'); s.tiers = { expedition: 4, grand: 0 }; s.crystals = 999; s.stats = { runs: 12, kills: 1234, deaths: 11, time: 5400, bestFloor: 23, biomes: 9, coins: 4567 }; s.seenWeapons = ['wood.pistol.1','wood.smg.3','wood.rifle.7','vulcano.rifle.3']; s.seenEnemies = ['wood.boar','wood.shroom','wood.archer']; s.bosses = ['boss.wood']; s.tutorial = false; localStorage.setItem('tinyranger.profile.v1', JSON.stringify(s)); }")
+        await pg.goto(base + Q); await pg.wait_for_timeout(1400)
+        await pg.mouse.click(W // 2, H // 2); await pg.wait_for_timeout(500)
+        await ev(f"() => {scene('title')}.scene.start('hub', {{floor: 1}})"); await pg.wait_for_timeout(1200)
+        await ev(f"() => {{ const h = {hub}; h.grandMenu(); }}")
+        await shot('hub_grand_unlocked')
+        await ev(f"() => {{ const h = {hub}; h.children.list.filter(o => o.depth >= 5000).forEach(o => o.destroy()); h.modalOpen = false; h.startRun('expedition', 2); }}")
+        await shot('map_start', 1600)
+        await ev(f"() => {{ const o = {scene('overworld')}; const c = o.nodes.find(n => n.state === 'choice'); o.preview(c.key, c.img); }}")
+        await shot('map_preview')
+        await ev(f"() => {{ const s = window.__run.s; s.biomesCleared = 3; s.route = ['wood','cave','vulcano']; s.hp = 3; s.coins = 245; {scene('overworld')}.scene.restart(); }}")
+        await shot('map_mid', 1200)
+        # title with continue
+        await ev(f"() => {scene('overworld')}.scene.start('title')")
+        await pg.wait_for_timeout(900); await pg.mouse.click(W // 2, H // 2)
+        await shot('title_continue', 600)
+        # grand tour map
+        await ev("() => { const R = window.__run; R.s.mode = 'grand'; R.s.biomesCleared = 7; R.s.route = []; }")
+        await ev(f"() => {scene('title')}.scene.start('overworld')")
+        await shot('map_grand', 1300)
+        # game: enter a biome
+        await ev("() => { const R = window.__run; R.s.mode = 'expedition'; R.s.biomesCleared = 0; R.s.route = []; R.s.hp = R.s.maxHp; }")
+        await ev(f"() => {scene('overworld')}.scene.restart()"); await pg.wait_for_timeout(1000)
+        await ev(f"() => {{ const o = {scene('overworld')}; const n = o.nodes.find(n => n.state === 'choice'); o.enter(n.key, n.img); }}")
+        await shot('game_enter_tutorial', 2900)
+        await shot('game_wave', 1500)
+        g = scene('game')
+        await ev(f"() => {scene('hud')}.showPause()")
+        await shot('game_pause')
+        await ev(f"() => {{ const h = {scene('hud')}; h.closeOverlay(); h.scene.resume('game'); {g}.offerPowerups(() => {{}}); }}")
+        await shot('game_powerups', 700)
+        await ev("() => { const s = JSON.parse(localStorage.getItem('tinyranger.profile.v1')); }")
+        await ev(f"() => {{ const h = {scene('hud')}; h.closeOverlay(); const G = {g}; G.paused = false; window.__save = 1; }}")
+        # 4-card variant
+        await ev(f"() => {{ const G = {g}; const S = G.registry; }}")
+        # shop room
+        await ev("() => { const s = window.__run.s; s.plan = ['shop','combat','treasure','combat','boss']; s.roomIdx = 0; s.coins = 40; }")
+        await ev(f"() => {g}.scene.restart({{fresh:false}})"); await pg.wait_for_timeout(1500)
+        await ev(f"() => {{ const G = {g}; const it = G.interactables.find(i => i.kind === 'shop'); G.player.x = it.x; G.player.y = it.y + 10; }}")
+        await shot('shop_weapon_label', 700)
+        await ev(f"() => {{ const G = {g}; const it = G.interactables.filter(i => i.kind === 'shop').pop(); G.player.x = it.x; G.player.y = it.y + 10; }}")
+        await shot('shop_powerup_label', 700)
+        # treasure room
+        await ev("() => { const s = window.__run.s; s.roomIdx = 2; s.coins = 200; }")
+        await ev(f"() => {g}.scene.restart({{fresh:false}})"); await pg.wait_for_timeout(1500)
+        await ev(f"() => {{ const G = {g}; const it = G.interactables.find(i => i.kind === 'upgrade'); G.player.x = it.x; G.player.y = it.y + 8; }}")
+        await shot('treasure_upgrade_label', 700)
+        await ev(f"() => {{ const G = {g}; const it = G.interactables.find(i => i.kind === 'chest'); G.player.x = it.x; G.player.y = it.y + 8; }}")
+        await shot('treasure_chest', 700)
+        # boss
+        await ev("() => { const s = window.__run.s; s.roomIdx = 4; }")
+        await ev(f"() => {g}.scene.restart({{fresh:false}})")
+        await shot('boss_intro', 2200)
+        await shot('boss_fight', 1500)
+        # death
+        await ev(f"() => {{ const G = {g}; const s = window.__run.s; s.hp = 1; s.armor = 0; G.shield = 0; G.player.invuln = 0; G.paused = false; G.hurtPlayer(5, 0); }}")
+        await shot('death', 2600)
+        # victory
+        await ev(f"() => {{ const h = {scene('hud')}; h.closeOverlay(); }}")
+        await ev("() => { const R = window.__run; R.s.banked = false; R.s.biomesCleared = 5; R.s.roomIdx = 4; R.s.atMap = false; }")
+        await ev(f"() => {g}.scene.restart({{fresh:false}})"); await pg.wait_for_timeout(1500)
+        await ev(f"() => {{ const G = {g}; G.player.dead = false; window.__run.s.roomIdx = 4; G.nextRoom(); }}")
+        await shot('victory', 1200)
+        # portrait overlay
+        await pg.set_viewport_size({'width': H, 'height': W})
+        await shot('portrait', 600)
+        print('\n'.join(errs) or 'no errors')
+        await b.close()
+
+asyncio.run(main())

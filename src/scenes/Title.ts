@@ -42,8 +42,12 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: title, y: title.y - 3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const tap = this.add.bitmapText(W / 2, H * 0.8, 'pixel', 'Tap to start').setOrigin(0.5).setScale(2);
     this.tweens.add({ targets: tap, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
-    const crystals = this.add.bitmapText(W - 8, 8, 'pixel', Save.profile.crystals ? `Crystals ${Save.profile.crystals}` : '').setOrigin(1, 0).setTint(0xc86bff);
-    void crystals;
+    if (Save.profile.crystals) {
+      const ct = this.add.bitmapText(W - 8, 8, 'pixel', String(Save.profile.crystals)).setOrigin(1, 0).setTint(0xd8a8ff);
+      this.add.image(W - 14 - ct.width, 12, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
+    }
+    this.add.bitmapText(6, H - 13, 'pixel', 'Art by Alb_Pixel').setTint(0x8a8498);
+    this.add.bitmapText(W - 6, H - 13, 'pixel', 'v1.0').setOrigin(1, 0).setTint(0x8a8498);
 
     const go = (fn: () => void) => {
       this.cameras.main.fadeOut(300, 27, 20, 38);

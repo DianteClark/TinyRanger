@@ -8,6 +8,8 @@ import { Music } from '../core/music';
 import { powerupById } from '../data/powerups';
 import type { Boss } from '../game/Boss';
 import { classById } from '../data/classes';
+import { BIOME_NAMES } from '../data/worlds';
+import { fadeTo } from '../ui/ui';
 import { Save } from '../core/save';
 
 const SKILL_ICONS: Record<string, string> = {
@@ -295,7 +297,7 @@ export class HudScene extends Phaser.Scene {
       else g.lineStyle(1, col, 0.8).strokeCircle(x, py, 2.5);
     });
     // boss health
-    if (this.boss && this.boss.alive) {
+    if (this.boss && this.boss.alive && !this.overlay) {
       const bw = Math.min(180, this.scale.width - 200), bx = Math.round(cx - bw / 2), by = this.scale.height - S.b - 12;
       const f = Math.max(0, this.boss.hp / this.boss.maxHp);
       this.bossShown += (f - this.bossShown) * Math.min(1, dtMs / 250);
@@ -313,11 +315,13 @@ export class HudScene extends Phaser.Scene {
       if (near.kind === 'stairs') this.fireIcon.setTexture('new_tileset', 'hud/stair_icon').setScale(3);
       else if (near.kind === 'chest') this.fireIcon.setTexture('wood', 'objects/chests/normal_chest/normal_chest_1').setScale(2);
       else if (near.kind === 'upgrade') this.fireIcon.setTexture('wood', 'hud/energy_icon').setScale(2);
-      else this.fireIcon.setTexture(near.spr.texture.key, (near.spr as Phaser.GameObjects.Image).frame.name).setScale(2);
+      else this.fireIcon.setTexture(near.spr.texture.key, (near.spr as Phaser.GameObjects.Image).frame.name).setScale(1);
+      if (near.kind !== 'stairs') this.fireIcon.setScale(this.fireIcon.width * 2 <= 44 && this.fireIcon.height * 2 <= 40 ? 2 : 1);
       const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost' }[near.kind];
       this.fireLabel.setText(verb).setTint(0xffe14d);
     } else if (w) {
-      this.fireIcon.setTexture(w.pack, w.frame).setScale(w.cat === 'launcher' || w.cat === 'heavy' ? 1.5 : 2);
+      this.fireIcon.setTexture(w.pack, w.frame);
+      this.fireIcon.setScale(this.fireIcon.width * 2 <= 44 && this.fireIcon.height * 2 <= 40 ? 2 : 1);
       this.fireLabel.setText(w.energy ? String(w.energy) : '').setTint(0x7ad8ff);
     }
     if (near) this.fireIcon.setY(Math.round(Math.sin(this.pulse * 6)));
@@ -436,7 +440,8 @@ export class HudScene extends Phaser.Scene {
   private showPause() {
     if (this.game2.player?.dead) return;
     this.scene.pause('game');
-    this.panel([{ text: 'Paused', scale: 2 }, { text: `Floor ${Run.s.depth + 1}   Kills ${Run.s.kills}`, color: 0xb8b0c8 }], [
+    const r = Run.s;
+    this.panel([{ text: 'Paused', scale: 2 }, { text: `${BIOME_NAMES[r.biome] ?? r.biome}  ${r.biomesCleared + 1}-${r.roomIdx + 1}     Kills ${r.kills}     Coins ${r.coins}`, color: 0xb8b0c8 }], [
       { label: 'Resume', cb: () => { this.closeOverlay(); this.scene.resume('game'); } },
       { label: Sfx.muted ? 'Sound on' : 'Sound off', cb: () => { Sfx.muted = !Sfx.muted; Music.setMuted(Sfx.muted); this.closeOverlay(); this.showPause(); } },
       { label: 'Save & home', cb: () => { this.closeOverlay(); Save.saveRun(Run.s); this.goHome(); } },
@@ -448,7 +453,7 @@ export class HudScene extends Phaser.Scene {
     const mins = Math.floor(s.time / 60), secs = Math.floor(s.time % 60);
     this.panel([
       { text: 'You fell', scale: 3, color: 0xff6b6b },
-      { text: `Floor ${s.depth + 1}`, color: 0xffffff },
+      { text: `${BIOME_NAMES[s.biome] ?? s.biome}  -  biome ${s.biomesCleared + 1}, room ${s.roomIdx + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
     ], [
@@ -457,7 +462,8 @@ export class HudScene extends Phaser.Scene {
         this.closeOverlay();
         Run.s = newRun(s.ranger, s.mode, s.tier);
         Save.profile.stats.runs++; Save.saveProfile(); Save.saveRun(Run.s);
-        this.scene.stop('game'); this.scene.start('overworld');
+        this.scene.get('game').cameras.main.fadeOut(220, 20, 15, 30);
+        fadeTo(this, 'overworld', undefined, ['game']);
       } },
     ]);
   }
@@ -476,7 +482,9 @@ export class HudScene extends Phaser.Scene {
 
   goHome() {
     Music.play('shop', 0);
-    this.scene.stop('game');
-    this.scene.start('hub');
+    const gs = this.scene.get('game');
+    gs.cameras.main.fadeOut(220, 20, 15, 30);
+    this.cameras.main.fadeOut(220, 20, 15, 30);
+    this.cameras.main.once('camerafadeoutcomplete', () => { this.scene.stop('game'); this.scene.start('hub'); });
   }
 }

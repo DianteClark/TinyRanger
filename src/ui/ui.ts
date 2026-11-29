@@ -57,3 +57,18 @@ export function modal(scene: Phaser.Scene, w: number, h: number, title: string, 
   scene.tweens.add({ targets: root, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
   return { root, body, close };
 }
+
+/** Consistent scene transition: quick fade out, then start the next scene (which fades in itself). */
+export function fadeTo(scene: Phaser.Scene, key: string, data?: object, stopOthers: string[] = []) {
+  const cam = scene.cameras.main;
+  if ((scene as unknown as { __leaving?: boolean }).__leaving) return;
+  (scene as unknown as { __leaving?: boolean }).__leaving = true;
+  scene.input.enabled = false;
+  cam.fadeOut(220, 20, 15, 30);
+  cam.once('camerafadeoutcomplete', () => {
+    (scene as unknown as { __leaving?: boolean }).__leaving = false;
+    scene.input.enabled = true; // scene objects are reused; don't leave input off for next time
+    for (const k of stopOthers) scene.scene.stop(k);
+    scene.scene.start(key, data);
+  });
+}
