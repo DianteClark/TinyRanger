@@ -33,6 +33,23 @@ export interface RunState {
   banked: boolean; // crystals already added to the profile
   atMap: boolean; // between biomes, on the overworld
   route: string[]; // biome chosen for each world so far
+  suit: number; // 0 none, 1 Super, 2 Ultra (power suit art from the Mountain pack)
+  suitHp: number;
+  keys: number; // golden keys (open vaults)
+  daily?: string; // date key when this is a Daily Run
+  dailyMod?: string;
+}
+
+/** Power suits: a second health bar that soaks hits first; the ranger wears it until it breaks. */
+export const SUITS = [
+  null,
+  { name: 'Super Suit', hp: 4, dmg: 1.1, speed: 1, noKnock: false, bar: 'hud/super_health_bar', stem: 'player/super_stem', icon: 'hud/super_stem' },
+  { name: 'Ultra Suit', hp: 8, dmg: 1.2, speed: 0.92, noKnock: true, bar: 'hud/ultra_health_bar', stem: 'player/ultra_stem', icon: 'hud/ultra_stem' },
+] as const;
+
+/** Animation key for the ranger's current look. */
+export function lookAnim(s: { ranger: string; suit: number }, kind: 'idle' | 'walk') {
+  return s.suit === 2 ? `mountain:player/ultra/${s.ranger}/${kind}` : s.suit === 1 ? `mountain:player/super/${s.ranger}/${kind}` : `wood:players/${s.ranger}/${kind}`;
 }
 
 /** Biomes in a full run, by mode. */
@@ -55,12 +72,22 @@ export function newRun(ranger = Save.profile.lastClass, mode: RunState['mode'] =
     const pick = pool[Math.floor(Math.random() * pool.length)].id;
     if (weapons.length < 2) weapons.push(pick); else weapons[1] = pick; // an extra gun, never at the cost of the starter
   }
-  return {
+  const r: RunState = {
     seed, depth: 0, hp, maxHp: hp, armor, maxArmor: armor, energy, maxEnergy: energy,
     coins: L('wallet') * 15, crystals: 0, weapons: weapons.length ? weapons : [STARTER], cur: 0, kills: 0, time: 0, ranger: c.id, powerups: [],
     biome: 'wood', biomesCleared: 0, roomIdx: 0, plan: biomePlan(0), upgrades: {}, revived: false,
     mode, tier, skillCd: 0, banked: false, atMap: true, route: [],
+    // rangers who mastered a run can start suited (chosen in the bedroom)
+    suit: Math.min(Save.profile.suitPref?.[c.id] ?? 0, suitUnlocked(c.id)), suitHp: 0, keys: 0,
   };
+  r.suitHp = SUITS[r.suit]?.hp ?? 0;
+  return r;
+}
+
+/** Highest suit a ranger may start in: Super after clearing an Expedition with them, Ultra after a Grand Tour. */
+export function suitUnlocked(ranger: string) {
+  const cc = Save.profile.classClears;
+  return cc.includes(`${ranger}:grand`) ? 2 : cc.includes(`${ranger}:expedition`) ? 1 : 0;
 }
 
 export const Run: { s: RunState } = { s: newRun('blu') };
@@ -101,3 +128,35 @@ export function loadSavedRun(): RunState | null {
 
 /** Short human description of a saved run, e.g. "Grand Tour, biome 3". */
 export const runLabel = (r: RunState) => `${r.mode === 'grand' ? 'Grand Tour' : 'Expedition'}, biome ${r.biomesCleared + 1}`;
+
+/** Daily Run: the same seed, ranger, tier and rule for everyone on a given (local) date. */
+export const DAILY_MODS = [
+  { id: 'glass', name: 'Glass Cannon', desc: 'Half HP, +50% damage' },
+  { id: 'swarm', name: 'Swarm', desc: '30% more enemies' },
+  { id: 'rich', name: 'Rich Start', desc: 'Start with 120 coins' },
+  { id: 'armory', name: 'Armory', desc: 'Start with a rare weapon' },
+] as const;
+
+export function dailyInfo(date = new Date()) {
+  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  let h = 2166136261;
+  for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h >>>= 0;
+  const rangers = ['red', 'blu', 'green', 'yellow', 'purple', 'grey'];
+  return { key, seed: h % 1e9, ranger: rangers[h % 6], tier: (h >> 3) % 4, mod: DAILY_MODS[(h >> 7) % DAILY_MODS.length] };
+}
+
+export function newDailyRun(): RunState {
+  const d = dailyInfo();
+  const r = newRun(d.ranger, 'expedition', d.tier, d.seed);
+  r.daily = d.key; r.dailyMod = d.mod.id;
+  r.suit = 0; r.suitHp = 0; // everyone starts equal
+  if (d.mod.id === 'glass') { r.maxHp = Math.ceil(r.maxHp / 2); r.hp = r.maxHp; }
+  if (d.mod.id === 'rich') r.coins = 120;
+  if (d.mod.id === 'armory') {
+    const pool = WEAPONS.filter((w) => w.rarity === 2 && w.cat !== 'melee');
+    const pick = pool[d.seed % pool.length].id;
+    if (r.weapons.length < 2) r.weapons.push(pick); else r.weapons[1] = pick;
+  }
+  return r;
+}

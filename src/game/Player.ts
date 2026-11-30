@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bulletFrame, weaponById, type WeaponDef } from '../data/weapons';
 import type { GameScene } from '../scenes/Game';
-import { Run } from './run';
+import { Run, lookAnim } from './run';
 import { BULLET_Z } from './Bullets';
 
 export const PLAYER_SPEED = 84;
@@ -38,7 +38,7 @@ export class Player {
     const color = Run.s.ranger;
     this.shadow = game.add.image(x, y, 'shadow').setAlpha(0.35);
     this.sprite = game.add.sprite(x, y, 'wood', `players/${color}/idle_1`).setOrigin(0.5, 1);
-    this.sprite.play(`wood:players/${color}/idle`);
+    this.sprite.play(lookAnim(Run.s, 'idle'));
     this.gun = game.add.image(x, y, 'wood', this.weapon.frame).setOrigin(0.3, 0.55);
     this.hand = game.add.image(x, y, 'wood', 'players/right_hand');
     this.refreshGun();
@@ -109,7 +109,7 @@ export class Player {
     this.aim = Phaser.Math.Angle.Wrap(this.aim + d * Math.min(1, dt * 28));
     const left = Math.cos(this.aim) < 0;
     const color = s.ranger;
-    const anim = moving ? `wood:players/${color}/walk` : `wood:players/${color}/idle`;
+    const anim = lookAnim(Run.s, moving ? 'walk' : 'idle');
     if (this.sprite.anims.currentAnim?.key !== anim) this.sprite.play(anim);
     this.sprite.setFlipX(left);
 

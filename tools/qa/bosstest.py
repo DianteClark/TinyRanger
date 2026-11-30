@@ -20,7 +20,7 @@ with sync_playwright() as p:
                 last = r
             time.sleep(0.15)
         pg.evaluate("(()=>{const G=window.__game.scene.getScene('game'); if (G.boss) G.damageEnemy(G.boss, 1e7, false, 'normal', 0, 0); })()")
-        time.sleep(4.5)
+        time.sleep(3.0); pg.keyboard.press('1'); time.sleep(1.5)  # take the first boss reward card
         end = pg.evaluate("(()=>{const G=window.__game.scene.getScene('game'); return {boss: !!(G.boss && G.boss.alive), cleared: G.roomCleared, stairs: G.interactables.some(i=>i.kind==='stairs'), enemies: G.enemies.filter(e=>e.alive).length}})()")
         ok = seen['shots'] > 0 and seen['moved'] > 10 and not end['boss'] and end['cleared'] and end['stairs'] and end['enemies'] == 0
         print(f"{k:18s} shots~{seen['shots']:3d} moved {int(seen['moved']):5d} states {','.join(sorted(seen['states']))[:40]:40s} -> {end} {'OK' if ok else 'CHECK'}")

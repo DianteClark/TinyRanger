@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { GameScene } from '../scenes/Game';
 import { Run } from './run';
 
-export type PickupKind = 'coin1' | 'coin5' | 'coin20' | 'energy' | 'energyBig' | 'heal' | 'armor' | 'crystal';
+export type PickupKind = 'coin1' | 'coin5' | 'coin20' | 'energy' | 'energyBig' | 'heal' | 'armor' | 'crystal' | 'key';
 
 const ANIMS: Record<PickupKind, string> = {
   coin1: 'objects/money/bronze_money/small_money/small_money',
@@ -13,6 +13,7 @@ const ANIMS: Record<PickupKind, string> = {
   crystal: 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal',
   heal: 'objects/medikits/medikit/medikit',
   armor: 'objects/helmets/small_helmets/small_helmets',
+  key: 'objects/gold_key/gold_key',
 };
 
 interface Pickup {
@@ -111,6 +112,12 @@ export class Pickups {
         g.fx.burst(o.x, o.y, 0xff6b6b, 8, { speed: 40, up: 60, life: 0.5 });
         break;
       }
+      case 'key':
+        s.keys = (s.keys ?? 0) + 1;
+        g.sfx('pickup', { rate: 0.8 });
+        g.say('Golden key!', 0xffd23f);
+        g.fx.burst(o.x, o.y, 0xffd23f, 10, { speed: 50, up: 60, life: 0.5 });
+        break;
       case 'armor':
         s.armor = Math.min(s.maxArmor, s.armor + 2);
         g.sfx('armorHit', { rate: 1.2 });

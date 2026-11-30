@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
+import { SUITS } from '../game/run';
 import { applySettings } from './Hub';
 import { TIERS } from '../data/tiers';
 import { Controls } from '../game/controls';
-import { Run, newRun } from '../game/run';
+import { Run, newDailyRun, newRun } from '../game/run';
 import { RARITY_COLORS } from '../data/weapons';
 import { cssInsets, isTouch, lockLandscape } from '../core/device';
 import { Sfx } from '../core/sfx';
@@ -41,6 +42,9 @@ export class HudScene extends Phaser.Scene {
   private fireId = -1;
   private stickG!: Phaser.GameObjects.Graphics;
   private vignette!: Phaser.GameObjects.Graphics;
+  private suitIcon!: Phaser.GameObjects.Image;
+  private keyIcon!: Phaser.GameObjects.Image;
+  private keyTxt!: Phaser.GameObjects.BitmapText;
   private bannerTxt!: Phaser.GameObjects.BitmapText;
   private safe = { l: 4, r: 4, t: 4, b: 4 };
   private overlay?: Phaser.GameObjects.Container;
@@ -90,6 +94,9 @@ export class HudScene extends Phaser.Scene {
     pg.fillStyle(0xe8e8f0, 1).fillRect(-4, -5, 3, 10).fillRect(1, -5, 3, 10);
     this.pauseBtn = this.add.container(0, 0, [pg]).setDepth(5);
 
+    this.keyIcon = this.add.image(0, 0, 'wood', 'objects/gold_key/gold_key_1').setScale(0.75).setVisible(false);
+    this.keyTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0, 0.5).setVisible(false);
+    this.suitIcon = this.add.image(0, 0, 'new_tileset', 'hud/super_stem').setScale(0.5).setVisible(false);
     this.bannerTxt = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5).setScale(2).setDepth(40).setAlpha(0);
     this.bossName = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5, 1).setTint(0xff6b6b).setVisible(false);
 
@@ -277,7 +284,8 @@ export class HudScene extends Phaser.Scene {
     const g = this.g.clear();
     // status panel
     const x0 = S.l, y0 = S.t;
-    g.fillStyle(0x140f1e, 0.55).fillRoundedRect(x0 - 3, y0 - 3, BAR_W + 26, 3 * 14 + 4, 4);
+    const suited = s.suit > 0;
+    g.fillStyle(0x140f1e, 0.55).fillRoundedRect(x0 - 3, y0 - 3, BAR_W + 26, (suited ? 4 : 3) * 14 + 4, 4);
     const rows: [string, number, number, number, number][] = [
       ['hp', s.hp, s.maxHp, 0xd83a3a, 0xff7a6b],
       ['armor', s.armor, s.maxArmor, 0x8a93a8, 0xc8d0e0],
@@ -291,6 +299,18 @@ export class HudScene extends Phaser.Scene {
       const lowHp = k === 'hp' && v <= 2 && Math.floor(this.pulse * 4) % 2 === 0;
       this.bar(x0 + 18, y + 1, v / m, c, l, `${v}/${m}`, k, changed || lowHp);
     });
+    // power suit: a row of segments under the bars
+    this.suitIcon.setVisible(suited);
+    if (suited) {
+      const def = SUITS[s.suit]!, y = y0 + 3 * 14, n = def.hp, gap = 1;
+      const sw = Math.floor((BAR_W - gap * (n - 1)) / n), col = s.suit === 2 ? 0xffd23f : 0xff9a3a, lite = s.suit === 2 ? 0xfff2a0 : 0xffd0a0;
+      this.suitIcon.setTexture('new_tileset', def.icon).setPosition(x0 + 7, y + 6);
+      for (let i = 0; i < n; i++) {
+        const sx = x0 + 18 + i * (sw + gap);
+        g.fillStyle(0x140f1e, 1).fillRect(sx, y + 1, sw, BAR_H);
+        if (i < s.suitHp) g.fillStyle(col, 1).fillRect(sx + 1, y + 2, sw - 2, BAR_H - 2).fillStyle(lite, 1).fillRect(sx + 1, y + 2, sw - 2, 2);
+      }
+    }
     // coins + floor (top center)
     const cx = Math.round(this.scale.width / 2);
     g.fillStyle(0x140f1e, 0.55).fillRoundedRect(cx - 44, y0 - 3, 88, 16, 4);
@@ -298,6 +318,12 @@ export class HudScene extends Phaser.Scene {
     this.texts.coin.setText(String(s.coins).padStart(4, '0')).setPosition(cx - 30, y0 + 6);
     this.icons.floor.setPosition(cx + 10, y0 + 5);
     this.texts.floor.setText(String(s.depth + 1).padStart(2, '0')).setPosition(cx + 20, y0 + 6);
+    // golden keys (only while you have some)
+    this.keyIcon.setVisible(s.keys > 0); this.keyTxt.setVisible(s.keys > 0);
+    if (s.keys > 0) {
+      g.fillStyle(0x140f1e, 0.55).fillRoundedRect(cx + 47, y0 - 3, 30, 16, 4);
+      this.keyIcon.setPosition(cx + 56, y0 + 5); this.keyTxt.setText(String(s.keys)).setPosition(cx + 66, y0 + 6);
+    }
     // room progress pips for this biome
     const plan = s.plan, pw = 9, px0 = cx - ((plan.length - 1) * pw) / 2, py = y0 + 18;
     plan.forEach((rt, i) => {
@@ -330,7 +356,7 @@ export class HudScene extends Phaser.Scene {
       else if (near.kind === 'upgrade') this.fireIcon.setTexture('wood', 'hud/energy_icon').setScale(2);
       else this.fireIcon.setTexture(near.spr.texture.key, (near.spr as Phaser.GameObjects.Image).frame.name).setScale(1);
       if (near.kind !== 'stairs') this.fireIcon.setScale(this.fireIcon.width * 2 <= 44 && this.fireIcon.height * 2 <= 40 ? 2 : 1);
-      const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost' }[near.kind];
+      const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost', suit: 'wear', vault: 'open' }[near.kind];
       this.fireLabel.setText(verb).setTint(0xffe14d);
     } else if (w) {
       this.fireIcon.setTexture(w.pack, w.frame);
@@ -477,11 +503,12 @@ export class HudScene extends Phaser.Scene {
       { text: `${BIOME_NAMES[s.biome] ?? s.biome}  -  biome ${s.biomesCleared + 1}, room ${s.roomIdx + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
+      ...(s.daily && Save.profile.daily ? [{ text: `Daily Run: ${s.depth} floors   (today's best ${Save.profile.daily.best})`, color: 0xffe14d }] : []),
     ], [
       { label: 'Home', cb: () => { this.closeOverlay(); this.goHome(); } },
       { label: 'Try again', cb: () => {
         this.closeOverlay();
-        Run.s = newRun(s.ranger, s.mode, s.tier);
+        Run.s = s.daily ? newDailyRun() : newRun(s.ranger, s.mode, s.tier);
         Save.profile.stats.runs++; Save.saveProfile(); Save.saveRun(Run.s);
         this.scene.get('game').cameras.main.fadeOut(220, 20, 15, 30);
         fadeTo(this, 'overworld', undefined, ['game']);

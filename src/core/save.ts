@@ -16,6 +16,9 @@ export interface Profile {
   stats: { runs: number; kills: number; deaths: number; time: number; bestFloor: number; biomes: number; coins: number };
   settings: { sfx: boolean; music: boolean; haptics: boolean; shake: boolean };
   tutorial: boolean; // control hints already shown
+  suitPref: Record<string, number>; // ranger -> suit to start runs in (if unlocked)
+  trophies: string[];
+  daily: { date: string; best: number; tries: number } | null;
 }
 
 const PKEY = 'tinyranger.profile.v1';
@@ -28,6 +31,7 @@ export function defaultProfile(): Profile {
     stats: { runs: 0, kills: 0, deaths: 0, time: 0, bestFloor: 0, biomes: 0, coins: 0 },
     settings: { sfx: true, music: true, haptics: true, shake: true },
     tutorial: false,
+    suitPref: {}, trophies: [], daily: null,
   };
 }
 

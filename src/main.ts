@@ -6,6 +6,7 @@ import { HudScene } from './scenes/Hud';
 import { HubScene } from './scenes/Hub';
 import { OverworldScene } from './scenes/Overworld';
 import { Sfx } from './core/sfx';
+import { ToastScene } from './scenes/Toast';
 
 /** Target visible height in game pixels (~17 tiles). Actual height varies a little per device. */
 const TARGET_H = 270;
@@ -42,7 +43,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4 },
   fps: { target: 60, smoothStep: true },
   audio: { noAudio: true },
-  scene: [PrebootScene, BootScene, TitleScene, HubScene, OverworldScene, GameScene, HudScene],
+  scene: [PrebootScene, BootScene, TitleScene, HubScene, OverworldScene, GameScene, HudScene, ToastScene],
 });
 
 const refit = () => fit(game);
@@ -74,3 +75,5 @@ import('./data/enemies').then((m) => ((window as unknown as { __enemies: unknown
 import('./data/bosses').then((m) => ((window as unknown as { __bosses: unknown }).__bosses = m.BOSSES));
 import('./game/controls').then((m) => ((window as unknown as { __ctl: unknown }).__ctl = m.Controls));
 import('./core/sfx').then((m) => ((window as unknown as { __sfxqa: unknown }).__sfxqa = m.__qa));
+import('./data/trophies').then((m) => ((window as unknown as { __trophy: unknown }).__trophy = m));
+import('./core/save').then((m) => ((window as unknown as { __save: unknown }).__save = m.Save));

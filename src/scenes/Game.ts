@@ -13,7 +13,7 @@ import { Boss } from '../game/Boss';
 import { Pickups } from '../game/Pickups';
 import { Props } from '../game/Props';
 import { Controls } from '../game/controls';
-import { Run, newRun, DEBUG, biomePlan, RUN_LENGTH, type RoomType } from '../game/run';
+import { Run, newRun, DEBUG, biomePlan, RUN_LENGTH, SUITS, lookAnim, type RoomType } from '../game/run';
 import { TIERS } from '../data/tiers';
 import { BIOME_NAMES } from '../data/worlds';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
@@ -24,22 +24,36 @@ import { Sfx, buzz, type SfxName } from '../core/sfx';
 import { Music } from '../core/music';
 import { Save } from '../core/save';
 import { classById } from '../data/classes';
+import { award, checkTrophies } from '../data/trophies';
 
-type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade';
-export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup'; id?: string; price: number }
+type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade' | 'suit' | 'vault';
+export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup' | 'suit'; id?: string; price: number; level?: number }
 export interface Interactable {
   kind: InteractKind;
   x: number; y: number;
   spr: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
   extra?: Phaser.GameObjects.GameObject[];
   weapon?: string;
-  chest?: 'normal' | 'rare' | 'supplies' | 'big';
+  chest?: ChestKind;
+  level?: number; // suit level for 'suit' pickups
   item?: ShopItem;
   used: boolean;
   age: number;
 }
 
 const PRICE_BY_RARITY = [18, 32, 55, 85, 130];
+
+type ChestKind = 'normal' | 'rare' | 'supplies' | 'big' | 'uncommon' | 'present' | 'vault';
+/** Chest art: atlas, frame base, frame count (last = open), size. */
+const CHESTS: Record<ChestKind, { pack: string; base: string; n: number; w: number; h: number }> = {
+  normal: { pack: 'wood', base: 'objects/chests/normal_chest/normal_chest', n: 8, w: 16, h: 16 },
+  uncommon: { pack: 'wood', base: 'objects/chests/uncommun_chest/uncommun_chest', n: 7, w: 16, h: 16 },
+  rare: { pack: 'wood', base: 'objects/chests/rare_chest/rare_chest', n: 8, w: 16, h: 16 },
+  supplies: { pack: 'wood', base: 'objects/chests/supplies_chest/supplies_chest', n: 8, w: 16, h: 16 },
+  big: { pack: 'wood', base: 'objects/chests/big_chest/big_chest', n: 8, w: 32, h: 30 },
+  present: { pack: 'christmas', base: 'present_chest/prensent_chest', n: 8, w: 16, h: 16 },
+  vault: { pack: 'new_tileset', base: 'chests/pirate_chest/pirate_chest', n: 8, w: 32, h: 16 },
+};
 
 export class GameScene extends Phaser.Scene {
   world!: World;
@@ -68,6 +82,8 @@ export class GameScene extends Phaser.Scene {
   private shield = 0;
   private shieldSpr?: Phaser.GameObjects.Sprite;
   totalWaves = 0;
+  vaultHere = false;
+  keyDropped = false;
   slowmo = 1;
   paused = false; // overlays (power-up pick) freeze gameplay but keep rendering
   target: Enemy | null = null;
@@ -104,12 +120,15 @@ export class GameScene extends Phaser.Scene {
     this.shieldSpr = undefined;
     this.rageT = 0;
     this.turrets = [];
+    this.vaultHere = false;
+    this.keyDropped = false;
   }
 
   create() {
     const s = Run.s;
     Save.saveRun(s);
     Save.profile.stats.bestFloor = Math.max(Save.profile.stats.bestFloor, s.depth + 1);
+    checkTrophies();
     this.roomType = s.plan[s.roomIdx] ?? 'combat';
     const rt = this.roomType;
     const roomSeed = s.seed * 31 + s.depth * 7919;
@@ -158,7 +177,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (rt === 'shop') {
       // room for the whole stall: carpet, merchant, the row of goods, and you standing in front of it
-      const rowHalf = (4 * 34) / 2 + 14;
+      const rowHalf = (5 * 34) / 2 + 14; // up to six goods
       const spot = this.clearSpot(Math.round(best.x), Math.round(best.y - 40), -rowHalf, rowHalf, -44, 62, 2);
       if (spot) best = { x: spot.x, y: spot.y + 40 };
     }
@@ -197,6 +216,11 @@ export class GameScene extends Phaser.Scene {
     if (rt === 'combat') {
       this.props.populate(this.rngRoom, this.player.x, this.player.y, 1.2 + Math.min(1, s.depth * 0.1), s.depth);
       this.planWaves();
+      // some rooms hide a locked vault (from the 3rd room on)
+      if (s.depth >= 2 && this.rngRoom.chance(0.22)) {
+        const v = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 120);
+        if (v) { this.spawnChest(v.x, v.y, 'vault'); this.vaultHere = true; }
+      }
       this.waveDelay = 1.1;
       this.banner(s.roomIdx === 0 ? this.biomeName() : `${s.biomesCleared + 1}-${s.roomIdx + 1}`, 0xffffff);
       Music.play(this.biome, 1);
@@ -243,7 +267,7 @@ export class GameScene extends Phaser.Scene {
       case 'heal': return this.n('medikit_get_more_hp');
     }
   }
-  speedMul() { return 1 + this.n('incresate_the_speed') * 0.12 + (Run.s.ranger === 'purple' ? 0.12 : 0); }
+  speedMul() { return (1 + this.n('incresate_the_speed') * 0.12 + (Run.s.ranger === 'purple' ? 0.12 : 0)) * (SUITS[Run.s.suit]?.speed ?? 1); }
   fireRateMul() { return (1 + this.n('less_time_to_reload_the_shot') * 0.15) * (this.rageT > 0 ? 1.6 : 1); }
   armorRegenFast() { return Run.s.ranger === 'blu'; }
   accuracyMul() { return Math.max(0.3, 1 - this.n('increase_acuraci_and_critical') * 0.3); }
@@ -259,7 +283,7 @@ export class GameScene extends Phaser.Scene {
     if (w.cat === 'melee') m += this.n('melee_weapons_make_more_demange') * 0.4 + (Run.s.ranger === 'red' ? 0.25 : 0);
     if (this.rageT > 0) m *= 1.3;
     if (w.bullet === 'laser') m += this.n('laser_weapons_more_demange') * 0.4;
-    return m;
+    return m * (SUITS[Run.s.suit]?.dmg ?? 1) * (Run.s.dailyMod === 'glass' ? 1.5 : 1);
   }
   rollElement(base: Element): Element {
     if (base !== 'normal') return base;
@@ -285,7 +309,7 @@ export class GameScene extends Phaser.Scene {
     const nWaves = d === 0 ? 2 : 3;
     this.waves = [];
     for (let w = 0; w < nWaves; w++) {
-      let budget = (4.5 + d * 1.7 + w * 2) * (this.tier(1) ? 1.25 : 1);
+      let budget = (4.5 + d * 1.7 + w * 2) * (this.tier(1) ? 1.25 : 1) * (Run.s.dailyMod === 'swarm' ? 1.3 : 1);
       const wave: EnemyDef[] = [];
       for (let guard = 0; budget > 0 && guard < 60; guard++) {
         const total = pool.reduce((a, e) => a + e.weight, 0);
@@ -405,6 +429,8 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 1 + (Math.random() < 0.5 ? 1 : 0); i++) this.pickups.drop('energy', e.x, e.y - 4);
     if (Math.random() < (this.tier(4) ? 0.0175 : 0.035)) this.pickups.drop('heal', e.x, e.y - 4);
     if (e.elite || Math.random() < 0.06) this.pickups.drop('crystal', e.x, e.y - 4);
+    // golden keys: the first elite in a vault room always carries one; other elites sometimes do
+    if (e.elite && ((this.vaultHere && !this.keyDropped) || Math.random() < 0.08)) { this.pickups.drop('key', e.x, e.y - 4); this.keyDropped = true; }
   }
 
   private bossDefeated(b: Boss) {
@@ -442,7 +468,7 @@ export class GameScene extends Phaser.Scene {
     if (this.shield > 0) { this.sfx('armorHit', { rate: 1.5 }); this.fx.burst(p.x, p.y - 8, 0x7ad8ff, 4, { speed: 40, z: 8 }); return; }
     if (poison && this.has('poison_immunity')) return;
     p.sinceHit = 0;
-    p.knock(angle, 160);
+    if (!SUITS[s.suit]?.noKnock) p.knock(angle, 160);
     if (this.has('if_get_hit_can_teleport') && Math.random() < 0.3) {
       // blink 50-110px away, preferring away from the hit, to a spot the body fits
       let pt: { x: number; y: number } | null = null;
@@ -458,6 +484,15 @@ export class GameScene extends Phaser.Scene {
         this.sfx('dash');
         return;
       }
+    }
+    // a power suit soaks hits before armor
+    if (s.suit && s.suitHp > 0) {
+      const ab = Math.min(s.suitHp, dmg);
+      s.suitHp -= ab; dmg -= ab;
+      this.sfx('armorHit', { rate: 0.75 });
+      this.fx.burst(p.x, p.y - 10, s.suit === 2 ? 0xffd23f : 0xff9a3a, 6, { speed: 60, up: 40, z: 10, life: 0.4 });
+      if (s.suitHp <= 0) this.suitBreak();
+      if (dmg <= 0) { p.invuln = 0.7; this.fx.shake(2); this.fx.hitstop(0.04); this.events.emit('hurt'); return; }
     }
     const hadArmor = s.armor > 0;
     if (s.armor > 0) {
@@ -479,6 +514,51 @@ export class GameScene extends Phaser.Scene {
     this.fx.hitstop(0.06);
     this.fx.burst(p.x, p.y, 0xff4d4d, 6, { speed: 60, z: 10, life: 0.4 });
     if (s.hp <= 0) this.playerDie();
+  }
+
+  /** Put on (or repair) a power suit. */
+  equipSuit(level: number) {
+    const s = Run.s, p = this.player, def = SUITS[level]!;
+    if (level >= s.suit) { s.suit = level; s.suitHp = def.hp; }
+    else s.suitHp = SUITS[s.suit]!.hp; // a lesser suit just repairs the one you wear
+    p.sprite.play(lookAnim(s, 'idle'));
+    this.fx.ring(p.x, p.y - 10, level === 2 ? 0xffd23f : 0xff9a3a, 4, 34, 450, 3);
+    this.fx.burst(p.x, p.y - 10, 0xffffff, 14, { speed: 80, up: 60, z: 10, life: 0.5 });
+    this.fx.shake(2);
+    this.sfx('skill'); this.sfx('levelUp', { vol: 0.6 });
+    this.say(SUITS[s.suit]!.name, level === 2 ? 0xffd23f : 0xff9a3a);
+    award('suit'); if (level === 2) award('ultra');
+    this.events.emit('suit');
+  }
+
+  /** The suit's bar ran out: the empty shell drops and you're back to your normal self. */
+  private suitBreak() {
+    const s = Run.s, p = this.player, def = SUITS[s.suit]!;
+    const shell = this.add.image(p.x, p.y, 'mountain', def.stem).setOrigin(0.5, 1).setDepth(p.y - 1);
+    this.tweens.add({ targets: shell, alpha: 0, delay: 2500, duration: 600, onComplete: () => shell.destroy() });
+    this.fx.burst(p.x, p.y - 10, s.suit === 2 ? 0xffd23f : 0xff9a3a, 16, { speed: 110, up: 80, z: 10, life: 0.6 });
+    this.fx.shake(3);
+    this.sfx('armorBreak'); this.sfx('explosion', { vol: 0.4, rate: 1.6 });
+    this.banner(`${def.name} broken!`, 0xff9a3a);
+    s.suit = 0; s.suitHp = 0;
+    p.sprite.play(lookAnim(s, 'idle'));
+    this.events.emit('suit');
+  }
+
+  suitLabel(level: number) {
+    const d = SUITS[level]!, s = Run.s;
+    if (s.suit > level) return `${d.name}\nRepairs your ${SUITS[s.suit]!.name}`;
+    return `${d.name}\n${d.hp} shield, +${Math.round((d.dmg - 1) * 100)}% damage${d.noKnock ? ', no knockback' : ''}`;
+  }
+
+  /** A suit lying on the floor, to put on. */
+  dropSuit(level: number, x: number, y: number) {
+    const free = this.clearSpot(x, y, -14, 14, -16, 4, 1);
+    if (free && Math.hypot(free.x - x, free.y - y) < 120) { x = free.x; y = free.y; }
+    const glow = this.add.ellipse(x, y, 26, 8, level === 2 ? 0xffd23f : 0xff9a3a, 0.35).setDepth(y - 2);
+    const spr = this.add.image(x, y - 7, 'new_tileset', SUITS[level]!.icon).setDepth(y);
+    this.tweens.add({ targets: glow, alpha: 0.1, duration: 600, yoyo: true, repeat: -1 });
+    this.interactables.push({ kind: 'suit', x, y, spr, extra: [glow], level, used: false, age: 0 });
   }
 
   /** Chilled (frost) or soaked (water) by an enemy shot: a short slow, blocked by Warm Coat / Flippers. */
@@ -671,6 +751,7 @@ export class GameScene extends Phaser.Scene {
     P.clears[key] = (P.clears[key] ?? 0) + 1;
     if (!P.classClears.includes(`${s.ranger}:${s.mode}`)) P.classClears.push(`${s.ranger}:${s.mode}`);
     Save.saveProfile();
+    checkTrophies();
     this.player.dead = true;
     this.paused = true;
     this.bullets.clearTeam('e', false);
@@ -690,7 +771,14 @@ export class GameScene extends Phaser.Scene {
     P.stats.coins += s.coins;
     P.stats.time += s.time;
     if (!victory) P.stats.deaths++;
+    // Daily Run: keep today's best (floors cleared) and count tries
+    if (s.daily) {
+      const prev = P.daily && P.daily.date === s.daily ? P.daily : { date: s.daily, best: 0, tries: 0 };
+      P.daily = { date: s.daily, best: Math.max(prev.best, s.depth + (victory ? 1 : 0)), tries: prev.tries + 1 };
+      award('daily');
+    }
     Save.saveProfile();
+    checkTrophies();
     Save.clearRun();
   }
 
@@ -704,7 +792,10 @@ export class GameScene extends Phaser.Scene {
     Music.setIntensity(1);
     this.banner('Room clear!', 0x8fd14f);
     const c = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 40) ?? { x: this.player.x + 20, y: this.player.y };
-    this.time.delayedCall(500, () => this.spawnChest(c.x, c.y, this.rngRoom.chance(0.3) ? 'supplies' : 'normal'));
+    if (this.vaultHere && !this.keyDropped) { this.keyDropped = true; this.pickups.drop('key', this.player.x + 12, this.player.y - 6); }
+    const roll = this.rngRoom.next();
+    const kind: ChestKind = roll < 0.22 ? 'supplies' : roll < 0.42 ? 'uncommon' : this.biome === 'christmas' ? 'present' : 'normal';
+    this.time.delayedCall(500, () => this.spawnChest(c.x, c.y, kind));
     const after = () => {
       const st = this.world.randomFloor(this.rngRoom, c.x, c.y, 60) ?? { x: c.x + 40, y: c.y };
       this.spawnStairs(st.x, st.y);
@@ -816,6 +907,7 @@ export class GameScene extends Phaser.Scene {
       { kind: 'armor', price: 15 },
     ];
     if (pu) items.push({ kind: 'powerup', id: pu, price: 70 });
+    if (Run.s.biomesCleared >= 1 && this.rngRoom.chance(0.45)) { const lv = Run.s.biomesCleared >= 4 && this.rngRoom.chance(0.35) ? 2 : 1; items.push({ kind: 'suit', level: lv, price: lv === 2 ? 150 : 85 }); }
     for (const it of items) if (it.kind === 'weapon') it.price = PRICE_BY_RARITY[weaponById.get(it.id!)!.rarity];
     for (const it of items) it.price = Math.round(it.price * this.priceMul());
     const spacing = 34, x0 = cx - ((items.length - 1) * spacing) / 2;
@@ -826,6 +918,7 @@ export class GameScene extends Phaser.Scene {
       else if (it.kind === 'heal') spr = this.add.image(x, y - 6, 'wood', 'objects/medikits/medikit/medikit_1');
       else if (it.kind === 'armor') spr = this.add.image(x, y - 6, 'wood', 'objects/helmets/small_helmets/small_helmets_1');
       else if (it.kind === 'energy') spr = this.add.image(x, y - 6, 'wood', 'objects/energy_cell/big_energy_cell/big_enery_cell_1');
+      else if (it.kind === 'suit') spr = this.add.image(x, y - 8, 'new_tileset', SUITS[it.level!]!.icon);
       else spr = this.add.image(x, y - 8, 'wood', `power_ups/${it.id}`);
       spr.setDepth(y);
       const price = this.add.bitmapText(x + 4, y + 9, 'num', String(it.price)).setOrigin(0.5).setDepth(99990);
@@ -837,23 +930,26 @@ export class GameScene extends Phaser.Scene {
     this.banner('Wandering merchant', 0xc86bff);
   }
 
-  spawnChest(x: number, y: number, kind: 'normal' | 'rare' | 'supplies' | 'big') {
-    const cw = kind === 'big' ? 16 : 8, chh = kind === 'big' ? 30 : 16;
+  spawnChest(x: number, y: number, kind: ChestKind) {
+    const def = CHESTS[kind];
+    const cw = def.w / 2, chh = def.h;
     const free = this.clearSpot(x, y, -cw, cw, -chh, 2);
     if (free) { x = free.x; y = free.y; }
-    const base = kind === 'rare' ? 'rare_chest/rare_chest' : kind === 'supplies' ? 'supplies_chest/supplies_chest' : kind === 'big' ? 'big_chest/big_chest' : 'normal_chest/normal_chest';
-    const spr = this.add.sprite(x, y, 'wood', `objects/chests/${base}_1`).setOrigin(0.5, 1).setDepth(y);
-    spr.setData('base', `objects/chests/${base}`);
-    // the sheet is: 1 closed, 2 white flash, 3-7 a glint sweep, 8 open. Idle = an occasional glint.
+    // present chests come in four wrappings
+    const base = kind === 'present' ? `${def.base}_${1 + Math.floor(Math.random() * 4)}` : def.base;
+    const spr = this.add.sprite(x, y, def.pack, `${base}_1`).setOrigin(0.5, 1).setDepth(y);
+    spr.setData({ base, open: false, last: def.n });
+    // every sheet is: 1 closed, 2 white flash, 3..n-1 a glint sweep, n open. Idle = an occasional glint.
     const glint = `chest-glint:${base}`;
     if (!this.anims.exists(glint)) {
-      this.anims.create({ key: glint, frames: [3, 4, 5, 6, 7, 1].map((n) => ({ key: 'wood', frame: `objects/chests/${base}_${n}` })), frameRate: 16 });
+      const fr = [...Array(def.n - 3).keys()].map((k) => k + 3).concat([1]);
+      this.anims.create({ key: glint, frames: fr.map((n) => ({ key: def.pack, frame: `${base}_${n}` })), frameRate: 16 });
     }
     const shine = this.time.addEvent({ delay: 2200, startAt: 1200, loop: true, callback: () => { if (spr.active && !spr.getData('open')) spr.play(glint); } });
     spr.once('destroy', () => shine.remove());
     spr.setY(y - 30);
     this.tweens.add({ targets: spr, y, duration: 350, ease: 'Bounce.easeOut', onComplete: () => this.fx.dust(x, y, 6) });
-    this.interactables.push({ kind: 'chest', x, y, spr, chest: kind, used: false, age: 0 });
+    this.interactables.push({ kind: kind === 'vault' ? 'vault' : 'chest', x, y, spr, chest: kind, used: false, age: 0 });
   }
 
   dropWeapon(id: string, x: number, y: number) {
@@ -883,25 +979,43 @@ export class GameScene extends Phaser.Scene {
     this.player.refreshGun();
   }
 
-  private say(text: string, color = 0xffffff) {
+  say(text: string, color = 0xffffff) {
     this.fx.number(this.player.x, this.player.y - 26, text, color);
   }
 
   private interact(it: Interactable) {
     const s = Run.s;
-    if (it.kind === 'chest') {
+    if (it.kind === 'vault' && !(s.keys > 0)) {
+      this.sfx('noEnergy'); this.say('Locked: find a golden key', 0xffd23f);
+      return;
+    }
+    if (it.kind === 'vault') { s.keys--; this.sfx('stairs', { rate: 1.6, vol: 0.6 }); award('vault'); }
+    if (it.kind === 'chest' || it.kind === 'vault') {
       it.used = true;
       // open: one white pop, then the open frame with a little squash
-      const cs = it.spr as Phaser.GameObjects.Sprite, base = cs.getData('base') as string;
+      const cs = it.spr as Phaser.GameObjects.Sprite, base = cs.getData('base') as string, last = cs.getData('last') as number;
       cs.setData('open', true).stop().setFrame(`${base}_2`);
-      this.time.delayedCall(60, () => cs.setFrame(`${base}_8`));
+      this.time.delayedCall(60, () => cs.setFrame(`${base}_${last}`));
       this.tweens.add({ targets: cs, scaleX: { from: 1.25, to: 1 }, scaleY: { from: 0.75, to: 1 }, duration: 260, ease: 'Back.easeOut' });
       this.sfx('chest');
       this.fx.burst(it.x, it.y - 6, 0xffe14d, 12, { speed: 60, up: 90, life: 0.6 });
       this.time.delayedCall(250, () => {
-        if (it.chest === 'normal') { this.pickups.coins(8 + s.depth * 2, it.x, it.y - 6); for (let i = 0; i < 4; i++) this.pickups.drop('energy', it.x, it.y - 6); }
+        if (it.chest === 'normal' || it.chest === 'present') { this.pickups.coins(8 + s.depth * 2, it.x, it.y - 6); for (let i = 0; i < 4; i++) this.pickups.drop('energy', it.x, it.y - 6); }
+        if (it.chest === 'present') this.pickups.drop(s.hp < s.maxHp ? 'heal' : 'armor', it.x, it.y - 6);
+        if (it.chest === 'uncommon') {
+          this.pickups.coins(12 + s.depth * 2, it.x, it.y - 6);
+          if (this.rngRoom.chance(0.6)) this.dropWeapon(this.randomWeapon(1), it.x, it.y + 14);
+          else { this.pickups.drop('energyBig', it.x, it.y - 6); this.pickups.drop('armor', it.x, it.y - 6); }
+        }
+        if (it.chest === 'vault') {
+          this.dropWeapon(this.randomWeapon(Math.min(4, 2 + Math.floor(s.biomesCleared / 3))), it.x, it.y + 14);
+          this.pickups.coins(30 + s.depth * 2, it.x, it.y - 6);
+          if (this.rngRoom.chance(0.35)) this.dropSuit(s.biomesCleared >= 4 && this.rngRoom.chance(0.4) ? 2 : 1, it.x - 26, it.y + 10);
+        }
         if (it.chest === 'supplies') { this.pickups.drop(s.hp < s.maxHp ? 'heal' : 'armor', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); }
         if (it.chest === 'rare' || it.chest === 'big') { this.dropWeapon(this.randomWeapon(it.chest === 'big' ? 2 : 1), it.x, it.y + 14); this.pickups.coins(10, it.x, it.y - 6); }
+        // the boss's big chest sometimes holds a power suit (Super from biome 2, Ultra from biome 5)
+        if (it.chest === 'big' && this.roomType === 'boss' && s.biomesCleared >= 1 && this.rngRoom.chance(0.4)) this.dropSuit(s.biomesCleared >= 4 && this.rngRoom.chance(0.4) ? 2 : 1, it.x + 26, it.y + 10);
       });
       this.tweens.add({ targets: it.spr, alpha: 0, delay: 2500, duration: 500 });
     } else if (it.kind === 'weapon') {
@@ -924,6 +1038,7 @@ export class GameScene extends Phaser.Scene {
       if (item.kind === 'armor') s.armor = Math.min(s.maxArmor, s.armor + 2);
       if (item.kind === 'energy') s.energy = Math.min(s.maxEnergy, s.energy + 80);
       if (item.kind === 'powerup') this.applyPowerup(item.id!);
+      if (item.kind === 'suit') this.equipSuit(item.level!);
       this.fx.burst(it.x, it.y - 6, 0xffe14d, 10, { speed: 50, up: 60, life: 0.5 });
       it.spr.destroy(); it.extra?.forEach((o) => o.destroy());
     } else if (it.kind === 'upgrade') {
@@ -942,6 +1057,10 @@ export class GameScene extends Phaser.Scene {
       this.player.gun.setTintFill(0xffffff);
       this.time.delayedCall(120, () => this.player.gun.clearTint());
       this.nearest = null; // refresh label
+    } else if (it.kind === 'suit') {
+      it.used = true;
+      it.spr.destroy(); (it.extra ?? []).forEach((o) => o.destroy());
+      this.equipSuit(it.level!);
     } else if (it.kind === 'stairs') {
       it.used = true;
       this.sfx('stairs');
@@ -1139,7 +1258,7 @@ export class GameScene extends Phaser.Scene {
       const d = Math.hypot(it.x - this.player.x, it.y - this.player.y);
       if (d < nd) { nd = d; nb = it; }
     }
-    this.interactables = this.interactables.filter((it) => !(it.used && (it.kind === 'weapon' || it.kind === 'shop')));
+    this.interactables = this.interactables.filter((it) => !(it.used && (it.kind === 'weapon' || it.kind === 'shop' || it.kind === 'suit')));
     if (nb !== this.nearest) {
       this.nearest = nb;
       this.labelTxt?.destroy(); this.labelTxt = undefined;
@@ -1150,8 +1269,11 @@ export class GameScene extends Phaser.Scene {
         const it = nb.item!;
         if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; label = `${w.name}\n${this.statLine(w)}`; color = RARITY_COLORS[w.rarity]; }
         else if (it.kind === 'powerup') { const pu = powerupById.get(it.id!)!; label = `${pu.name}: ${pu.desc}`; color = 0xffe14d; }
+        else if (it.kind === 'suit') { label = this.suitLabel(it.level!); color = it.level === 2 ? 0xffd23f : 0xff9a3a; }
         else label = it.kind === 'heal' ? 'Medkit +2 HP' : it.kind === 'armor' ? 'Helmet +2 armor' : 'Energy cell';
       }
+      if (nb?.kind === 'vault') { label = Run.s.keys > 0 ? 'Vault: open with a golden key' : 'Locked vault\nNeeds a golden key'; color = 0xffd23f; }
+      if (nb?.kind === 'suit') { label = this.suitLabel(nb.level!); color = nb.level === 2 ? 0xffd23f : 0xff9a3a; }
       if (nb?.kind === 'upgrade') {
         const w = this.player.weapon, lvl = this.upgradeLevel(w.id);
         label = lvl >= 3 ? `${w.name} is maxed` : `Upgrade ${w.name} to +${lvl + 1}: ${this.upgradeCost(w)} coins`; color = 0x4fc3ff;

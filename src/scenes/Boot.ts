@@ -71,6 +71,7 @@ export class BootScene extends Phaser.Scene {
     g.clear().fillStyle(0x000000, 1).fillEllipse(6, 2.5, 12, 5);
     g.generateTexture('shadow', 12, 5);
     g.destroy();
+    this.scene.launch('toast'); // trophy cards over every scene
     if (DEBUG.play) this.scene.start('game', { fresh: true });
     else this.scene.start('title');
   }

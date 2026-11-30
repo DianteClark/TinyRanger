@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Run, biomePlan, RUN_LENGTH } from '../game/run';
+import { Run, lookAnim, biomePlan, RUN_LENGTH } from '../game/run';
 import { WORLDS, GRAND, BIOME_NAMES, worldChoices } from '../data/worlds';
 import { TERRAIN, type Piece } from '../map/tilesets';
 import { ENEMIES } from '../data/enemies';
@@ -125,7 +125,7 @@ export class OverworldScene extends Phaser.Scene {
     // hero stands on the last cleared node (or home)
     const last = s.biomesCleared === 0 ? { x: 58, y: midY + 4 } : this.nodes.find((n) => n.col === s.biomesCleared - 1 && n.key === s.route[s.biomesCleared - 1]) ?? this.nodes.find((n) => n.col === s.biomesCleared - 1) ?? { x: 58, y: midY + 4 };
     this.hero = this.add.sprite(last.x, last.y - 6, 'wood', `players/${s.ranger}/idle_1`).setOrigin(0.5, 1).setDepth(10);
-    this.hero.play(`wood:players/${s.ranger}/idle`);
+    this.hero.play(lookAnim(s, 'idle'));
 
     const cam = this.cameras.main;
     const worldW = 40 + (len + 1) * COL;
@@ -190,7 +190,7 @@ export class OverworldScene extends Phaser.Scene {
     Sfx.play('pickup');
     // hop along to the node
     const tx = img.x, ty = img.y - 6;
-    this.hero.play(`wood:players/${s.ranger}/walk`);
+    this.hero.play(lookAnim(s, 'walk'));
     this.hero.setFlipX(tx < this.hero.x);
     this.cameras.main.pan(tx, this.scale.height / 2, 700, 'Sine.easeInOut');
     this.tweens.add({

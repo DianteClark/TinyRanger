@@ -3,7 +3,7 @@
  * (rects in house_sheet.png). Positions are bottom-center in room pixels.
  */
 export type Station =
-  | `class:${string}` | 'expedition' | 'grand' | 'records' | 'lab' | 'armory' | 'bestiary' | 'settings' | 'ladder' | 'training';
+  | `class:${string}` | 'expedition' | 'grand' | 'records' | 'lab' | 'armory' | 'bestiary' | 'settings' | 'ladder' | 'training' | 'daily';
 
 /**
  * `fp` = floor footprint [left, right, depth] relative to the bottom-centre: it blocks the player and
@@ -37,7 +37,7 @@ export const FLOORS: Floor[] = [
       { f: 4, x: 226, y: 112, fp: [-15, 15, 8], station: 'grand', label: 'Grand Tour board' },
       { f: 0, x: 66, y: 116, fp: [-20, 22, 18], station: 'records', label: 'Records' },
       { f: 1, x: 92, y: 214, fp: [-30, 30, 30] }, // dining table
-      { f: 3, x: 252, y: 172, fp: [-14, 14, 12] }, // fridge
+      { f: 3, x: 252, y: 172, fp: [-14, 14, 12], station: 'daily', label: 'Daily Run (fridge calendar)' }, // fridge
       { f: 9, x: 44, y: 172, fp: [-7, 7, 8] }, // plant
       { f: 8, x: 250, y: 214, fp: [-7, 7, 8] }, // water cooler
       { f: 19, x: 178, y: 186, sub: [0, 16], fp: [-11, 11, 16] }, // poufs: one sprite each so they sort, footprints touch so the cluster is solid
