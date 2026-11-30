@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { safeMargins } from '../core/device';
 import { generateRoom } from '../map/generate';
 import { placeDecor, renderDecor, renderTerrain, type Ctx2D } from '../map/render';
 import { TERRAIN } from '../map/tilesets';
@@ -633,7 +634,9 @@ export class GameScene extends Phaser.Scene {
     const s = Run.s, P = Save.profile;
     s.crystals += 10 + s.tier * 5;
     this.bank(true);
-    P.tiers[s.mode] = Math.max(P.tiers[s.mode] ?? 0, Math.min(TIERS.length - 1, s.tier + 1));
+    const before = P.tiers[s.mode] ?? 0, grandBefore = (P.tiers.expedition ?? 0) >= 3;
+    P.tiers[s.mode] = Math.max(before, Math.min(TIERS.length - 1, s.tier + 1));
+    const news = { newTier: P.tiers[s.mode] > before ? P.tiers[s.mode] : undefined, grand: !grandBefore && (P.tiers.expedition ?? 0) >= 3 };
     const key = `${s.mode}:${s.tier}`;
     P.clears[key] = (P.clears[key] ?? 0) + 1;
     if (!P.classClears.includes(`${s.ranger}:${s.mode}`)) P.classClears.push(`${s.ranger}:${s.mode}`);
@@ -643,7 +646,7 @@ export class GameScene extends Phaser.Scene {
     this.bullets.clearTeam('e', false);
     this.cameras.main.fadeIn(300, 27, 20, 38);
     Music.play('title', 1);
-    this.events.emit('victory');
+    this.events.emit('victory', news);
   }
 
   /** Move this run's crystals into the profile (once). */
@@ -996,7 +999,7 @@ export class GameScene extends Phaser.Scene {
     this.target = this.autoAim(move);
     const near = this.nearest;
     if (Controls.interactPressed && near && !near.used && !this.player.dead) this.interact(near);
-    if (Controls.swapPressed) this.swapWeapon();
+    if (Controls.swapPressed && !this.player.dead) this.swapWeapon();
     if (Controls.skillPressed && !this.player.dead) this.useSkill(move);
     Controls.interactPressed = Controls.swapPressed = Controls.skillPressed = false;
     s.skillCd = Math.max(0, s.skillCd - dt);
@@ -1063,7 +1066,7 @@ export class GameScene extends Phaser.Scene {
         label = lvl >= 3 ? `${w.name} is maxed` : `Upgrade ${w.name} to +${lvl + 1}: ${this.upgradeCost(w)} coins`; color = 0x4fc3ff;
       }
       if (label) {
-        this.labelTxt = this.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100003).setMaxWidth(Math.min(220, this.scale.width - 20));
+        this.labelTxt = this.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100003).setMaxWidth(Math.min(220, this.scale.width - 140));
         const b = this.labelTxt.getTextBounds().local;
         this.labelBg = this.add.graphics().setDepth(100002);
         this.labelBg.fillStyle(0x0d0a14, 0.78).fillRoundedRect(-b.width / 2 - 4, -b.height - 3, b.width + 8, b.height + 5, 3);
@@ -1072,9 +1075,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.labelTxt && this.labelBg) {
       // keep the label fully on screen
-      const cam = this.cameras.main, hw = this.labelTxt.width / 2 + 6;
-      const lx = Phaser.Math.Clamp(this.labelAnchor.x, cam.scrollX + hw, cam.scrollX + this.scale.width - hw);
-      const ly = Math.max(cam.scrollY + this.labelTxt.height + 24, this.labelAnchor.y);
+      // keep the label fully on screen, clear of the notch and the HUD bars
+      const cam = this.cameras.main, hw = this.labelTxt.width / 2 + 4, S = safeMargins(this, 0);
+      const lx = Phaser.Math.Clamp(this.labelAnchor.x, cam.scrollX + S.l + hw, cam.scrollX + this.scale.width - S.r - hw);
+      const ly = Math.max(cam.scrollY + S.t + this.labelTxt.height + 46, this.labelAnchor.y);
       this.labelTxt.setPosition(Math.round(lx), Math.round(ly));
       this.labelBg.setPosition(Math.round(lx), Math.round(ly));
     }

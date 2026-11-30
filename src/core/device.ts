@@ -41,3 +41,9 @@ export async function lockLandscape() {
     await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape');
   } catch { /* not supported (iOS) */ }
 }
+
+/** Safe margins in GAME pixels (insets plus a small breathing gap) for edge-anchored UI. */
+export function safeMargins(scene: { registry: { get(k: string): unknown } }, pad = 6): Insets {
+  const ins = cssInsets(), k = (scene.registry.get('gamePxPerCss') as number) ?? 1;
+  return { l: Math.round(ins.l * k) + pad, r: Math.round(ins.r * k) + pad, t: Math.round(ins.t * k) + pad, b: Math.round(ins.b * k) + pad };
+}

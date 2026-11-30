@@ -5,6 +5,7 @@ import { GameScene } from './scenes/Game';
 import { HudScene } from './scenes/Hud';
 import { HubScene } from './scenes/Hub';
 import { OverworldScene } from './scenes/Overworld';
+import { Sfx } from './core/sfx';
 
 /** Target visible height in game pixels (~17 tiles). Actual height varies a little per device. */
 const TARGET_H = 270;
@@ -50,7 +51,12 @@ window.addEventListener('resize', refit);
 window.visualViewport?.addEventListener('resize', refit);
 window.addEventListener('orientationchange', () => { refit(); setTimeout(refit, 250); setTimeout(refit, 800); });
 // iOS can report stale sizes right after returning to the app
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refit, 100); });
+// and silence audio while the app is in the background
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) setTimeout(refit, 100);
+  const ctx = Sfx.ctx;
+  if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+});
 
 // block pinch / double-tap zoom and long-press menus inside the game
 document.addEventListener('gesturestart', (e) => e.preventDefault());

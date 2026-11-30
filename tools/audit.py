@@ -9,6 +9,37 @@ inset = sys.argv[4] if len(sys.argv) > 4 else ''
 w, rest = vp.split('x'); h, dpr = rest.split('@'); W, H = int(w), int(h)
 Q = f'?events{"&inset=" + inset if inset else ""}'
 
+# For every visible interactive object in every active scene: tap its on-screen centre and
+# check the hit-test lands on it (and that nothing else sits on top of it).
+TAPCHECK = r'''() => {
+  const out = [];
+  const G = window.__game; if (!G) return out;
+  const scenes = G.scene.getScenes(true).slice().reverse(); // top-most scene first
+  const shown = (o) => { for (let p = o; p; p = p.parentContainer) { if (!p.visible || p.alpha === 0 || !p.active) return false; } return true; };
+  const rootSF = (o) => { let r = o; while (r.parentContainer) r = r.parentContainer; return [r.scrollFactorX ?? 1, r.scrollFactorY ?? 1]; };
+  for (const sc of scenes) {
+    if (!sc.input || !sc.input.enabled) continue;
+    const cam = sc.cameras.main;
+    for (const o of sc.input._list) {
+      if (!o.input || !o.input.enabled || !shown(o) || !o.getBounds) continue;
+      if (o.width >= sc.scale.width * 2) continue; // full-screen modal shades
+      const b = o.getBounds(); const [fx, fy] = rootSF(o);
+      const x = (b.centerX - cam.scrollX * fx - cam.x) * cam.zoom, y = (b.centerY - cam.scrollY * fy - cam.y) * cam.zoom;
+      if (x < 0 || y < 0 || x > sc.scale.width || y > sc.scale.height) continue; // scrolled off-screen
+      const ptr = { x, y, worldX: 0, worldY: 0, camera: cam };
+      const hits = sc.input.manager.hitTest(ptr, sc.input._list, cam, []).filter(h => h.width < sc.scale.width * 2 || h === o);
+      const label = (o.parentContainer && o.parentContainer.list.find(c => c.type === 'BitmapText')?.text) || o.type;
+      if (!hits.includes(o)) { out.push(`${sc.scene.key}: "${label}" at ${x|0},${y|0} is not tappable where it is drawn`); continue; }
+      const top = sc.input.sortGameObjects(hits.slice(), ptr)[0];
+      if (top !== o) {
+        const tl = (top.parentContainer && top.parentContainer.list.find(c => c.type === 'BitmapText')?.text) || top.type;
+        out.push(`${sc.scene.key}: "${label}" at ${x|0},${y|0} is covered by "${tl}"`);
+      }
+    }
+  }
+  return out;
+}'''
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
@@ -16,10 +47,13 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         n = [0]
+        taps = []
         async def shot(name, wait=500):
             await pg.wait_for_timeout(wait)
             n[0] += 1
             await pg.screenshot(path=f'{out}/{n[0]:02d}_{name}.png')
+            bad = await pg.evaluate(TAPCHECK)
+            for b_ in bad: taps.append(f'{name}: {b_}')
         ev = pg.evaluate
         scene = lambda k: f"window.__game.scene.getScene('{k}')"
         # fresh profile with some progress so menus have content
@@ -58,8 +92,13 @@ async def main():
         await shot('map_preview')
         await ev(f"() => {{ const s = window.__run.s; s.biomesCleared = 3; s.route = ['wood','cave','vulcano']; s.hp = 3; s.coins = 245; {scene('overworld')}.scene.restart(); }}")
         await shot('map_mid', 1200)
+        # tier picker with a saved run (continue / abandon)
+        await ev(f"() => {scene('overworld')}.scene.start('hub', {{floor: 1}})"); await pg.wait_for_timeout(1200)
+        await ev(f"() => {{ const h = {hub}; h.expeditionMenu(); }}")
+        await shot('hub_expedition_saved')
+        await ev(f"() => {{ const h = {hub}; h.children.list.filter(o => o.depth >= 5000).forEach(o => o.destroy()); h.modalOpen = false; }}")
         # title with continue
-        await ev(f"() => {scene('overworld')}.scene.start('title')")
+        await ev(f"() => {hub}.scene.start('title')")
         await pg.wait_for_timeout(900); await pg.mouse.click(W // 2, H // 2)
         await shot('title_continue', 600)
         # grand tour map
@@ -112,6 +151,7 @@ async def main():
         # portrait overlay
         await pg.set_viewport_size({'width': H, 'height': W})
         await shot('portrait', 600)
+        print('TAP PROBLEMS:\n' + '\n'.join(taps) if taps else 'all tap targets OK')
         print('\n'.join(errs) or 'no errors')
         await b.close()
 

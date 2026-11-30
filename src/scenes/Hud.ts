@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { applySettings } from './Hub';
+import { TIERS } from '../data/tiers';
 import { Controls } from '../game/controls';
 import { Run, newRun } from '../game/run';
 import { RARITY_COLORS } from '../data/weapons';
@@ -98,11 +100,21 @@ export class HudScene extends Phaser.Scene {
     this.input.on('pointerupoutside', this.onUp, this);
 
     this.scale.on('resize', this.layout, this);
+    const onHide = () => {
+      if (!document.hidden) return;
+      const gs = this.game2;
+      if (!this.overlay && gs?.scene.isActive() && !gs.player?.dead && !(gs as unknown as { paused?: boolean }).paused) this.showPause();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onHide));
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
     this.hookGame();
     this.layout();
     if (!Save.profile.tutorial && this.touch) this.tutorial();
   }
+
+  private tutorialItems: Phaser.GameObjects.Components.Visible[] = [];
+  private setTutorialVisible(v: boolean) { for (const o of this.tutorialItems) o.setVisible(v); }
 
   /** First-run control hints: pulsing hand icons over the joystick and fire zones. */
   private tutorial() {
@@ -120,7 +132,8 @@ export class HudScene extends Phaser.Scene {
     const c = mk(this.skillBtn.x, this.skillBtn.y, '');
     const ct = this.add.bitmapText(this.skillBtn.x, this.skillBtn.y - 26, 'pixel', 'Skill').setOrigin(0.5, 1).setDepth(30);
     this.tweens.add({ targets: a, x: a.x + 14, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const clear = () => { [a, b, c, ct].forEach((o) => this.tweens.add({ targets: o, alpha: 0, duration: 300, onComplete: () => o.destroy() })); Save.profile.tutorial = true; Save.saveProfile(); };
+    this.tutorialItems = [a, b, c, ct];
+    const clear = () => { this.tutorialItems = []; [a, b, c, ct].forEach((o) => this.tweens.add({ targets: o, alpha: 0, duration: 300, onComplete: () => o.destroy() })); Save.profile.tutorial = true; Save.saveProfile(); };
     this.time.delayedCall(9000, clear);
   }
 
@@ -178,10 +191,10 @@ export class HudScene extends Phaser.Scene {
     return c.visible && (p.x - c.x) ** 2 + (p.y - c.y) ** 2 < r * r;
   }
 
-  private onDown(p: Phaser.Input.Pointer) {
+  private onDown(p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[] = []) {
     Sfx.unlock();
     void lockLandscape();
-    if (this.overlay) return;
+    if (this.overlay || over.length) return;
     if (this.inCircle(p, this.pauseBtn, 16)) { this.showPause(); return; }
     if (this.inCircle(p, this.swapBtn, 22)) { Controls.swapPressed = true; this.press(this.swapBtn); return; }
     if (this.inCircle(p, this.skillBtn, 24)) { Controls.skillPressed = true; this.press(this.skillBtn); return; }
@@ -377,6 +390,7 @@ export class HudScene extends Phaser.Scene {
       items.push(bg, t, hit);
     });
     this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
+    this.setTutorialVisible(false);
     this.overlay.setAlpha(0);
     this.tweens.add({ targets: this.overlay, alpha: 1, duration: 200 });
   }
@@ -384,6 +398,7 @@ export class HudScene extends Phaser.Scene {
   private closeOverlay() {
     this.overlay?.destroy();
     this.overlay = undefined;
+    this.setTutorialVisible(true);
   }
 
   private onBoss(b: Boss | null) {
@@ -434,6 +449,7 @@ export class HudScene extends Phaser.Scene {
       items.push(card);
     });
     this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
+    this.setTutorialVisible(false);
     Sfx.play('levelUp');
   }
 
@@ -441,9 +457,14 @@ export class HudScene extends Phaser.Scene {
     if (this.game2.player?.dead) return;
     this.scene.pause('game');
     const r = Run.s;
+    const soundOn = Save.profile.settings.sfx || Save.profile.settings.music;
     this.panel([{ text: 'Paused', scale: 2 }, { text: `${BIOME_NAMES[r.biome] ?? r.biome}  ${r.biomesCleared + 1}-${r.roomIdx + 1}     Kills ${r.kills}     Coins ${r.coins}`, color: 0xb8b0c8 }], [
       { label: 'Resume', cb: () => { this.closeOverlay(); this.scene.resume('game'); } },
-      { label: Sfx.muted ? 'Sound on' : 'Sound off', cb: () => { Sfx.muted = !Sfx.muted; Music.setMuted(Sfx.muted); this.closeOverlay(); this.showPause(); } },
+      { label: soundOn ? 'Sound off' : 'Sound on', cb: () => {
+        // same switches as the Settings menu, so the choice sticks
+        const st = Save.profile.settings; st.sfx = st.music = !soundOn; Save.saveProfile(); applySettings();
+        this.closeOverlay(); this.showPause();
+      } },
       { label: 'Save & home', cb: () => { this.closeOverlay(); Save.saveRun(Run.s); this.goHome(); } },
     ]);
   }
@@ -468,7 +489,7 @@ export class HudScene extends Phaser.Scene {
     ]);
   }
 
-  private showVictory() {
+  private showVictory(news: { newTier?: number; grand?: boolean } = {}) {
     const s = Run.s;
     const mins = Math.floor(s.time / 60), secs = Math.floor(s.time % 60);
     this.panel([
@@ -476,7 +497,9 @@ export class HudScene extends Phaser.Scene {
       { text: `${s.mode === 'grand' ? 'Grand Tour' : 'Expedition'} cleared on tier ${s.tier + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
-      { text: s.tier + 1 < 10 ? `Tier ${s.tier + 2} unlocked!` : 'You are a legend.', color: 0x8fd14f },
+      ...(news.grand ? [{ text: 'Grand Tour unlocked! (Kitchen, 2F)', color: 0xffe14d }] : []),
+      ...(news.newTier !== undefined ? [{ text: `Tier ${news.newTier + 1} unlocked!`, color: 0x8fd14f }] : []),
+      ...(s.tier === TIERS.length - 1 ? [{ text: 'You are a legend.', color: 0x8fd14f }] : []),
     ], [{ label: 'Home', cb: () => { this.closeOverlay(); this.goHome(); } }]);
   }
 

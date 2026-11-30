@@ -1,4 +1,5 @@
-import { STARTER, WEAPONS } from '../data/weapons';
+import { STARTER, WEAPONS, weaponById } from '../data/weapons';
+import { BIOME_NAMES } from '../data/worlds';
 import { classById } from '../data/classes';
 import { Save } from '../core/save';
 
@@ -74,3 +75,28 @@ export const DEBUG = {
   play: q.has('play') || q.has('bot'),
   biome: q.get('biome'),
 };
+
+/** Load the saved run, repairing missing fields; returns null (and clears it) if it can't be used. */
+export function loadSavedRun(): RunState | null {
+  const r = Save.loadRun() as Partial<RunState> | null;
+  if (!r || typeof r !== 'object' || Array.isArray(r)) { if (r) Save.clearRun(); return null; }
+  try {
+    const d = newRun(r.ranger && classById.has(r.ranger) ? r.ranger : 'blu', r.mode === 'grand' ? 'grand' : 'expedition', r.tier ?? 0, r.seed ?? 1);
+    const s = { ...d, ...r } as RunState;
+    s.weapons = (s.weapons ?? []).filter((w) => weaponById.has(w));
+    if (!s.weapons.length) s.weapons = [STARTER];
+    s.cur = Math.min(Math.max(0, s.cur | 0), s.weapons.length - 1);
+    if (!BIOME_NAMES[s.biome]) { s.biome = 'wood'; s.atMap = true; }
+    if (!Array.isArray(s.plan) || !s.plan.length) s.plan = biomePlan(s.biomesCleared);
+    s.roomIdx = Math.min(Math.max(0, s.roomIdx | 0), s.plan.length - 1);
+    if (!Array.isArray(s.route)) s.route = [];
+    if (!(s.hp > 0)) { Save.clearRun(); return null; }
+    return s;
+  } catch {
+    Save.clearRun();
+    return null;
+  }
+}
+
+/** Short human description of a saved run, e.g. "Grand Tour, biome 3". */
+export const runLabel = (r: RunState) => `${r.mode === 'grand' ? 'Grand Tour' : 'Expedition'}, biome ${r.biomesCleared + 1}`;

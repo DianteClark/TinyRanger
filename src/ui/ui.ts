@@ -40,8 +40,16 @@ export function panelBg(scene: Phaser.Scene, w: number, h: number, title?: strin
   return items;
 }
 
+/** Pin a UI tree to the screen. Phaser hit-tests each child with its OWN scroll factor
+ *  (container scroll factor only affects rendering), so nested children must be set too. */
+export function pinToScreen(o: Phaser.GameObjects.GameObject) {
+  const s = o as unknown as { setScrollFactor?: (x: number, y?: number) => unknown; list?: Phaser.GameObjects.GameObject[] };
+  s.setScrollFactor?.(0, 0);
+  if (s.list) for (const c of s.list) pinToScreen(c);
+}
+
 /** Dimmed full-screen modal with a centered panel. Returns the container and a close function. */
-export function modal(scene: Phaser.Scene, w: number, h: number, title: string, build: (c: Phaser.GameObjects.Container, w: number, h: number) => void, onClose?: () => void) {
+export function modal(scene: Phaser.Scene, w: number, h: number, title: string, build: (c: Phaser.GameObjects.Container, w: number, h: number) => void, onClose?: () => void, animate = true) {
   const W = scene.scale.width, H = scene.scale.height;
   const root = scene.add.container(W / 2, H / 2).setDepth(5000).setScrollFactor(0);
   const shade = scene.add.rectangle(0, 0, W * 3, H * 3, 0x0d0a14, 0.72).setInteractive();
@@ -53,8 +61,15 @@ export function modal(scene: Phaser.Scene, w: number, h: number, title: string, 
   const close = () => { root.destroy(); onClose?.(); };
   const x = button(scene, w / 2 - 12, -h / 2 + 12, 16, 14, 'x', close);
   root.add(x);
-  root.setScale(0.9).setAlpha(0);
-  scene.tweens.add({ targets: root, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+  pinToScreen(root);
+  // menus that rebuild their body (paging, buying) add children later: keep them pinned
+  const repin = () => { if (root.active) pinToScreen(root); };
+  scene.events.on('preupdate', repin);
+  root.once('destroy', () => scene.events.off('preupdate', repin));
+  if (animate) {
+    root.setScale(0.9).setAlpha(0);
+    scene.tweens.add({ targets: root, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+  }
   return { root, body, close };
 }
 

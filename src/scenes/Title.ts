@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
 import { Save } from '../core/save';
-import { Run } from '../game/run';
+import { Run, loadSavedRun } from '../game/run';
 import { button } from '../ui/ui';
-import { lockLandscape } from '../core/device';
+import { lockLandscape, safeMargins } from '../core/device';
 import { generateRoom } from '../map/generate';
 import { placeDecor, renderDecor, renderTerrain, type Ctx2D } from '../map/render';
 import { TERRAIN } from '../map/tilesets';
@@ -42,23 +42,29 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: title, y: title.y - 3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const tap = this.add.bitmapText(W / 2, H * 0.8, 'pixel', 'Tap to start').setOrigin(0.5).setScale(2);
     this.tweens.add({ targets: tap, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
+    // edge text respects notch / rounded corners / home indicator
+    const S = safeMargins(this);
     if (Save.profile.crystals) {
-      const ct = this.add.bitmapText(W - 8, 8, 'pixel', String(Save.profile.crystals)).setOrigin(1, 0).setTint(0xd8a8ff);
-      this.add.image(W - 14 - ct.width, 12, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
+      const ct = this.add.bitmapText(W - S.r, S.t, 'pixel', String(Save.profile.crystals)).setOrigin(1, 0).setTint(0xd8a8ff);
+      this.add.image(W - S.r - 6 - ct.width, S.t + 4, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
     }
-    this.add.bitmapText(6, H - 13, 'pixel', 'Art by Alb_Pixel').setTint(0x8a8498);
-    this.add.bitmapText(W - 6, H - 13, 'pixel', 'v1.0').setOrigin(1, 0).setTint(0x8a8498);
+    this.add.bitmapText(S.l, H - S.b - 7, 'pixel', 'Art by Alb_Pixel').setTint(0x8a8498);
+    this.add.bitmapText(W - S.r, H - S.b - 7, 'pixel', 'v1.0').setOrigin(1, 0).setTint(0x8a8498);
+    this.cameras.main.fadeIn(300, 20, 15, 30);
 
+    let leaving = false;
     const go = (fn: () => void) => {
-      this.cameras.main.fadeOut(300, 27, 20, 38);
+      if (leaving) return; // double taps would start the next scene twice
+      leaving = true;
+      this.cameras.main.fadeOut(300, 20, 15, 30);
       this.cameras.main.once('camerafadeoutcomplete', fn);
     };
     const showMenu = () => {
       tap.destroy();
-      const saved = Save.loadRun();
+      const saved = loadSavedRun();
       const y = H * 0.8;
       if (saved) {
-        this.add.existing(button(this, W / 2 - 64, y, 116, 22, `Continue F${saved.depth + 1}`, () => go(() => { Run.s = saved; this.scene.start(saved.atMap ? 'overworld' : 'game', { fresh: false }); }), { color: 0x2f5a3a }));
+        this.add.existing(button(this, W / 2 - 64, y, 116, 22, 'Continue run', () => go(() => { Run.s = saved; this.scene.start(saved.atMap ? 'overworld' : 'game', { fresh: false }); }), { color: 0x2f5a3a }));
         this.add.existing(button(this, W / 2 + 64, y, 116, 22, 'Tiny House', () => go(() => this.scene.start('hub'))));
       } else this.add.existing(button(this, W / 2, y, 140, 22, 'Play', () => go(() => this.scene.start('hub')), { color: 0x2f5a3a }));
     };

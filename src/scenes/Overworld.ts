@@ -7,8 +7,8 @@ import { BOSSES } from '../data/bosses';
 import { Save } from '../core/save';
 import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
-import { lockLandscape } from '../core/device';
-import { button, modal, fadeTo } from '../ui/ui';
+import { lockLandscape, safeMargins } from '../core/device';
+import { button, modal, fadeTo, pinToScreen } from '../ui/ui';
 
 const COL = 84;
 
@@ -16,6 +16,8 @@ export class OverworldScene extends Phaser.Scene {
   private nodes: { key: string; x: number; y: number; col: number; img: Phaser.GameObjects.Image; state: 'done' | 'choice' | 'future' | 'next' }[] = [];
   private hero!: Phaser.GameObjects.Sprite;
   private busy = false;
+  private modalOpen = false;
+  private dragged = 0;
 
   constructor() {
     super('overworld');
@@ -24,6 +26,8 @@ export class OverworldScene extends Phaser.Scene {
   init() {
     this.nodes = [];
     this.busy = false;
+    this.modalOpen = false;
+    this.dragged = 0;
   }
 
   /** Small island icon drawn from a biome's own tileset (plateau top + cliff face + a decoration). */
@@ -108,7 +112,10 @@ export class OverworldScene extends Phaser.Scene {
         this.add.graphics().fillStyle(0x0d0a14, 0.55).fillRoundedRect(Math.round(nx - lb.width / 2 - 3), ys[i] + 20, Math.round(lb.width + 6), Math.round(lb.height + 3), 3).setDepth(-0.5);
         lab.setDepth(1);
         if (st === 'done') this.add.bitmapText(nx + 14, ys[i] - 18, 'pixel', 'v').setTint(0x8fd14f);
-        img.on('pointerup', () => { if (st === 'choice' || st === 'next') this.preview(k, img); else Sfx.play('noEnergy', { vol: 0.4 }); });
+        img.on('pointerup', () => {
+          if (this.dragged > 8 || this.busy || this.modalOpen) return; // a scroll drag, not a tap
+          if (st === 'choice' || st === 'next') this.preview(k, img); else Sfx.play('noEnergy', { vol: 0.4 });
+        });
         this.nodes.push({ key: k, x: nx, y: ys[i], col, img, state: st });
       });
       if (!route) this.add.bitmapText(x, 16, 'pixel', WORLDS[col].name.replace('The ', '')).setOrigin(0.5, 0).setTint(col === s.biomesCleared ? 0xffffff : 0x6a7a8e).setScrollFactor(1, 0);
@@ -122,24 +129,33 @@ export class OverworldScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     const worldW = 40 + (len + 1) * COL;
-    cam.setBounds(0, 0, Math.max(W, worldW), H);
-    cam.scrollX = Phaser.Math.Clamp(last.x + COL - W / 2, 0, Math.max(0, worldW - W));
+    // keep the map clear of the notch at both ends of the scroll range
+    const SM = safeMargins(this, 0);
+    const minX = -SM.l, maxX = Math.max(minX, worldW + SM.r - W);
+    cam.setBounds(minX, 0, maxX - minX + W, H);
+    cam.scrollX = Phaser.Math.Clamp(last.x + COL - W / 2, minX, maxX);
     // drag to scroll long routes
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (p.isDown) cam.scrollX = Phaser.Math.Clamp(cam.scrollX - (p.x - p.prevPosition.x), 0, Math.max(0, worldW - W)); });
-    this.input.on('pointerdown', () => { Sfx.unlock(); void lockLandscape(); });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!p.isDown || this.modalOpen || this.busy) return;
+      this.dragged += Math.abs(p.x - p.prevPosition.x);
+      cam.scrollX = Phaser.Math.Clamp(cam.scrollX - (p.x - p.prevPosition.x), minX, maxX);
+    });
+    this.input.on('pointerdown', () => { this.dragged = 0; Sfx.unlock(); void lockLandscape(); });
 
     // header
     const hdr = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
     const hg = this.add.graphics().fillStyle(0x140f1e, 0.7).fillRect(0, 0, W, 14);
     const modeName = s.mode === 'grand' ? 'Grand Tour' : 'Expedition';
-    const info = this.add.bitmapText(6, 3, 'pixel', `${modeName}  Tier ${s.tier + 1}   HP ${s.hp}/${s.maxHp}   Coins ${s.coins}   Biome ${s.biomesCleared + 1}/${len}`).setTint(0xe8e8f0);
-    const hint = this.add.bitmapText(W - 6, 3, 'pixel', s.mode === 'grand' ? 'Tap the next biome' : 'Choose your path').setOrigin(1, 0).setTint(0xffe14d);
+    const S = safeMargins(this);
+    const info = this.add.bitmapText(S.l, 3, 'pixel', `${modeName}  Tier ${s.tier + 1}   HP ${s.hp}/${s.maxHp}   Coins ${s.coins}   Biome ${s.biomesCleared + 1}/${len}`).setTint(0xe8e8f0);
+    const hint = this.add.bitmapText(W - S.r, 3, 'pixel', s.mode === 'grand' ? 'Tap the next biome' : 'Choose your path').setOrigin(1, 0).setTint(0xffe14d);
     // narrow screens: compact header, and drop the hint if it still doesn't fit
-    if (info.width + hint.width + 18 > W) info.setText(`T${s.tier + 1}  HP ${s.hp}/${s.maxHp}  Coins ${s.coins}  ${s.biomesCleared + 1}/${len}`);
-    if (info.width + hint.width + 18 > W) hint.setVisible(false);
+    if (info.width + hint.width + S.l + S.r + 12 > W) info.setText(`T${s.tier + 1}  HP ${s.hp}/${s.maxHp}  Coins ${s.coins}  ${s.biomesCleared + 1}/${len}`);
+    if (info.width + hint.width + S.l + S.r + 12 > W) hint.setVisible(false);
     hdr.add([hg, info, hint]);
     this.tweens.add({ targets: hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    hdr.add(button(this, W - 44, H - 14, 80, 18, 'Save & home', () => { Save.saveRun(s); fadeTo(this, 'hub'); }));
+    hdr.add(button(this, W - S.r - 40, H - S.b - 10, 80, 18, 'Save & home', () => { if (this.busy) return; Save.saveRun(s); fadeTo(this, 'hub'); }));
+    pinToScreen(hdr);
     s.atMap = true;
     Save.saveRun(s);
     cam.fadeIn(300, 20, 15, 30);
@@ -151,6 +167,7 @@ export class OverworldScene extends Phaser.Scene {
     const pool = ENEMIES.filter((e) => e.pack === key);
     const boss = BOSSES[key];
     const seen = Save.profile.bosses.includes(boss?.id ?? '');
+    this.modalOpen = true;
     const m = modal(this, 260, 150, BIOME_NAMES[key] ?? key, (c, _w, h) => {
       const top = -h / 2 + 30;
       c.add(this.add.bitmapText(0, top, 'pixel', `${pool.length} kinds of enemies`).setOrigin(0.5).setTint(0xb8b0c8));
@@ -164,7 +181,7 @@ export class OverworldScene extends Phaser.Scene {
       });
       c.add(this.add.bitmapText(0, top + 56, 'pixel', boss ? `Boss: ${seen ? boss.name : '???'}` : '').setOrigin(0.5).setTint(0xff6b6b));
       c.add(button(this, 0, h / 2 - 18, 110, 20, 'Enter', () => { m.close(); this.enter(key, img); }, { color: 0x2f5a3a }));
-    });
+    }, () => { this.modalOpen = false; });
   }
 
   private enter(key: string, img: Phaser.GameObjects.Image) {
