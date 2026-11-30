@@ -39,6 +39,8 @@ export class HubScene extends Phaser.Scene {
   private modalOpen = false;
   private crystalsTxt!: Phaser.GameObjects.BitmapText;
   private crystalIcon?: Phaser.GameObjects.Image;
+  private guideHint?: Phaser.GameObjects.BitmapText;
+  private guideBg?: Phaser.GameObjects.Graphics;
   private ell = { cx: 0, cy: 0, rx: 0, ry: 0 };
   private stepT = 0;
 
@@ -50,6 +52,7 @@ export class HubScene extends Phaser.Scene {
     this.floor = data?.floor ?? 0;
     this.placed = [];
     this.stations = [];
+    this.guideHint = undefined; this.guideBg = undefined;
     this.near = null;
     this.modalOpen = false;
     this.stick.id = -1;
@@ -121,6 +124,7 @@ export class HubScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.12, 0.12, 0, 10);
 
     this.buildUi();
+    this.guide();
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,E,SPACE') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.on('pointerdown', this.onDown, this);
@@ -154,6 +158,38 @@ export class HubScene extends Phaser.Scene {
     this.ui.add([g, ci, this.crystalsTxt, fl, home, this.actBtn, this.stickG]);
     pinToScreen(this.ui);
     if (!isTouch()) this.actBtn.setVisible(false);
+  }
+
+  /** What a newer player should do next, or null: their first run, then their first Lab upgrade. */
+  private nextGoal(): { floor: number; station: Station; here: string; away: string } | null {
+    const P = Save.profile;
+    if (P.stats.runs === 0) return { floor: 1, station: 'expedition', here: 'Use the Expedition map to start your first run', away: 'Climb the ladder up to the Kitchen to start an Expedition' };
+    const cheapest = Math.min(...LAB.map((u) => u.costs[0]));
+    if (Object.keys(P.lab).length === 0 && P.crystals >= cheapest) return { floor: 2, station: 'lab', here: 'Spend your crystals on upgrades at a Lab pod', away: 'You have crystals to spend: climb to the Lab (3F)' };
+    return null;
+  }
+
+  /** Guidance for newer players: an arrow over what to use next and one line of help. */
+  private guide() {
+    const goal = this.nextGoal();
+    if (!goal) return;
+    const W = this.scale.width, H = this.scale.height;
+    const S = { b: Math.round(cssInsets().b * (this.registry.get('gamePxPerCss') ?? 1)) + 5 };
+    const here = this.floor === goal.floor;
+    const target = this.stations.find((s) => s.station === (here ? goal.station : 'ladder'));
+    const hint = this.guideHint = this.add.bitmapText(Math.floor(W / 2), H - S.b - 8, 'pixel', here ? goal.here : goal.away).setOrigin(0.5, 1).setTint(0xffe14d).setScrollFactor(0).setDepth(4200).setMaxWidth(W - 150).setCenterAlign();
+    const hb = hint.getTextBounds().local;
+    this.guideBg = this.add.graphics().setScrollFactor(0).setDepth(4199).fillStyle(0x140f1e, 0.8).fillRoundedRect(Math.floor(W / 2 - hb.width / 2 - 6), H - S.b - 8 - hb.height - 4, Math.round(hb.width + 12), Math.round(hb.height + 7), 4);
+    this.tweens.add({ targets: hint, alpha: 0.6, duration: 800, yoyo: true, repeat: -1 });
+    if (isTouch() && this.floor === 0 && Save.profile.stats.runs === 0) {
+      const mv = this.add.bitmapText(Math.floor(W * 0.22), Math.round(H * 0.62), 'pixel', 'Drag here\nto move').setOrigin(0.5).setCenterAlign().setScrollFactor(0).setDepth(4200).setAlpha(0.8);
+      this.time.delayedCall(6000, () => this.tweens.add({ targets: mv, alpha: 0, duration: 600, onComplete: () => mv.destroy() }));
+    }
+    if (!target) return;
+    const ref = target.ref?.spr;
+    const ay = ref ? ref.y - ref.height - 8 : target.y - 20; // ladder: right on top of its rails
+    const arrow = this.add.triangle(target.x, ay, 0, 0, 14, 0, 7, 10, 0xffe14d).setDepth(3500).setStrokeStyle(2, 0x140f1e);
+    this.tweens.add({ targets: arrow, y: ay - 5, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   private toast(text: string) {
@@ -289,7 +325,8 @@ export class HubScene extends Phaser.Scene {
     this.move.reset(); this.stick.id = -1; this.stickG.clear();
     if (!refresh) Sfx.play('chest', { vol: 0.5, rate: 1.4 });
     const W = this.scale.width, H = this.scale.height;
-    const m = modal(this, Math.min(w, W - 16), Math.min(h, H - 12), title, build, () => { this.modalOpen = false; }, !refresh);
+    this.guideHint?.setVisible(false); this.guideBg?.setVisible(false); // guidance hides under popups
+    const m = modal(this, Math.min(w, W - 16), Math.min(h, H - 12), title, build, () => { this.modalOpen = false; this.guideHint?.setVisible(true); this.guideBg?.setVisible(true); }, !refresh);
     return m;
   }
 
@@ -297,13 +334,14 @@ export class HubScene extends Phaser.Scene {
     const m = this.open(180, 40 + FLOORS.length * 22, 'Ladder', (c, _w, h) => {
       FLOORS.forEach((f, i) => {
         const cur = i === this.floor;
-        c.add(button(this, 0, -h / 2 + 34 + i * 22, 150, 18, `${i + 1}F  ${f.name}${cur ? '  (here)' : ''}`, () => {
+        const suggest = this.nextGoal()?.floor === i && !cur;
+        c.add(button(this, 0, -h / 2 + 34 + i * 22, 150, 18, `${i + 1}F  ${f.name}${cur ? '  (here)' : suggest ? '  - start here' : ''}`, () => {
           m.close();
           if (cur) return;
           Sfx.play('stairs');
           this.cameras.main.fadeOut(220, 20, 15, 30);
           this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ floor: i }));
-        }, { color: cur ? 0x3d3352 : undefined }));
+        }, { color: cur ? 0x3d3352 : suggest ? 0x2f5a3a : undefined }));
       });
     });
   }
@@ -344,6 +382,11 @@ export class HubScene extends Phaser.Scene {
       line(c.skillDesc, 0xe8e8f0, 4);
       const btnY = h / 2 - 16;
       if (owned) {
+        // which runs this ranger has beaten
+        const exp = P.classClears.includes(`${id}:expedition`), gr = P.classClears.includes(`${id}:grand`);
+        const a = this.add.bitmapText(-4, btnY - 18, 'pixel', `Expedition ${exp ? 'cleared' : 'not yet'}`).setOrigin(1, 0.5).setTint(exp ? 0x8fd14f : 0x6a6478);
+        const b = this.add.bitmapText(4, btnY - 18, 'pixel', `Grand Tour ${gr ? 'cleared' : 'not yet'}`).setOrigin(0, 0.5).setTint(gr ? 0xffe14d : 0x6a6478);
+        body.add([a, b]);
         const sel = P.lastClass === id;
         body.add(button(this, 0, btnY, 120, 20, sel ? 'Selected' : 'Choose this ranger', () => {
           P.lastClass = id; Save.saveProfile(); Sfx.play('levelUp');

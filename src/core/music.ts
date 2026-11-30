@@ -101,7 +101,7 @@ class MusicEngine {
     if (!this.out) {
       this.out = ctx.createGain();
       this.out.gain.value = this.muted ? 0 : this.volume;
-      this.out.connect(ctx.destination);
+      this.out.connect(Sfx.bus ?? ctx.destination);
       const n = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
       const d = n.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

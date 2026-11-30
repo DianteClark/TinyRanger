@@ -22,7 +22,7 @@ const NAMES: Record<string, string[]> = {
   underwater: ['Jellyfish', 'Shark', 'Swordfish', 'Puffer', 'Diver', 'Angler', 'Harpooner', 'Crab', 'Eel', 'Sea Turtle', 'Sub Drone', 'Squid', 'Leviathan'],
   pirates_cave: ['Deckhand', 'Gunner', 'Musketeer', 'Cutlass', 'Parrot', 'Sea Dog', 'Bomb Pirate', 'Captain', 'Cave Croc', 'Shark Pup'],
   lost_world: ['Raptor', 'Dino Pup', 'Mantis', 'Bug Mage', 'Flytrap', 'Axolotl', 'Spike Dino', 'Fire Dino', 'Fern Beast', 'Rex', 'Bone Crawler', 'Ptero'],
-  castle: ['Knight', 'Fencer', 'Royal Guard', 'Champion', 'Turret', 'Gunner', 'Ghost', 'Wizard Orb', 'Specter', 'Armor', 'Tentacle Horror'],
+  castle: ['Knight', 'Fencer', 'Royal Guard', 'Champion', 'Turret', 'Horned Brute', 'Castle Ghost', 'Wizard Orb', 'Specter', 'Armor', 'Tentacle Horror'],
   void_realm: ['Void Trooper', 'Shield Bearer', 'Bomber', 'Laser Unit', 'Heavy Trooper', 'Void Hound', 'Flame Hound', 'Tank', 'Void Gunner', 'Void Colossus'],
   city: ['Street Punk', 'Shotgun Thug', 'Rifle Cop', 'Grenadier', 'Mech Fist', 'Rat', 'Stray Dog', 'Junk Hound', 'War Drone'],
   christmas: ['Elf Gunner', 'Snowman', 'Reindeer', 'Gift Mimic', 'Nutcracker', 'Gingerbread', 'Krampus', 'Tree Mimic', 'Santa Bot'],
@@ -34,7 +34,7 @@ const BOSS_NAMES: Record<string, [string, string]> = {
   mountain: ['Granite King', 'Old Mountain'], peak: ['Storm Ram', 'Windborne'], vulcano: ['Magma Lord', 'Molten Heart'],
   frosty_forest: ['Frost Jarl', 'Winter King'], ice_crystal_peak: ['Crystal Titan', 'Frozen Sovereign'], jungle: ['Temple Colossus', 'Jungle God'],
   underwater: ['Abyss Leviathan', 'Terror of the Deep'], pirates_cave: ['Captain Goldtooth', 'Scourge of the Seas'], lost_world: ['Tyrant Rex', 'King of Bones'],
-  castle: ['The Dread Knight', 'Keeper of the Keep'], void_realm: ['Void Colossus', 'The End of All'], city: ['Mecha Boss', 'Ruler of the Streets'],
+  castle: ['The Dread Knight', 'Keeper of the Keep'], void_realm: ['Void Colossus', 'The End of All'], city: ['Mecha Mayor', 'Ruler of the Streets'],
   christmas: ['Krampus Prime', 'Bringer of Coal'], halloween: ['Pumpkin King', 'Lord of Hallows'],
 };
 

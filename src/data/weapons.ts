@@ -38,16 +38,19 @@ export const RARITY_COLORS = [0xe8e8e8, 0x8fd14f, 0x4fb3ff, 0xc86bff, 0xffa33a];
 
 type Arche = Omit<WeaponDef, 'id' | 'name' | 'cat' | 'pack' | 'frame' | 'rarity' | 'element'>;
 
+// Base damage per second by type (before rarity): pistol 13 (free), smg 20, rifle 22, shotgun 26 (all
+// pellets, up close), sniper 18 (+pierce, 25% crit), heavy 27 (drains energy), launcher 15 (+splash),
+// melee 26 (short reach), crossbow 18, bow 17. Types trade power for range, cost and risk.
 const ARCHE: Record<Category, Arche> = {
-  pistol: { dmg: 3, rate: 4, energy: 0, speed: 260, spread: 5, pellets: 1, pierce: 0, bounce: 0, life: 0.9, auto: false, bullet: 'pistol', knock: 40, shake: 0.6, recoil: 2, crit: 0.05, sfx: 'pistol' },
+  pistol: { dmg: 3.3, rate: 4, energy: 0, speed: 260, spread: 5, pellets: 1, pierce: 0, bounce: 0, life: 0.9, auto: false, bullet: 'pistol', knock: 40, shake: 0.6, recoil: 2, crit: 0.05, sfx: 'pistol' },
   smg: { dmg: 2, rate: 10, energy: 1, speed: 280, spread: 11, pellets: 1, pierce: 0, bounce: 0, life: 0.75, auto: true, bullet: 'smg', knock: 20, shake: 0.4, recoil: 1, crit: 0.04, sfx: 'smg' },
-  rifle: { dmg: 4, rate: 6.5, energy: 1, speed: 330, spread: 4, pellets: 1, pierce: 0, bounce: 0, life: 1, auto: true, bullet: 'rifle', knock: 35, shake: 0.6, recoil: 2, crit: 0.08, sfx: 'rifle' },
-  shotgun: { dmg: 3, rate: 1.6, energy: 2, speed: 250, spread: 30, pellets: 5, pierce: 0, bounce: 0, life: 0.45, auto: false, bullet: 'shotgun', knock: 70, shake: 2.2, recoil: 4, crit: 0.05, sfx: 'shotgun' },
-  sniper: { dmg: 16, rate: 1.1, energy: 3, speed: 520, spread: 0, pellets: 1, pierce: 2, bounce: 0, life: 1.2, auto: false, bullet: 'sniper', knock: 110, shake: 2.6, recoil: 5, crit: 0.25, sfx: 'sniper' },
-  heavy: { dmg: 5, rate: 12, energy: 1, speed: 300, spread: 14, pellets: 1, pierce: 0, bounce: 0, life: 0.8, auto: true, bullet: 'heavy', knock: 45, shake: 1.2, recoil: 2, crit: 0.04, sfx: 'heavy' },
-  launcher: { dmg: 14, rate: 0.9, energy: 4, speed: 180, spread: 2, pellets: 1, pierce: 0, bounce: 0, life: 1.2, auto: false, bullet: 'rocket', knock: 140, shake: 3, recoil: 6, crit: 0.05, sfx: 'launcher', explode: 30 },
-  melee: { dmg: 9, rate: 2.6, energy: 0, speed: 0, spread: 0, pellets: 1, pierce: 99, bounce: 0, life: 0.15, auto: true, bullet: 'slash', knock: 120, shake: 1.2, recoil: 0, crit: 0.12, sfx: 'melee', reach: 26 },
-  crossbow: { dmg: 10, rate: 1.7, energy: 1, speed: 380, spread: 1, pellets: 1, pierce: 1, bounce: 0, life: 1, auto: false, bullet: 'arrow', knock: 80, shake: 1, recoil: 3, crit: 0.18, sfx: 'bow' },
+  rifle: { dmg: 3.4, rate: 6.5, energy: 1, speed: 330, spread: 4, pellets: 1, pierce: 0, bounce: 0, life: 1, auto: true, bullet: 'rifle', knock: 35, shake: 0.6, recoil: 2, crit: 0.08, sfx: 'rifle' },
+  shotgun: { dmg: 3.25, rate: 1.6, energy: 2, speed: 250, spread: 30, pellets: 5, pierce: 0, bounce: 0, life: 0.45, auto: false, bullet: 'shotgun', knock: 70, shake: 2.2, recoil: 4, crit: 0.05, sfx: 'shotgun' },
+  sniper: { dmg: 16.5, rate: 1.1, energy: 3, speed: 520, spread: 0, pellets: 1, pierce: 2, bounce: 0, life: 1.2, auto: false, bullet: 'sniper', knock: 110, shake: 2.6, recoil: 5, crit: 0.25, sfx: 'sniper' },
+  heavy: { dmg: 2.5, rate: 11, energy: 1, speed: 300, spread: 14, pellets: 1, pierce: 0, bounce: 0, life: 0.8, auto: true, bullet: 'heavy', knock: 45, shake: 1.2, recoil: 2, crit: 0.04, sfx: 'heavy' },
+  launcher: { dmg: 16.5, rate: 0.9, energy: 4, speed: 180, spread: 2, pellets: 1, pierce: 0, bounce: 0, life: 1.2, auto: false, bullet: 'rocket', knock: 140, shake: 3, recoil: 6, crit: 0.05, sfx: 'launcher', explode: 30 },
+  melee: { dmg: 10, rate: 2.6, energy: 0, speed: 0, spread: 0, pellets: 1, pierce: 99, bounce: 0, life: 0.15, auto: true, bullet: 'slash', knock: 120, shake: 1.2, recoil: 0, crit: 0.12, sfx: 'melee', reach: 26 },
+  crossbow: { dmg: 10.5, rate: 1.7, energy: 1, speed: 380, spread: 1, pellets: 1, pierce: 1, bounce: 0, life: 1, auto: false, bullet: 'arrow', knock: 80, shake: 1, recoil: 3, crit: 0.18, sfx: 'bow' },
   bow: { dmg: 7, rate: 2.4, energy: 0, speed: 340, spread: 2, pellets: 1, pierce: 1, bounce: 0, life: 1, auto: true, bullet: 'arrow', knock: 60, shake: 0.6, recoil: 1, crit: 0.15, sfx: 'bow' },
 };
 
@@ -83,7 +86,7 @@ const ELEMENTS: Element[] = ['fire', 'frost', 'poison', 'elettric', 'water'];
 const SKIP: Record<string, boolean> = { 'bow:2': true, 'bow:4': true, 'launcher:2': true, 'launcher:3': true, 'launcher:4': true, 'launcher:5': true };
 
 function scale(a: Arche, r: number, cat: Category, i: number): Arche {
-  const m = 1 + r * 0.22;
+  const m = 1 + r * 0.3; // legendary = 2.2x common of the same type
   const w: Arche = { ...a, dmg: Math.round(a.dmg * m * 10) / 10, crit: a.crit + r * 0.02 };
   // a little personality per index so weapons in a category don't feel identical
   const v = ((i * 37) % 7) / 7; // 0..1 deterministic

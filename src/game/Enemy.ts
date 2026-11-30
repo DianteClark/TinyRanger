@@ -251,7 +251,7 @@ export class Enemy {
         if (d.ai === 'turret') {
           const awake = dist < 170 && seesPlayer;
           this.play(awake ? d.move : d.idle);
-          if (awake && this.shootCd <= 0) this.beginShot();
+          if (awake && this.shootCd <= 0 && d.shot) this.beginShot();
           break;
         }
         if (d.ai === 'charger' || d.ai === 'roller') {

@@ -662,7 +662,7 @@ export class GameScene extends Phaser.Scene {
 
   private victory() {
     const s = Run.s, P = Save.profile;
-    s.crystals += 10 + s.tier * 5;
+    s.crystals += s.mode === 'grand' ? 60 + s.tier * 20 : 15 + s.tier * 6; // the 16-biome Grand Tour pays like it
     this.bank(true);
     const before = P.tiers[s.mode] ?? 0, grandBefore = (P.tiers.expedition ?? 0) >= 3;
     P.tiers[s.mode] = Math.max(before, Math.min(TIERS.length - 1, s.tier + 1));

@@ -72,3 +72,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 import('./data/enemies').then((m) => ((window as unknown as { __enemies: unknown }).__enemies = m.ENEMIES));
 import('./data/bosses').then((m) => ((window as unknown as { __bosses: unknown }).__bosses = m.BOSSES));
+import('./game/controls').then((m) => ((window as unknown as { __ctl: unknown }).__ctl = m.Controls));
+import('./core/sfx').then((m) => ((window as unknown as { __sfxqa: unknown }).__sfxqa = m.__qa));

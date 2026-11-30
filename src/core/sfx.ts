@@ -59,6 +59,9 @@ const DEFS: Record<string, Voice[]> = {
 
 export type SfxName = keyof typeof DEFS;
 
+/** Mix trims (measured offline): rapid-fire guns sit lower so they don't fatigue; enemy warning cues sit higher. */
+const MIX: Partial<Record<string, number>> = { pistol: 0.72, smg: 0.8, heavy: 0.65, rifle: 0.85, enemyShot: 1.45, enemyCharge: 1.7, spawn: 1.3 };
+
 function render(ctx: BaseAudioContext, voices: Voice[]): AudioBuffer {
   const sr = ctx.sampleRate;
   const len = Math.ceil(sr * Math.max(...voices.map((v) => (v.delay ?? 0) + v.dur)) + sr * 0.01);
@@ -96,6 +99,8 @@ function render(ctx: BaseAudioContext, voices: Voice[]): AudioBuffer {
 class SfxEngine {
   ctx: AudioContext | null = null;
   master!: GainNode;
+  /** Shared output bus with a limiter: effects and music both end here, so stacked sounds never clip. */
+  bus!: AudioNode;
   private buffers = new Map<string, AudioBuffer>();
   private last = new Map<string, number>();
   volume = 0.7;
@@ -109,7 +114,11 @@ class SfxEngine {
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.volume;
-      this.master.connect(this.ctx.destination);
+      const lim = this.ctx.createDynamicsCompressor();
+      lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+      lim.connect(this.ctx.destination);
+      this.bus = lim;
+      this.master.connect(lim);
       for (const [k, v] of Object.entries(DEFS)) this.buffers.set(k, render(this.ctx, v));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -125,7 +134,7 @@ class SfxEngine {
     src.buffer = this.buffers.get(name)!;
     src.playbackRate.value = (opts.rate ?? 1) * (0.94 + Math.random() * 0.12);
     const g = this.ctx.createGain();
-    g.gain.value = opts.vol ?? 1;
+    g.gain.value = (opts.vol ?? 1) * (MIX[name] ?? 1);
     src.connect(g).connect(this.master);
     src.start();
   }
@@ -145,3 +154,4 @@ export function buzz(ms: number) {
   if ((navigator as unknown as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === false) return;
   try { navigator.vibrate?.(ms); } catch { /* unsupported */ }
 }
+export const __qa = { DEFS, render }; // test harness access
