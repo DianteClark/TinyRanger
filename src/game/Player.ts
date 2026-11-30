@@ -19,6 +19,9 @@ export class Player {
   fireCd = 0;
   invuln = 0;
   sinceHit = 99;
+  private tinted = false;
+  slowT = 0; // chilled / soaked by enemy shots
+  slowKind: 'frost' | 'water' = 'frost';
   private armorTick = 0;
   private recoil = 0;
   private stepT = 0;
@@ -87,7 +90,10 @@ export class Player {
     } else this.armorTick = 0.4;
 
     // movement
-    const sp = PLAYER_SPEED * g.speedMul();
+    this.slowT -= dt;
+    const slowed = this.slowT > 0;
+    const sp = PLAYER_SPEED * g.speedMul() * (slowed ? (this.slowKind === 'frost' ? 0.65 : 0.75) : 1);
+    if (slowed && Math.random() < dt * 10) g.fx.burst(this.x + (Math.random() - 0.5) * 8, this.y - 6, this.slowKind === 'frost' ? 0xbff4ff : 0x5ab4ff, 1, { speed: 6, up: this.slowKind === 'frost' ? 10 : -20, life: 0.4, z: 8 });
     this.vx = move.x * sp; this.vy = move.y * sp;
     const k = Math.exp(-dt * 12);
     this.knockX *= k; this.knockY *= k;
@@ -127,6 +133,9 @@ export class Player {
     this.sprite.setVisible(vis);
     this.gun.setVisible(vis);
     this.hand.setVisible(vis);
+    // chilled / soaked tint
+    if (this.slowT > 0) { this.sprite.setTint(this.slowKind === 'frost' ? 0xbfeaff : 0x9cc4ff); this.tinted = true; }
+    else if (this.tinted) { this.sprite.clearTint(); this.tinted = false; }
 
     if (fire && this.fireCd <= 0) this.fire();
   }

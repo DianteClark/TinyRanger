@@ -37,9 +37,9 @@ export const POWERUPS: PowerUp[] = [
   { id: 'poison_chance_for_poison_bullets', name: 'Venom Rounds', desc: '20% of shots poison', max: 1, weight: 5 },
   { id: 'water_chance_for_water_bullets', name: 'Splash Rounds', desc: '20% of shots soak', max: 1, weight: 5 },
   { id: 'fire_immunity', name: 'Fireproof', desc: 'Immune to fire, lava and burns', max: 1, weight: 3 },
-  { id: 'frost_immunity', name: 'Warm Coat', desc: 'Immune to frost and ice', max: 1, weight: 3 },
+  { id: 'frost_immunity', name: 'Warm Coat', desc: 'Immune to frost zones and chill shots', max: 1, weight: 3 },
   { id: 'poison_immunity', name: 'Antidote', desc: 'Immune to poison', max: 1, weight: 3 },
-  { id: 'water_immunity', name: 'Flippers', desc: 'Immune to water slow', max: 1, weight: 3 },
+  { id: 'water_immunity', name: 'Flippers', desc: 'Wet shots no longer slow you', max: 1, weight: 3 },
   { id: 'protected_by_traps', name: 'Trap Sense', desc: 'Traps and barrels cannot hurt you', max: 1, weight: 4 },
   { id: 'extra_weapons', name: 'Holster', desc: 'Carry a third weapon', max: 1, weight: 4 },
 ];

@@ -67,7 +67,8 @@ export class HubScene extends Phaser.Scene {
 
     // walkable floor traced from the room art (tools/build_hub_walk.py): x -> [top, bottom]
     this.walk = [];
-    for (const [x, t, b] of room.walk) this.walk[x] = [t, b];
+    if (room.walk) for (const [x, t, b] of room.walk) this.walk[x] = [t, b];
+    else for (let x = room.floor[0]; x <= room.floor[2]; x++) this.walk[x] = [room.floor[1], room.floor[3]]; // older data: plain rect
     const house = this.textures.get('house');
     for (const f of layout.items) {
       let frame = `f${this.floor}_${f.f}`;

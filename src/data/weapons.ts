@@ -153,9 +153,10 @@ for (const g of gen as GenW[]) {
   WEAPONS.push({ ...base, id: `${g.pack}.${g.cat}.${i}`, name, cat, pack: g.pack, bulletPack: 'wood', frame: g.frame, rarity, element: elem });
 }
 
-// The starter pistol is always common, free and reliable.
+// The starter pistol is always common, free and reliable -- and good enough to carry a run's opening.
 export const STARTER = 'wood.pistol.1';
 export const weaponById = new Map(WEAPONS.map((w) => [w.id, w]));
+{ const st = weaponById.get(STARTER)!; st.dmg = 4; st.rate = 4; st.energy = 0; } // 16 dps (was 11)
 
 /** Atlas frame for a bullet of this kind/element (strip index 2 = projectile). */
 export function bulletFrame(kind: BulletKind, element: Element): { frame: string; strip: boolean } {

@@ -64,9 +64,11 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 (window as unknown as { __game: Phaser.Game }).__game = game;
 import('./game/run').then((m) => ((window as unknown as { __run: unknown }).__run = m.Run));
-import('./data/weapons').then((m) => ((window as unknown as { __weaponIds: string[] }).__weaponIds = m.WEAPONS.map((w) => w.id)));
+import('./data/weapons').then((m) => { const w = window as unknown as { __weaponIds: string[]; __weapons: unknown }; w.__weaponIds = m.WEAPONS.map((x) => x.id); w.__weapons = m.WEAPONS; });
 
 // offline support for the installed app (production only)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => undefined));
 }
+import('./data/enemies').then((m) => ((window as unknown as { __enemies: unknown }).__enemies = m.ENEMIES));
+import('./data/bosses').then((m) => ((window as unknown as { __bosses: unknown }).__bosses = m.BOSSES));

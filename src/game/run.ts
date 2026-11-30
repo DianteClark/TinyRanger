@@ -52,7 +52,8 @@ export function newRun(ranger = Save.profile.lastClass, mode: RunState['mode'] =
   const weapons = [...c.start];
   if (L('armory')) {
     const pool = WEAPONS.filter((w) => w.rarity === 1 && w.cat !== 'melee');
-    weapons[weapons.length > 1 ? 1 : 0] = pool[Math.floor(Math.random() * pool.length)].id;
+    const pick = pool[Math.floor(Math.random() * pool.length)].id;
+    if (weapons.length < 2) weapons.push(pick); else weapons[1] = pick; // an extra gun, never at the cost of the starter
   }
   return {
     seed, depth: 0, hp, maxHp: hp, armor, maxArmor: armor, energy, maxEnergy: energy,

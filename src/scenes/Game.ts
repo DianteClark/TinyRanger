@@ -285,7 +285,7 @@ export class GameScene extends Phaser.Scene {
     const nWaves = d === 0 ? 2 : 3;
     this.waves = [];
     for (let w = 0; w < nWaves; w++) {
-      let budget = (4 + d * 1.5 + w * 2) * (this.tier(1) ? 1.25 : 1);
+      let budget = (4.5 + d * 1.7 + w * 2) * (this.tier(1) ? 1.25 : 1);
       const wave: EnemyDef[] = [];
       for (let guard = 0; budget > 0 && guard < 60; guard++) {
         const total = pool.reduce((a, e) => a + e.weight, 0);
@@ -311,7 +311,14 @@ export class GameScene extends Phaser.Scene {
     const wave = this.waves[this.waveIdx++];
     const d = Run.s.depth;
     for (const def of wave) {
-      const pt = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 90);
+      // a spot the whole body fits (floor, no wall, pit or prop), away from the player
+      const hw = def.radius * 0.7;
+      let pt: { x: number; y: number } | null = null;
+      for (let k = 0; k < 30 && !pt; k++) {
+        const c = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, k < 20 ? 90 : 60);
+        if (c && !this.world.boxHits(c.x, c.y, hw + 2, 8, !!def.flying)) pt = c;
+      }
+      pt ??= this.clearSpot(this.player.x + 100, this.player.y, -hw - 2, hw + 2, -8, 2, 0);
       if (!pt) continue;
       this.spawnEnemy(def, pt.x, pt.y, this.rngRoom.chance(this.eliteChance()));
       void d;
@@ -333,7 +340,8 @@ export class GameScene extends Phaser.Scene {
     }
     Music.play('boss', 3);
     this.time.delayedCall(400, () => {
-      this.boss = new Boss(this, def, best.x, best.y, (1 + Run.s.biomesCleared * 0.35) * (this.tier(5) ? 1.3 : 1));
+      // base 600 x 0.5: the first boss is a ~30-40s fight with starting guns; later bosses scale faster to keep pace with loot
+      this.boss = new Boss(this, def, best.x, best.y, 0.5 * (1 + Run.s.biomesCleared * 0.5) * (this.tier(5) ? 1.3 : 1));
       this.boss.enrageAt = this.tier(6) ? 0.7 : 0.5;
       this.enemies.push(this.boss);
       this.events.emit('boss', this.boss);
@@ -436,8 +444,14 @@ export class GameScene extends Phaser.Scene {
     p.sinceHit = 0;
     p.knock(angle, 160);
     if (this.has('if_get_hit_can_teleport') && Math.random() < 0.3) {
-      const pt = this.world.randomFloor(this.rngRoom, p.x, p.y, 40);
-      if (pt && Math.hypot(pt.x - p.x, pt.y - p.y) < 140) {
+      // blink 50-110px away, preferring away from the hit, to a spot the body fits
+      let pt: { x: number; y: number } | null = null;
+      for (let k = 0; k < 24 && !pt; k++) {
+        const a = angle + (Math.random() - 0.5) * (k < 12 ? 1.6 : 6.28), r = 50 + Math.random() * 60;
+        const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+        if (!this.world.boxHits(x, y, 5, 6) && this.world.sweepClear(x, y, x, y + 1, 5)) pt = { x, y };
+      }
+      if (pt) {
         this.fx.burst(p.x, p.y - 8, 0xc86bff, 12, { speed: 60, z: 8 });
         p.x = pt.x; p.y = pt.y; p.invuln = 0.8;
         this.fx.burst(p.x, p.y - 8, 0xc86bff, 12, { speed: 60, z: 8 });
@@ -467,6 +481,15 @@ export class GameScene extends Phaser.Scene {
     if (s.hp <= 0) this.playerDie();
   }
 
+  /** Chilled (frost) or soaked (water) by an enemy shot: a short slow, blocked by Warm Coat / Flippers. */
+  chillPlayer(kind: 'frost' | 'water') {
+    if (kind === 'frost' && this.has('frost_immunity')) return;
+    if (kind === 'water' && this.has('water_immunity')) return;
+    if (this.player.dead) return;
+    this.player.slowT = kind === 'frost' ? 1.2 : 1.5;
+    this.player.slowKind = kind;
+  }
+
   /** Hazards (traps, barrels, zones) respect immunities and Trap Sense. */
   hazardHurt(dmg: number, kind: 'fire' | 'frost' | 'poison' | 'normal', angle: number) {
     if (this.has('protected_by_traps')) return;
@@ -474,6 +497,7 @@ export class GameScene extends Phaser.Scene {
     if (kind === 'frost' && this.has('frost_immunity')) return;
     if (kind === 'poison' && this.has('poison_immunity')) return;
     this.hurtPlayer(dmg, angle);
+    if (kind === 'frost') this.chillPlayer('frost');
   }
 
   private armorBroke() {
@@ -1001,6 +1025,9 @@ export class GameScene extends Phaser.Scene {
     if (!this.roomCleared || this.enemies.length) {
       const e = this.enemies.filter((x) => x.hittable()).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       if (e && Math.hypot(e.x - p.x, e.y - p.y) > 70) target = e;
+      // keep a respectful distance from big bodies (bosses), like a player would
+      const big = this.enemies.find((x) => x instanceof Boss && x.alive && Math.hypot(x.x - p.x, x.y - p.y) < 110);
+      if (big) { target = null; const a = Math.atan2(p.y - big.y, p.x - big.x) + 0.6; this.botDir.set(Math.cos(a), Math.sin(a)); }
     } else {
       const items = this.interactables.filter((it) => !it.used && it.kind !== 'shop' && it.kind !== 'upgrade');
       const pref = items.find((it) => it.kind === 'chest') ?? items.find((it) => it.kind === 'weapon' && weaponById.get(it.weapon!)!.rarity > this.player.weapon.rarity) ?? items.find((it) => it.kind === 'stairs');
@@ -1079,14 +1106,22 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) {
       if (!e.hittable() || !e.def.contact || e.def.flying) continue;
       const r = e.def.radius * e.scale + 4;
-      if ((e.x - this.player.x) ** 2 + (e.y - this.player.y) ** 2 < r * r) this.hurtPlayer(e.def.contact, Math.atan2(this.player.y - e.y, this.player.x - e.x));
+      if ((e.x - this.player.x) ** 2 + (e.y - this.player.y) ** 2 < r * r && this.player.hittable()) {
+        const a = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+        // bosses hit a little softer early on; anything that lands a body hit bounces off and backs away
+        const dmg = e instanceof Boss ? Math.min(e.def.contact, 1 + Math.floor(Run.s.biomesCleared / 3)) : e.def.contact;
+        this.hurtPlayer(dmg, a);
+        e.recoil(a + Math.PI, e instanceof Boss ? 0.9 : 0.6);
+      }
     }
     this.bullets.update(dt);
     this.pickups.update(dt);
     this.props.update(dt);
     this.enemies = this.enemies.filter((e) => e.alive);
 
-    if (!this.roomCleared && this.roomType === 'combat' && this.enemies.length === 0) {
+    // the next wave rolls in when one straggler is left (keeps the pressure on); the room clears at zero
+    const moreWaves = this.waveIdx < this.waves.length;
+    if (!this.roomCleared && this.roomType === 'combat' && this.enemies.length <= (moreWaves && this.waveIdx > 0 ? 1 : 0)) {
       this.waveDelay -= dt;
       if (this.waveDelay <= 0) {
         if (this.waveIdx < this.waves.length) { this.spawnWave(); this.waveDelay = 0.8; }

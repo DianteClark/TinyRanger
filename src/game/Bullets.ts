@@ -135,6 +135,7 @@ export class Bullets {
           const p = g.player;
           if ((b.x - p.x) ** 2 + (b.y + BULLET_Z / 2 - (p.y - 7)) ** 2 < 6 * 6) {
             g.hurtPlayer(b.dmg, Math.atan2(b.vy, b.vx), b.poison);
+            if (b.team === 'e' && (b.element === 'frost' || b.element === 'water')) g.chillPlayer(b.element);
             this.kill(b, true);
           }
         }

@@ -6,6 +6,9 @@ import { BULLET_Z } from './Bullets';
 
 type State = 'spawn' | 'buried' | 'emerge' | 'act' | 'windup' | 'charge' | 'stunned' | 'telegraph' | 'dead';
 
+/** Enemy shots from cold biomes chill you, from wet biomes soak you (both slow you briefly). */
+const SHOT_ELEMENT: Record<string, 'frost' | 'water'> = { frosty_forest: 'frost', ice_crystal_peak: 'frost', christmas: 'frost', underwater: 'water', pirates_cave: 'water' };
+
 export class Enemy {
   sprite: Phaser.GameObjects.Sprite;
   shadow: Phaser.GameObjects.Image;
@@ -34,6 +37,7 @@ export class Enemy {
   private hy = 0;
   private progT = 0;
   private unstickT = 0;
+  backoffT = 0;
   private ux = 0;
   private uy = 0;
   protected bob = Math.random() * 10;
@@ -130,6 +134,12 @@ export class Enemy {
     g.tweens.add({ targets: spirit, y: spirit.y - 18, alpha: 0, duration: 700, ease: 'Sine.easeOut', onComplete: () => spirit.destroy() });
     g.fx.burst(this.x, this.y, 0xffffff, 6, { speed: 70, up: 70, life: 0.5, z: d.height / 2 });
     g.fx.burst(this.x, this.y, 0x6b2a2a, 5, { speed: 50, up: 40, life: 0.6, z: d.height / 2 });
+  }
+
+  /** After a body hit: get knocked back and keep away for a moment instead of grinding on the player. */
+  recoil(angle: number, t: number) {
+    this.kx += Math.cos(angle) * 160; this.ky += Math.sin(angle) * 160;
+    this.backoffT = t;
   }
 
   /** Direction along a smooth path to (tx,ty); the steering point is refreshed a few times a second. */
@@ -288,6 +298,8 @@ export class Enemy {
       }
     }
 
+    // backing off after a body hit
+    if (this.backoffT > 0) { this.backoffT -= dt; if (this.state === 'act' && dist > 0) { mx = -dx / dist; my = -dy / dist; } }
     // stuck recovery: wanted to move but barely did -> sidestep for a moment
     if (this.unstickT > 0) { this.unstickT -= dt; mx = this.ux; my = this.uy; }
     let ml = Math.hypot(mx, my);
@@ -367,6 +379,7 @@ export class Enemy {
     const fire = (a: number) => g.bullets.spawn({
       x: ox, y: oy - BULLET_Z + 6, angle: a, speed, team: 'e', dmg: s.dmg, pack: s.pack ?? this.def.pack,
       frame: s.strip ? `${s.frame}#2` : s.frame, strip: s.strip ? s.frame : undefined, life: 3, poison: s.poison,
+      element: SHOT_ELEMENT[this.def.pack] ?? 'normal',
     });
     g.sfx('enemyShot', { vol: 0.6 });
     switch (s.pattern) {
