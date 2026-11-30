@@ -53,6 +53,10 @@ export class HudScene extends Phaser.Scene {
   private suitIcon!: Phaser.GameObjects.Image;
   private keyIcon!: Phaser.GameObjects.Image;
   private keyTxt!: Phaser.GameObjects.BitmapText;
+  private keysShown = -1;
+  private indG!: Phaser.GameObjects.Graphics;
+  private indIcons: Phaser.GameObjects.Image[] = [];
+  private leftTxt?: Phaser.GameObjects.BitmapText;
   private bannerTxt!: Phaser.GameObjects.BitmapText;
   private safe = { l: 4, r: 4, t: 4, b: 4 };
   private overlay?: Phaser.GameObjects.Container;
@@ -104,13 +108,16 @@ export class HudScene extends Phaser.Scene {
     this.potionBtn = this.add.container(0, 0, [pring, this.potionIcon, this.potionKey]).setDepth(5).setVisible(false);
     this.buffG = this.add.graphics().setDepth(6);
     this.buffIcon = this.add.image(0, 0, 'tiny_house', 'objects/potions/fire_pontions1').setDepth(6).setVisible(false);
+    this.indG = this.add.graphics().setDepth(4);
+    this.leftTxt = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5, 0).setTint(0xff9a8a).setDepth(6).setVisible(false);
+    for (let i = 0; i < 8; i++) this.indIcons.push(this.add.image(0, 0, 'wood', 'objects/gold_key/gold_key_1').setDepth(4).setVisible(false));
     const pface = new Slice9(this, 0, 0, KENNEY.btnSlate, 18, 18);
     const pg = this.add.graphics();
     pg.fillStyle(0x3a4654, 1).fillRect(-4, -4, 3, 10).fillRect(2, -4, 3, 10); // bar shadows
     pg.fillStyle(0xffffff, 1).fillRect(-4, -5, 3, 10).fillRect(2, -5, 3, 10);
     this.pauseBtn = this.add.container(0, 0, [pface, pg]).setDepth(5);
 
-    this.keyIcon = this.add.image(0, 0, 'wood', 'objects/gold_key/gold_key_1').setScale(0.75).setVisible(false);
+    this.keyIcon = this.add.image(0, 0, 'wood', 'objects/gold_key/gold_key_1').setVisible(false);
     this.keyTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0, 0.5).setVisible(false);
     this.suitIcon = this.add.image(0, 0, 'new_tileset', 'hud/super_stem').setScale(0.5).setVisible(false);
     this.bannerTxt = this.add.bitmapText(0, 0, 'pixel', '').setOrigin(0.5).setScale(2).setDepth(40).setAlpha(0);
@@ -332,6 +339,7 @@ export class HudScene extends Phaser.Scene {
       const frac = Math.min(1, bt / (lucky ? 30 : 25));
       this.buffG.fillStyle(0x140f1e, 0.7).fillRect(bx + 12, by, 44, 6).fillStyle(pd.color, 1).fillRect(bx + 13, by + 1, Math.round(42 * frac), 4);
     } else this.buffIcon.setVisible(false);
+    this.drawIndicators();
     const g = this.g.clear();
     // status panel
     const x0 = S.l, y0 = S.t;
@@ -348,7 +356,10 @@ export class HudScene extends Phaser.Scene {
       const changed = this.shown[k as 'hp'] !== v;
       this.shown[k as 'hp'] = v;
       const lowHp = k === 'hp' && v <= 2 && Math.floor(this.pulse * 4) % 2 === 0;
-      this.bar(x0 + 18, y + 1, v / m, c, l, `${v}/${m}`, k, changed || lowHp);
+      // energy blinks when there isn't enough for the gun in hand
+      const cost = (this.game2 as unknown as { player?: { weapon?: { energy: number } } } | undefined)?.player?.weapon?.energy ?? 0;
+      const lowEn = k === 'energy' && cost > 0 && v < cost && Math.floor(this.pulse * 5) % 2 === 0;
+      this.bar(x0 + 18, y + 1, v / m, c, l, `${v}/${m}`, k, changed || lowHp || lowEn);
     });
     // power suit: a row of segments under the bars
     this.suitIcon.setVisible(suited);
@@ -369,11 +380,19 @@ export class HudScene extends Phaser.Scene {
     this.texts.coin.setText(String(s.coins).padStart(4, '0')).setPosition(cx - 30, y0 + 6);
     this.icons.floor.setPosition(cx + 10, y0 + 5);
     this.texts.floor.setText(String(s.depth + 1).padStart(2, '0')).setPosition(cx + 20, y0 + 6);
-    // golden keys (only while you have some)
-    this.keyIcon.setVisible(s.keys > 0); this.keyTxt.setVisible(s.keys > 0);
-    if (s.keys > 0) {
-      g.fillStyle(0x140f1e, 0.55).fillRoundedRect(cx + 47, y0 - 3, 30, 16, 4);
-      this.keyIcon.setPosition(cx + 56, y0 + 5); this.keyTxt.setText(String(s.keys)).setPosition(cx + 66, y0 + 6);
+    // golden keys: always shown (dim at zero) so you know what vaults and secret doors need
+    const keys = s.keys ?? 0;
+    g.fillStyle(0x140f1e, 0.55).fillRoundedRect(cx + 47, y0 - 3, 34, 16, 4);
+    if (keys > 0) g.lineStyle(1, 0xffd23f, 0.7).strokeRoundedRect(cx + 47.5, y0 - 2.5, 33, 15, 4);
+    this.keyIcon.setVisible(true).setAlpha(keys > 0 ? 1 : 0.4).setPosition(cx + 56, y0 + 5);
+    this.keyTxt.setVisible(true).setAlpha(keys > 0 ? 1 : 0.4).setText(String(keys)).setPosition(cx + 66, y0 + 6);
+    if (keys !== this.keysShown) {
+      if (this.keysShown >= 0) {
+        this.tweens.add({ targets: this.keyIcon, scale: { from: 1.6, to: 1 }, duration: 350, ease: 'Back.easeOut' });
+        this.keyTxt.setTint(keys > this.keysShown ? 0xffd23f : 0xff8a7a);
+        this.time.delayedCall(500, () => this.keyTxt.clearTint());
+      }
+      this.keysShown = keys;
     }
     // room progress pips for this biome
     const plan = s.plan, pw = 9, px0 = cx - ((plan.length - 1) * pw) / 2, py = y0 + 18;
@@ -440,7 +459,9 @@ export class HudScene extends Phaser.Scene {
     const vg = this.vignette.clear();
     const W = this.scale.width, H = this.scale.height;
     for (let i = 0; i < 6; i++) vg.lineStyle(6, 0xff2020, 0.18 * (1 - i / 6)).strokeRect(i * 5, i * 5, W - i * 10, H - i * 10);
-    if (s.hp <= 2 && s.hp > 0 && !this.overlay) this.vignette.setAlpha(Math.max(this.vignette.alpha, 0.35 + Math.sin(this.pulse * 5) * 0.2));
+    if (s.hp <= 2 && s.hp > 0 && !this.overlay) { if (!this.tweens.isTweening(this.vignette)) this.vignette.setAlpha(0.35 + Math.sin(this.pulse * 5) * 0.2); }
+    // healed (or panel open): let the low-HP glow fade instead of sticking around
+    else if (!this.tweens.isTweening(this.vignette)) this.vignette.setAlpha(Math.max(0, this.vignette.alpha - dtMs / 600));
   }
 
   /** One line of run stats for the end screens: damage, best combo, most-used gun. */
@@ -450,6 +471,84 @@ export class HudScene extends Phaser.Scene {
     const gun = top ? weaponById.get(top[0])?.name : undefined;
     const dmg = (s.dmg ?? 0) >= 10000 ? `${((s.dmg ?? 0) / 1000).toFixed(1)}k` : String(Math.round(s.dmg ?? 0));
     return `Damage ${dmg}    Best combo x${s.bestCombo ?? 0}${gun ? `    Top gun: ${gun}` : ''}`;
+  }
+
+  /**
+   * Where things are: edge arrows for off-screen chests, the exit, vaults and secret doors, dropped
+   * weapons, keys and potions, and the last few enemies; plus a bouncing pointer over on-screen
+   * chests and the exit once the room is clear.
+   */
+  private drawIndicators() {
+    const g = this.indG.clear();
+    for (const ic of this.indIcons) ic.setVisible(false);
+    this.leftTxt?.setVisible(false);
+
+    const gs = this.game2 as unknown as {
+      scene: Phaser.Scenes.ScenePlugin; cameras: Phaser.Cameras.Scene2D.CameraManager; roomCleared: boolean; paused?: boolean;
+      interactables: { kind: string; x: number; y: number; used: boolean; weapon?: string; spr: Phaser.GameObjects.Image }[];
+      enemies: { x: number; y: number; alive: boolean; hittable(): boolean; def: { height: number }; scale: number }[];
+      pickups: { list: { kind: string; x: number; y: number; sub?: string; spr: Phaser.GameObjects.Sprite }[] };
+      player?: { dead: boolean; x: number; y: number };
+    } | undefined;
+    if (!gs || !gs.cameras || !gs.interactables || this.overlay || gs.player?.dead) return;
+    const cam = gs.cameras.main, v = cam.worldView, z = cam.zoom;
+    const W = this.scale.width, H = this.scale.height, S = this.safe;
+    type T = { x: number; y: number; col: number; icon?: [string, string, number]; point?: boolean };
+    const ts: T[] = [];
+    for (const it of gs.interactables) {
+      if (it.used) continue;
+      if (it.kind === 'chest') ts.push({ x: it.x, y: it.y - 10, col: 0xffe14d, icon: ['wood', 'objects/chests/normal_chest/normal_chest_1', 1], point: gs.roomCleared });
+      else if (it.kind === 'stairs' && gs.roomCleared) ts.push({ x: it.x, y: it.y - 8, col: 0x8fd14f, icon: ['new_tileset', 'hud/stair_icon', 1.5], point: true });
+      else if (it.kind === 'vault' || it.kind === 'secret') ts.push({ x: it.x, y: it.y - 12, col: 0xffd23f, icon: ['wood', 'objects/gold_key/gold_key_1', 1] });
+      else if (it.kind === 'weapon' && gs.roomCleared) ts.push({ x: it.x, y: it.y - 8, col: 0xb8d8ff, icon: [it.spr.texture.key, it.spr.frame.name, 0.75] });
+    }
+    for (const pk of gs.pickups?.list ?? []) {
+      if (pk.kind === 'key') ts.push({ x: pk.x, y: pk.y - 6, col: 0xffd23f, icon: ['wood', 'objects/gold_key/gold_key_1', 1] });
+      else if (pk.kind === 'potion') ts.push({ x: pk.x, y: pk.y - 6, col: 0xd8a8ff, icon: [pk.spr.texture.key, pk.spr.frame.name, 1] });
+    }
+    if (!gs.roomCleared) {
+      const alive = gs.enemies.filter((e) => e.alive && e.hittable());
+      if (alive.length > 0 && alive.length <= 3) for (const e of alive) ts.push({ x: e.x, y: e.y - e.def.height * e.scale / 2, col: 0xff5a4a });
+      else { const b = (gs as unknown as { boss?: { x: number; y: number; alive: boolean } | null }).boss; if (b && b.alive) ts.push({ x: b.x, y: b.y - 16, col: 0xff3030 }); }
+      // how many are left in the room
+      if (alive.length > 0 && this.leftTxt) {
+        const S0 = this.safe;
+        this.leftTxt.setVisible(true).setText(`${alive.length} left`).setPosition(Math.round(this.scale.width / 2), S0.t + 31);
+      }
+    }
+    const L = S.l + 12, R = W - S.r - 12, Tp = S.t + 40, B = H - S.b - 12;
+    const cx = W / 2, cy = H / 2, bob = Math.sin(this.pulse * 6) * 2;
+    let n = 0;
+    for (const t of ts) {
+      const sx = (t.x - v.x) * z, sy = (t.y - v.y) * z;
+      const on = sx > 6 && sx < W - 6 && sy > 6 && sy < H - 6;
+      let px: number, py: number, ang: number;
+      if (on) {
+        if (!t.point) continue;
+        // bouncing chevron over the target
+        px = sx; py = sy - 12 + bob; ang = Math.PI / 2;
+      } else {
+        const dx = sx - cx, dy = sy - cy;
+        let k = Infinity;
+        if (dx > 0) k = Math.min(k, (R - cx) / dx); else if (dx < 0) k = Math.min(k, (L - cx) / dx);
+        if (dy > 0) k = Math.min(k, (B - cy) / dy); else if (dy < 0) k = Math.min(k, (Tp - cy) / dy);
+        px = cx + dx * k; py = cy + dy * k; ang = Math.atan2(dy, dx);
+        px += Math.cos(ang) * bob * 0.5; py += Math.sin(ang) * bob * 0.5;
+      }
+      // arrow head
+      const ca = Math.cos(ang), sa = Math.sin(ang), tip = 7, back = 5, half = 5;
+      const p1 = [px + ca * tip, py + sa * tip], p2 = [px - ca * back - sa * half, py - sa * back + ca * half], p3 = [px - ca * back + sa * half, py - sa * back - ca * half];
+      g.fillStyle(0x140f1e, 0.85).fillTriangle(p1[0] + 1, p1[1] + 1, p2[0] + 1, p2[1] + 1, p3[0] + 1, p3[1] + 1);
+      g.fillStyle(t.col, 1).fillTriangle(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
+      if (t.icon && !on && n < this.indIcons.length) {
+        const ix = px - ca * 15, iy = py - sa * 15;
+        g.fillStyle(0x140f1e, 0.7).fillCircle(ix, iy, 9).lineStyle(1, t.col, 0.9).strokeCircle(ix, iy, 9);
+        const ic = this.indIcons[n++];
+        ic.setTexture(t.icon[0], t.icon[1]).setVisible(true).setPosition(Math.round(ix), Math.round(iy));
+        const m = Math.max(ic.width, ic.height);
+        ic.setScale(Math.min(t.icon[2], 15 / m));
+      }
+    }
   }
 
   // ---------- overlays ----------
@@ -550,7 +649,14 @@ export class HudScene extends Phaser.Scene {
     this.scene.pause('game');
     const r = Run.s;
     const soundOn = Save.profile.settings.sfx || Save.profile.settings.music;
-    this.panel([{ text: 'Paused', scale: 2 }, { text: `${BIOME_NAMES[r.biome] ?? r.biome}  ${r.biomesCleared + 1}-${r.roomIdx + 1}     Kills ${r.kills}     Coins ${r.coins}`, color: 0xb8b0c8 }], [
+    const pd = r.potion ? potionById.get(r.potion as PotionId) : undefined;
+    const ups = [...new Set(r.powerups)];
+    this.panel([
+      { text: 'Paused', scale: 2 },
+      { text: `${BIOME_NAMES[r.biome] ?? r.biome}  ${r.biomesCleared + 1}-${r.roomIdx + 1}     Kills ${r.kills}     Coins ${r.coins}`, color: 0xb8b0c8 },
+      { text: `Keys ${r.keys ?? 0}     Potion: ${pd ? pd.name : 'none'}`, color: 0xffd23f },
+      ...(ups.length ? [{ text: ' ' }] : []),
+    ], [
       { label: 'Resume', cb: () => { this.closeOverlay(); this.scene.resume('game'); } },
       { label: soundOn ? 'Sound off' : 'Sound on', cb: () => {
         // same switches as the Settings menu, so the choice sticks
@@ -559,6 +665,20 @@ export class HudScene extends Phaser.Scene {
       } },
       { label: 'Save & home', cb: () => { this.closeOverlay(); Save.saveRun(Run.s); this.goHome(); } },
     ]);
+    // the power-ups you hold, as an icon row on the blank line (x2 etc. for stacks)
+    if (ups.length && this.overlay) {
+      const texts = this.overlay.list.filter((o) => o instanceof Phaser.GameObjects.BitmapText) as Phaser.GameObjects.BitmapText[];
+      const row = texts.find((t) => t.text === ' ');
+      if (row) {
+        const step = 18, x0 = -((ups.length - 1) * step) / 2;
+        ups.forEach((id, i) => {
+          const ic = this.add.image(Math.round(x0 + i * step), row.y, 'wood', `power_ups/${id}`);
+          this.overlay!.add(ic);
+          const n = r.powerups.filter((x) => x === id).length;
+          if (n > 1) this.overlay!.add(this.add.bitmapText(Math.round(x0 + i * step) + 8, row.y + 6, 'num', String(n)).setOrigin(1, 0.5));
+        });
+      }
+    }
   }
 
   private showDeath() {

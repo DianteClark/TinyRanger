@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { EnemyDef } from '../data/enemies';
 import type { Element } from '../data/weapons';
+import { FACES_LEFT } from '../data/facing';
 import type { GameScene } from '../scenes/Game';
 import { BULLET_Z } from './Bullets';
 
@@ -13,6 +14,7 @@ export class Enemy {
   sprite: Phaser.GameObjects.Sprite;
   shadow: Phaser.GameObjects.Image;
   weapon?: Phaser.GameObjects.Image;
+  private lookLeft = false;
   private bowRest?: string;
   private bowDraw?: string;
   private arrowFrame?: string;
@@ -340,8 +342,12 @@ export class Enemy {
     const moving = moved > speed * dt * 0.3 && this.state === 'act' && d.ai !== 'turret';
     if (this.state === 'act' && d.ai !== 'turret' && d.ai !== 'ambusher') this.play(moving ? d.move : d.idle);
     if (d.ai === 'ambusher' && this.state === 'act') this.play(moving ? d.move : d.idle);
-    if (this.state !== 'charge' || d.ai !== 'roller') this.sprite.setFlipX(dx < 0);
-    else this.sprite.setFlipX(Math.cos(this.chargeA) < 0);
+    // face the player (or the charge direction); art drawn facing left is flipped the other way.
+    // A small dead zone stops flicker when the player is straight above/below.
+    const faceL = FACES_LEFT.has(d.id);
+    if (this.state === 'charge' && d.ai === 'roller') this.lookLeft = Math.cos(this.chargeA) < 0;
+    else if (Math.abs(dx) > 4) this.lookLeft = dx < 0;
+    this.sprite.setFlipX(this.lookLeft !== faceL);
     const lift = flying ? 6 + Math.sin(this.bob * 5) * 2 : 0;
     this.sprite.setPosition(Math.round(this.x), Math.round(this.y - lift)).setDepth(this.y);
     this.shadow.setPosition(Math.round(this.x), Math.round(this.y - 1)).setDepth(this.y - 20);
