@@ -108,8 +108,8 @@ export class OverworldScene extends Phaser.Scene {
         }
         const label = st === 'future' ? '???' : BIOME_NAMES[k] ?? k;
         const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(COL - 4).setCenterAlign();
-        const lb = lab.getTextBounds().local;
-        this.add.graphics().fillStyle(0x0d0a14, 0.55).fillRoundedRect(Math.round(nx - lb.width / 2 - 3), ys[i] + 20, Math.round(lb.width + 6), Math.round(lb.height + 3), 3).setDepth(-0.5);
+        const lw = Math.ceil(lab.width), lh = Math.ceil(lab.height);
+        this.add.graphics().fillStyle(0x0d0a14, 0.6).fillRoundedRect(Math.round(nx - lw / 2 - 4), ys[i] + 20, lw + 8, lh + 2, 3).setDepth(-0.5);
         lab.setDepth(1);
         if (st === 'done') this.add.bitmapText(nx + 14, ys[i] - 18, 'pixel', 'v').setTint(0x8fd14f);
         img.on('pointerup', () => {
@@ -154,7 +154,7 @@ export class OverworldScene extends Phaser.Scene {
     if (info.width + hint.width + S.l + S.r + 12 > W) hint.setVisible(false);
     hdr.add([hg, info, hint]);
     this.tweens.add({ targets: hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    hdr.add(button(this, W - S.r - 40, H - S.b - 10, 80, 18, 'Save & home', () => { if (this.busy) return; Save.saveRun(s); fadeTo(this, 'hub'); }));
+    hdr.add(button(this, W - S.r - 46, H - S.b - 13, 88, 20, 'Save & home', () => { if (this.busy) return; Save.saveRun(s); fadeTo(this, 'hub'); }));
     pinToScreen(hdr);
     s.atMap = true;
     Save.saveRun(s);
@@ -180,7 +180,7 @@ export class OverworldScene extends Phaser.Scene {
         c.add(spr);
       });
       c.add(this.add.bitmapText(0, top + 56, 'pixel', boss ? `Boss: ${seen ? boss.name : '???'}` : '').setOrigin(0.5).setTint(0xff6b6b));
-      c.add(button(this, 0, h / 2 - 18, 110, 20, 'Enter', () => { m.close(); this.enter(key, img); }, { color: 0x2f5a3a }));
+      c.add(button(this, 0, h / 2 - 21, 120, 20, 'Enter', () => { m.close(); this.enter(key, img); }, { color: 0x2f5a3a }));
     }, () => { this.modalOpen = false; });
   }
 

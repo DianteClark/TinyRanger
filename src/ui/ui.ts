@@ -14,21 +14,23 @@ function skinFor(color?: number): { spec: SliceSpec; tint?: number } {
   if (Math.max(r, g, b) - Math.min(r, g, b) < 24) return { spec: KENNEY.btnSlate, tint: 0x9a9aa8 }; // neutral grey: "current"
   // hue tint over the slate face, normalised so the colour reads without going dark
   const m = Math.max(r, g, b) || 1;
-  const n = (v: number) => Math.round(150 + (v / m) * 105);
+  const n = (v: number) => Math.round(110 + (v / m) * 145);
   return { spec: KENNEY.btnSlate, tint: (n(r) << 16) | (n(g) << 8) | n(b) };
 }
 
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, opts: { color?: number; disabled?: boolean; textColor?: number } = {}) {
   const c = scene.add.container(Math.round(x), Math.round(y)); // whole pixels: face and label stay in register
-  const t = scene.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0xa8a4b4 : opts.textColor ?? 0xffffff);
-  w = Math.max(w, t.width + 14); // never let a label spill past its button
-  w = Math.round(w / 2) * 2; h = Math.max(12, Math.round(h / 2) * 2);
+  const t = scene.add.bitmapText(0, 1, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0xd0ccd8 : opts.textColor ?? 0xffffff);
+  // big enough to hit and to spot: at least 20px tall, label padded so it never meets the border
+  w = Math.max(w, t.width + 20, 28); h = Math.max(h, 20);
+  w = Math.round(w / 2) * 2; h = Math.round(h / 2) * 2;
   const skin = skinFor(opts.color);
+  const shadow = scene.add.graphics().fillStyle(0x0d0a14, 0.65).fillRect(-w / 2 + 1, -h / 2 + 3, w - 2, h - 1);
   const face = new Slice9(scene, 0, 0, skin.spec, w, h);
-  const tint = opts.disabled ? 0x6a6a78 : skin.tint;
+  const tint = opts.disabled ? 0x8a8a9a : skin.tint;
   const paint = (pressed: boolean) => {
     if (pressed) face.setTint(0xb0b0c0); else if (tint !== undefined) face.setTint(tint); else face.clearTint();
-    face.y = pressed ? 1 : 0; t.y = pressed ? 1 : 0;
+    face.y = pressed ? 2 : 0; t.y = pressed ? 3 : 1;
   };
   paint(false);
   const z = scene.add.zone(0, 0, w, h + 4).setInteractive();
@@ -40,7 +42,8 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
     Sfx.play('click');
     cb();
   });
-  c.add([face, t, z]); // label stays at list[1]: some menus relabel a button in place
+  c.add([shadow, face, t, z]);
+  c.setData('label', t); // menus that relabel a button in place use this
   return c;
 }
 

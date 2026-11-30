@@ -13,6 +13,9 @@ export class Enemy {
   sprite: Phaser.GameObjects.Sprite;
   shadow: Phaser.GameObjects.Image;
   weapon?: Phaser.GameObjects.Image;
+  private bowRest?: string;
+  private bowDraw?: string;
+  private arrowFrame?: string;
   signal?: Phaser.GameObjects.Image;
   x: number;
   y: number;
@@ -63,6 +66,17 @@ export class Enemy {
     this.shadow = game.add.image(x, y, 'shadow').setAlpha(0).setScale(def.radius / 6 * this.scale, this.scale);
     this.sprite = game.add.sprite(x, y, p).setOrigin(0.5, 1).setScale(this.scale).setVisible(false);
     if (def.weapon) this.weapon = game.add.image(x, y, p, def.weapon).setOrigin(0.25, 0.5).setVisible(false);
+    // bows come as two frames: relaxed and drawn (string pulled into a "<"). Held drawn all the time it reads
+    // as a second bow, so archers hold the relaxed one and draw only while winding up a shot.
+    const tex = game.textures.get(p);
+    if (def.weapon && /bow$/.test(def.weapon) && tex.has(`${def.weapon}#1`)) {
+      const a = def.weapon, b = `${def.weapon}#1`;
+      const narrow = tex.get(a).realWidth <= tex.get(b).realWidth;
+      this.bowRest = narrow ? a : b; this.bowDraw = narrow ? b : a;
+      this.weapon!.setFrame(this.bowRest);
+    }
+    const arrow = def.weapon ? `${def.weapon.slice(0, def.weapon.lastIndexOf('/'))}/arrow` : '';
+    if (arrow && /bow$/.test(def.weapon!) && tex.has(arrow)) this.arrowFrame = arrow;
     if (elite) this.sprite.setTint(0xffd0d0);
     this.stateT = 0.75;
     // spawn telegraph: pulsing ring where it will appear
@@ -367,6 +381,7 @@ export class Enemy {
     this.shootCd = s.cooldown * (0.85 + Math.random() * 0.3);
     if (this.def.attack) this.play(this.def.attack, false);
     this.showSignal();
+    if (this.bowDraw) this.weapon?.setFrame(this.bowDraw);
     this.game.time.delayedCall(s.telegraph * 1000, () => { this.signal?.destroy(); this.signal = undefined; });
   }
 
@@ -378,10 +393,12 @@ export class Enemy {
     const speed = s.speed * g.enemyBulletSpeedMul();
     const fire = (a: number) => g.bullets.spawn({
       x: ox, y: oy - BULLET_Z + 6, angle: a, speed, team: 'e', dmg: s.dmg, pack: s.pack ?? this.def.pack,
-      frame: s.strip ? `${s.frame}#2` : s.frame, strip: s.strip ? s.frame : undefined, life: 3, poison: s.poison,
+      ...(this.arrowFrame ? { pack: this.def.pack, frame: this.arrowFrame } : { frame: s.strip ? `${s.frame}#2` : s.frame, strip: s.strip ? s.frame : undefined }),
+      life: 3, poison: s.poison,
       element: SHOT_ELEMENT[this.def.pack] ?? 'normal',
     });
-    g.sfx('enemyShot', { vol: 0.6 });
+    g.sfx(this.arrowFrame ? 'bow' : 'enemyShot', { vol: 0.6 });
+    if (this.bowRest && this.weapon?.active) this.game.time.delayedCall(120, () => { if (this.weapon?.active) this.weapon.setFrame(this.bowRest!); });
     switch (s.pattern) {
       case 'single': fire(aim); break;
       case 'spread': {

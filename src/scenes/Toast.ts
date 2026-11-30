@@ -42,7 +42,10 @@ export class ToastScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     if (!this.card) {
       // hold new cards while a popup is open in the house or on the map: they'd sit on its title
-      const busy = ['hub', 'overworld'].some((k) => { const sc = this.game.scene.getScene(k) as unknown as { modalOpen?: boolean } | null; return !!sc && this.game.scene.isActive(k) && !!sc.modalOpen; });
+      const busy = ['hub', 'overworld', 'hud'].some((k) => {
+        const sc = this.game.scene.getScene(k) as unknown as { modalOpen?: boolean; overlay?: Phaser.GameObjects.Container } | null;
+        return !!sc && this.game.scene.isActive(k) && (!!sc.modalOpen || !!sc.overlay?.active);
+      });
       if (!busy) this.show();
       return;
     }

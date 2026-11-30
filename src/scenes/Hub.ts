@@ -151,7 +151,7 @@ export class HubScene extends Phaser.Scene {
     g.fillStyle(0x140f1e, 0.72).fillRoundedRect(W - S.r - 52, S.t - 3, 54, 19, 5);
     const ci = this.add.image(W - S.r - 12 - this.crystalsTxt.width, S.t + 6, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
     this.crystalIcon = ci;
-    const home = button(this, S.l + 24, H - S.b - 12, 44, 18, 'Title', () => fadeTo(this, 'title'));
+    const home = button(this, S.l + 28, H - S.b - 14, 52, 20, 'Title', () => fadeTo(this, 'title'));
     const ring = this.add.image(0, 0, 'kenney', 'ui/ring_slate').setScale(2); // Kenney round button, 56px
     this.actTxt = this.add.bitmapText(0, 1, 'pixel', 'use').setOrigin(0.5);
     this.actBtn = this.add.container(W - S.r - 32, H - S.b - 34, [ring, this.actTxt]).setAlpha(0.45);
@@ -179,8 +179,8 @@ export class HubScene extends Phaser.Scene {
     const here = this.floor === goal.floor;
     const target = this.stations.find((s) => s.station === (here ? goal.station : 'ladder'));
     const hint = this.guideHint = this.add.bitmapText(Math.floor(W / 2), H - S.b - 8, 'pixel', here ? goal.here : goal.away).setOrigin(0.5, 1).setTint(0xffe14d).setScrollFactor(0).setDepth(4200).setMaxWidth(W - 150).setCenterAlign();
-    const hb = hint.getTextBounds().local;
-    this.guideBg = this.add.graphics().setScrollFactor(0).setDepth(4199).fillStyle(0x140f1e, 0.8).fillRoundedRect(Math.floor(W / 2 - hb.width / 2 - 6), H - S.b - 8 - hb.height - 4, Math.round(hb.width + 12), Math.round(hb.height + 7), 4);
+    const hw = Math.ceil(hint.width), hh = Math.ceil(hint.height);
+    this.guideBg = this.add.graphics().setScrollFactor(0).setDepth(4199).fillStyle(0x140f1e, 0.8).fillRoundedRect(Math.floor(W / 2 - hw / 2 - 7), H - S.b - 8 - hh - 3, hw + 14, hh + 5, 4);
     this.tweens.add({ targets: hint, alpha: 0.6, duration: 800, yoyo: true, repeat: -1 });
     if (isTouch() && this.floor === 0 && Save.profile.stats.runs === 0) {
       const mv = this.add.bitmapText(Math.floor(W * 0.22), Math.round(H * 0.62), 'pixel', 'Drag here\nto move').setOrigin(0.5).setCenterAlign().setScrollFactor(0).setDepth(4200).setAlpha(0.8);
@@ -333,11 +333,11 @@ export class HubScene extends Phaser.Scene {
   }
 
   private ladderMenu() {
-    const m = this.open(220, 40 + FLOORS.length * 22, 'Ladder', (c, _w, h) => {
+    const m = this.open(232, 44 + FLOORS.length * 25, 'Ladder', (c, _w, h) => {
       FLOORS.forEach((f, i) => {
         const cur = i === this.floor;
         const suggest = this.nextGoal()?.floor === i && !cur;
-        c.add(button(this, 0, -h / 2 + 34 + i * 22, 196, 18, `${i + 1}F  ${f.name}${cur ? '  (here)' : suggest ? '  - start here' : ''}`, () => {
+        c.add(button(this, 0, -h / 2 + 34 + i * 25, 204, 20, `${i + 1}F  ${f.name}${cur ? '  (here)' : suggest ? '  - start here' : ''}`, () => {
           m.close();
           if (cur) return;
           Sfx.play('stairs');
@@ -360,7 +360,7 @@ export class HubScene extends Phaser.Scene {
     const MW = 300, tw0 = Math.min(MW, this.scale.width - 16) - 82;
     const measure = (t: string) => { const b = this.add.bitmapText(0, 0, 'pixel', t).setMaxWidth(tw0); const hh = b.height; b.destroy(); return hh; };
     const textH = measure('Passive') + 1 + measure(c.passive) + 7 + 14 + measure(c.skillDesc) + 4;
-    const footH = owned ? (suitMax ? 72 : 52) : 44;
+    const footH = owned ? (suitMax ? 80 : 54) : 48;
     const MH = Math.max(owned ? 150 : 140, 26 + Math.max(textH, 100) + footH);
     const m = this.open(MW, MH, `${c.title} - ${c.name}`, (body, w, h) => {
       const top = -h / 2 + 26;
@@ -392,14 +392,14 @@ export class HubScene extends Phaser.Scene {
       body.add(sk);
       y += Math.max(sk.height, 11) + 3;
       line(c.skillDesc, 0xe8e8f0, 4);
-      const btnY = h / 2 - 16;
+      const btnY = h / 2 - 20;
       if (owned) {
         // mastery reward: start runs in a power suit
         if (suitMax) {
           const pref = Math.min(P.suitPref[id] ?? 0, suitMax);
-          body.add(this.add.bitmapText(-w / 2 + 16, btnY - 37, 'pixel', 'Start in:').setOrigin(0, 0.5).setTint(0xb8b0c8));
+          body.add(this.add.bitmapText(-w / 2 + 16, btnY - 41, 'pixel', 'Start in:').setOrigin(0, 0.5).setTint(0xb8b0c8));
           ['Normal', 'Super', 'Ultra'].slice(0, suitMax + 1).forEach((label, k) => {
-            body.add(button(this, -w / 2 + 112 + k * 64, btnY - 37, 58, 15, label, () => {
+            body.add(button(this, -w / 2 + 116 + k * 68, btnY - 42, 62, 20, label, () => {
               P.suitPref[id] = k; Save.saveProfile(); m.close(); this.classMenu(id, true);
               if (P.lastClass === id) this.player.play(lookAnim(this.look(id), 'idle'));
             }, { color: k === pref ? 0x2f5a3a : undefined, textColor: k === pref ? 0xffffff : 0xb8b0c8 }));
@@ -407,8 +407,8 @@ export class HubScene extends Phaser.Scene {
         }
         // which runs this ranger has beaten
         const exp = P.classClears.includes(`${id}:expedition`), gr = P.classClears.includes(`${id}:grand`);
-        const a = this.add.bitmapText(-4, btnY - 18, 'pixel', `Expedition ${exp ? 'cleared' : 'not yet'}`).setOrigin(1, 0.5).setTint(exp ? 0x8fd14f : 0x6a6478);
-        const b = this.add.bitmapText(4, btnY - 18, 'pixel', `Grand Tour ${gr ? 'cleared' : 'not yet'}`).setOrigin(0, 0.5).setTint(gr ? 0xffe14d : 0x6a6478);
+        const a = this.add.bitmapText(-4, btnY - 20, 'pixel', `Expedition ${exp ? 'cleared' : 'not yet'}`).setOrigin(1, 0.5).setTint(exp ? 0x8fd14f : 0x6a6478);
+        const b = this.add.bitmapText(4, btnY - 20, 'pixel', `Grand Tour ${gr ? 'cleared' : 'not yet'}`).setOrigin(0, 0.5).setTint(gr ? 0xffe14d : 0x6a6478);
         body.add([a, b]);
         const sel = P.lastClass === id;
         body.add(button(this, 0, btnY, 120, 20, sel ? 'Selected' : 'Choose this ranger', () => {
@@ -423,7 +423,7 @@ export class HubScene extends Phaser.Scene {
           Sfx.play('levelUp');
           m.close(); this.scene.restart({ floor: this.floor });
         }, { disabled: !can, color: 0x4a2f62 }));
-        if (!can) body.add(this.add.bitmapText(0, btnY - 21, 'pixel', `You have ${P.crystals}. Earn crystals on runs.`).setOrigin(0.5).setTint(0x8a8498));
+        if (!can) body.add(this.add.bitmapText(0, btnY - 23, 'pixel', `You have ${P.crystals}. Earn crystals on runs.`).setOrigin(0.5).setTint(0x8a8498));
       }
     }, refresh);
   }
@@ -470,8 +470,8 @@ export class HubScene extends Phaser.Scene {
       };
       refresh();
       body.add([name, mods]);
-      const left = button(this, -134, top + 10, 22, 18, '<', () => { if (tier <= 0) { Sfx.play('noEnergy'); return; } tier--; this.registry.set(`tier:${mode}`, tier); refresh(); arrows(); });
-      const right = button(this, 134, top + 10, 22, 18, '>', () => {
+      const left = button(this, -130, top + 10, 30, 22, '<', () => { if (tier <= 0) { Sfx.play('noEnergy'); return; } tier--; this.registry.set(`tier:${mode}`, tier); refresh(); arrows(); });
+      const right = button(this, 130, top + 10, 30, 22, '>', () => {
         if (tier >= maxTier) { Sfx.play('noEnergy'); return; }
         tier++; this.registry.set(`tier:${mode}`, tier); refresh(); arrows();
       });
@@ -483,13 +483,13 @@ export class HubScene extends Phaser.Scene {
       body.add(who);
       if (saved) body.add(this.add.bitmapText(0, h / 2 - 44, 'pixel', `Saved run: ${runLabel(saved)}, tier ${saved.tier + 1}`).setOrigin(0.5).setTint(0x8fd14f));
       else if (maxTier < TIERS.length - 1) body.add(this.add.bitmapText(0, h / 2 - 44, 'pixel', `Clear tier ${maxTier + 1} to unlock tier ${maxTier + 2}`).setOrigin(0.5).setTint(0x8a8498));
-      const by = h / 2 - 18;
+      const by = h / 2 - 21;
       if (saved) {
         body.add(button(this, -62, by, 116, 20, 'Continue saved', () => { m.close(); this.continueRun(); }, { color: 0x2f5a3a }));
         // starting over abandons the saved run: ask once
         let armed = false;
         const nb = button(this, 62, by, 116, 20, 'New run', () => {
-          if (!armed) { armed = true; (nb.list[1] as Phaser.GameObjects.BitmapText).setText('Abandon saved?').setTint(0xff8a7a); Sfx.play('noEnergy', { vol: 0.5 }); return; }
+          if (!armed) { armed = true; (nb.getData('label') as Phaser.GameObjects.BitmapText).setText('Abandon saved?').setTint(0xff8a7a); Sfx.play('noEnergy', { vol: 0.5 }); return; }
           m.close(); this.startRun(mode, tier);
         });
         body.add(nb);
@@ -500,7 +500,7 @@ export class HubScene extends Phaser.Scene {
   private dailyMenu() {
     const P = Save.profile, d = dailyInfo(), cls = classById.get(d.ranger)!;
     const today = P.daily && P.daily.date === d.key ? P.daily : null;
-    const m = this.open(260, 176, `Daily Run   ${d.key}`, (body, w, h) => {
+    const m = this.open(304, 176, `Daily Run   ${d.key}`, (body, w, h) => {
       const top = -h / 2 + 30;
       const spr = this.add.sprite(-w / 2 + 34, top + 40, 'wood', `players/${d.ranger}/idle_1`).setScale(2).setOrigin(0.5, 1);
       spr.play(`wood:players/${d.ranger}/idle`);
@@ -513,8 +513,8 @@ export class HubScene extends Phaser.Scene {
       body.add(this.add.bitmapText(0, h / 2 - 42, 'pixel', today ? `Today's best: ${today.best} floors   (${today.tries} ${today.tries === 1 ? 'try' : 'tries'})` : 'Not played yet today').setOrigin(0.5).setTint(today ? 0x8fd14f : 0xb8b0c8));
       const saved = loadSavedRun();
       let armed = false;
-      const go = button(this, 0, h / 2 - 18, 150, 20, 'Start daily run', () => {
-        if (saved && !armed) { armed = true; (go.list[1] as Phaser.GameObjects.BitmapText).setText('Abandon saved run?').setTint(0xff8a7a); Sfx.play('noEnergy', { vol: 0.5 }); return; }
+      const go = button(this, 0, h / 2 - 21, 160, 20, 'Start daily run', () => {
+        if (saved && !armed) { armed = true; (go.getData('label') as Phaser.GameObjects.BitmapText).setText('Abandon saved run?').setTint(0xff8a7a); Sfx.play('noEnergy', { vol: 0.5 }); return; }
         m.close(); this.startRun('expedition', d.tier, true);
       }, { color: 0x2f5a3a });
       body.add(go);
@@ -551,13 +551,13 @@ export class HubScene extends Phaser.Scene {
         body.add(this.add.bitmapText(-100, y, 'pixel', k).setTint(0xb8b0c8));
         body.add(this.add.bitmapText(100, y, 'pixel', v).setOrigin(1, 0));
       });
-      body.add(button(this, 0, h / 2 - 18, 150, 18, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, () => { m.close(); this.trophiesMenu(0); }, { color: 0x4a3f22, textColor: 0xffe14d }));
+      body.add(button(this, 0, h / 2 - 21, 160, 20, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, () => { m.close(); this.trophiesMenu(0); }, { color: 0x4a3f22, textColor: 0xffe14d }));
     }, refresh);
   }
 
   private trophiesMenu(page = 0, refresh = false) {
     const P = Save.profile, per = 10, pages = Math.ceil(TROPHIES.length / per);
-    const m = this.open(410, 200, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, (body, w, h) => {
+    const m = this.open(410, 212, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, (body, w, h) => {
       const colW = (w - 16) / 2, rowH = 29;
       TROPHIES.slice(page * per, page * per + per).forEach((t, i) => {
         const got = P.trophies.includes(t.id);
@@ -568,10 +568,10 @@ export class HubScene extends Phaser.Scene {
         body.add(this.add.bitmapText(x + 5, y + 13, 'pixel', t.desc).setTint(got ? 0xe8e8f0 : 0x6a6478));
         body.add(this.add.bitmapText(x + colW - 12, y + 2, 'pixel', got ? 'done' : `+${t.reward}`).setOrigin(1, 0).setTint(got ? 0x8fd14f : 0xd8a8ff));
       });
-      body.add(button(this, -40, h / 2 - 12, 22, 14, '<', () => { m.close(); this.trophiesMenu((page - 1 + pages) % pages, true); }));
-      body.add(this.add.bitmapText(0, h / 2 - 12, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
-      body.add(button(this, 40, h / 2 - 12, 22, 14, '>', () => { m.close(); this.trophiesMenu((page + 1) % pages, true); }));
-      body.add(button(this, w / 2 - 48, h / 2 - 14, 60, 14, 'Records', () => { m.close(); this.recordsMenu(true); }));
+      body.add(button(this, -46, h / 2 - 20, 32, 20, '<', () => { m.close(); this.trophiesMenu((page - 1 + pages) % pages, true); }));
+      body.add(this.add.bitmapText(0, h / 2 - 19, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
+      body.add(button(this, 46, h / 2 - 20, 32, 20, '>', () => { m.close(); this.trophiesMenu((page + 1) % pages, true); }));
+      body.add(button(this, w / 2 - 54, h / 2 - 20, 70, 20, 'Records', () => { m.close(); this.recordsMenu(true); }));
     }, refresh);
   }
 
@@ -594,7 +594,7 @@ export class HubScene extends Phaser.Scene {
         body.add(name);
         for (let k = 0; k < max; k++) g.fillStyle(k < lvl ? 0x8fd14f : 0x140f1e, 1).fillRect(x + 28 + name.width + 2 + k * 5, y + 6, 3, 4);
         body.add(this.add.bitmapText(x + 26, y + 16, 'pixel', u.desc).setTint(0xd8d0e8).setMaxWidth(colW - 72));
-        body.add(button(this, x + colW - 26, y + 20, 34, 18, maxed ? 'MAX' : String(cost), () => {
+        body.add(button(this, x + colW - 30, y + 20, 42, 20, maxed ? 'MAX' : String(cost), () => {
           P.crystals -= cost; P.lab[u.id] = lvl + 1; Save.saveProfile(); Sfx.play('levelUp'); checkTrophies();
           m.close(); this.labMenu(true);
         }, { disabled: maxed || P.crystals < cost }));
@@ -604,7 +604,7 @@ export class HubScene extends Phaser.Scene {
 
   private armoryMenu(page = 0, refresh = false) {
     const P = Save.profile;
-    const per = 96, pages = Math.ceil(WEAPONS.length / per);
+    const per = 84, pages = Math.ceil(WEAPONS.length / per);
     const m = this.open(310, 196, `Weapon rack  ${P.seenWeapons.length}/${WEAPONS.length}`, (body, w, h) => {
       const cols = 12, cw = (w - 12) / cols, ch = 19;
       WEAPONS.slice(page * per, page * per + per).forEach((wd, i) => {
@@ -617,9 +617,9 @@ export class HubScene extends Phaser.Scene {
         if (seen) body.add(this.add.rectangle(x, y + ch / 2 - 2, cw - 6, 1, RARITY_COLORS[wd.rarity]));
       });
       if (pages > 1) {
-        body.add(this.add.bitmapText(0, h / 2 - 12, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
-        body.add(button(this, -40, h / 2 - 12, 22, 14, '<', () => { m.close(); this.armoryMenu((page - 1 + pages) % pages, true); }));
-        body.add(button(this, 40, h / 2 - 12, 22, 14, '>', () => { m.close(); this.armoryMenu((page + 1) % pages, true); }));
+        body.add(this.add.bitmapText(0, h / 2 - 19, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
+        body.add(button(this, -46, h / 2 - 20, 32, 20, '<', () => { m.close(); this.armoryMenu((page - 1 + pages) % pages, true); }));
+        body.add(button(this, 46, h / 2 - 20, 32, 20, '>', () => { m.close(); this.armoryMenu((page + 1) % pages, true); }));
       }
     }, refresh);
   }
@@ -643,27 +643,27 @@ export class HubScene extends Phaser.Scene {
         body.add(img);
         body.add(this.add.bitmapText(x, y + 3, 'pixel', k ? e.name : '???').setOrigin(0.5, 0).setMaxWidth(cw - 2).setCenterAlign().setTint(k ? 0xd8d0e8 : 0x6a6478));
       });
-      body.add(this.add.bitmapText(0, h / 2 - 12, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
-      body.add(button(this, -40, h / 2 - 12, 22, 14, '<', () => { m.close(); this.bestiaryMenu((page - 1 + pages) % pages, true); }));
-      body.add(button(this, 40, h / 2 - 12, 22, 14, '>', () => { m.close(); this.bestiaryMenu((page + 1) % pages, true); }));
+      body.add(this.add.bitmapText(0, h / 2 - 19, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
+      body.add(button(this, -46, h / 2 - 20, 32, 20, '<', () => { m.close(); this.bestiaryMenu((page - 1 + pages) % pages, true); }));
+      body.add(button(this, 46, h / 2 - 20, 32, 20, '>', () => { m.close(); this.bestiaryMenu((page + 1) % pages, true); }));
     }, refresh);
   }
 
   private settingsMenu(refresh = false) {
     const P = Save.profile;
-    const m = this.open(344, 210, 'Settings', (body, _w, h) => {
+    const m = this.open(372, 210, 'Settings', (body, _w, h) => {
       const opts: [string, keyof typeof P.settings][] = [['Sound effects', 'sfx'], ['Music', 'music'], ['Vibration', 'haptics'], ['Screen shake', 'shake']];
       opts.forEach(([label, key], i) => {
-        const y = -h / 2 + 34 + i * 24;
+        const y = -h / 2 + 34 + i * 26;
         body.add(this.add.bitmapText(-95, y, 'pixel', label).setOrigin(0, 0.5));
-        body.add(button(this, 70, y, 50, 18, P.settings[key] ? 'On' : 'Off', () => {
+        body.add(button(this, 80, y, 58, 20, P.settings[key] ? 'On' : 'Off', () => {
           P.settings[key] = !P.settings[key]; Save.saveProfile(); applySettings(); Sfx.play('uiToggle');
           m.close(); this.settingsMenu(true);
         }, { color: P.settings[key] ? 0x2f5a3a : 0x5a2f3a }));
       });
       let armed = false;
-      const reset = button(this, 0, h / 2 - 50, 160, 18, 'Reset all progress', () => {
-        if (!armed) { armed = true; (reset.list[1] as Phaser.GameObjects.BitmapText).setText('Tap again to confirm'); return; }
+      const reset = button(this, 0, h / 2 - 52, 170, 20, 'Reset all progress', () => {
+        if (!armed) { armed = true; (reset.getData('label') as Phaser.GameObjects.BitmapText).setText('Tap again to confirm'); return; }
         Save.resetAll(); applySettings(); m.close(); this.scene.restart({ floor: this.floor });
       }, { color: 0x5a2f3a });
       body.add(reset);

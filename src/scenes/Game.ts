@@ -1280,9 +1280,11 @@ export class GameScene extends Phaser.Scene {
       }
       if (label) {
         this.labelTxt = this.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5, 1).setCenterAlign().setTint(color).setDepth(100003).setMaxWidth(Math.min(220, this.scale.width - 140));
-        const b = this.labelTxt.getTextBounds().local;
+        // box from the text's real drawn size (local bounds drift on centre-aligned multi-line text)
+        const tw = Math.ceil(this.labelTxt.width), th = Math.ceil(this.labelTxt.height);
+        const bx = -Math.ceil(tw / 2) - 5, by = -th - 3, bw = tw + 10, bh = th + 5;
         this.labelBg = this.add.graphics().setDepth(100002);
-        this.labelBg.fillStyle(0x0d0a14, 0.78).fillRoundedRect(-b.width / 2 - 4, -b.height - 3, b.width + 8, b.height + 5, 3);
+        this.labelBg.fillStyle(0x0d0a14, 0.85).fillRoundedRect(bx, by, bw, bh, 3).lineStyle(1, color, 0.55).strokeRoundedRect(bx + 0.5, by + 0.5, bw - 1, bh - 1, 3);
         this.labelAnchor = { x: nb!.x, y: nb!.y - 22 };
       }
     }
