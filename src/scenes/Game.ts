@@ -156,6 +156,12 @@ export class GameScene extends Phaser.Scene {
       const d = (c.x - goal.x) ** 2 + (c.y - goal.y) ** 2;
       if (d < bd) { bd = d; best = c; }
     }
+    if (rt === 'shop') {
+      // room for the whole stall: carpet, merchant, the row of goods, and you standing in front of it
+      const rowHalf = (4 * 34) / 2 + 14;
+      const spot = this.clearSpot(Math.round(best.x), Math.round(best.y - 40), -rowHalf, rowHalf, -44, 62, 2);
+      if (spot) best = { x: spot.x, y: spot.y + 40 };
+    }
     this.player = new Player(this, best.x, best.y);
     this.hpGfx = this.add.graphics().setDepth(100001);
 
@@ -684,16 +690,27 @@ export class GameScene extends Phaser.Scene {
     else this.time.delayedCall(900, after);
   }
 
-  /** Nearest point to (x,y) where a w*h box (centred) is all open floor, away from props and items. */
-  clearSpot(x: number, y: number, w: number, h: number) {
-    const ok = (cx: number, cy: number) => {
-      for (let dy = -h / 2; dy <= h / 2; dy += 4) for (let dx = -w / 2; dx <= w / 2; dx += 4) if (this.world.blocked(cx + dx, cy + dy)) return false;
-      return !this.interactables.some((it) => !it.used && Math.abs(it.x - cx) < w && Math.abs(it.y - cy) < h + 8);
+  /**
+   * Nearest point to (x,y) where an object's whole drawn area fits on open floor. The area is the
+   * rect [x+l, x+r] x [y+t, y+b] around the anchor (pass the sprite's real extent). Every tile it
+   * touches must be plain floor (no wall, cliff, pit or prop), it must not sit in the shadow right
+   * under a cliff face, and it must keep clear of other items.
+   */
+  clearSpot(x: number, y: number, l: number, r: number, t: number, b: number, pad = 3) {
+    const g = this.world.g, T16 = 16;
+    const ok = (ax: number, ay: number) => {
+      const x0 = Math.floor((ax + l - pad) / T16), x1 = Math.floor((ax + r + pad) / T16);
+      const y0 = Math.floor((ay + t - pad) / T16), y1 = Math.floor((ay + b + pad) / T16);
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+        if (this.world.blocked(cx * T16 + 8, cy * T16 + 8)) return false;
+      }
+      for (let cx = x0; cx <= x1; cx++) if (g.isWall(cx, y0 - 1)) return false; // cliff-face shadow band
+      return !this.interactables.some((it) => !it.used && it.x > ax + l - 20 && it.x < ax + r + 20 && it.y > ay + t - 12 && it.y < ay + b + 24);
     };
-    for (let r = 0; r <= 240; r += 8) {
-      const n = Math.max(1, Math.round((r * Math.PI * 2) / 8));
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2, cx = Math.round(x + Math.cos(a) * r), cy = Math.round(y + Math.sin(a) * r);
+    for (let rr = 0; rr <= 320; rr += 8) {
+      const n = Math.max(1, Math.round((rr * Math.PI * 2) / 8));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, cx = Math.round(x + Math.cos(a) * rr), cy = Math.round(y + Math.sin(a) * rr);
         if (ok(cx, cy)) return { x: cx, y: cy };
       }
     }
@@ -701,7 +718,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnStairs(x: number, y: number) {
-    const pt = this.clearSpot(x, y, 28, 18) ?? { x, y };
+    const pt = this.clearSpot(x, y, -24, 24, -24, 14) ?? { x, y };
     // ladder hole down to the next room (same art as the Tiny House); the hole sits on the floor at pt
     const spr = this.add.image(pt.x, pt.y, 'exit').setOrigin(0.5, 24 / 38).setDepth(pt.y);
     spr.setScale(0);
@@ -742,9 +759,14 @@ export class GameScene extends Phaser.Scene {
     this.roomCleared = true;
     const cx = this.player.x, cy = this.player.y;
     this.spawnChest(cx, cy - 36, 'big');
-    const m = this.world.randomFloor(this.rngRoom, cx, cy, 50) ?? { x: cx - 60, y: cy };
+    const m0 = this.world.randomFloor(this.rngRoom, cx, cy, 50) ?? { x: cx - 60, y: cy };
+    const m = this.clearSpot(m0.x, m0.y, -32, 32, -16, 4) ?? m0;
+    // frames 1-5 are the doors opening: sits closed, opens and closes again when used
     const mach = this.add.sprite(m.x, m.y, 'new_tileset', 'chests/wapons_update_machine/1_wapons_update_machine_1').setOrigin(0.5, 1).setDepth(m.y);
-    mach.play('new_tileset:chests/wapons_update_machine/1_wapons_update_machine');
+    if (!this.anims.exists('machine-cycle')) {
+      const f = (n: number) => ({ key: 'new_tileset', frame: `chests/wapons_update_machine/1_wapons_update_machine_${n}` });
+      this.anims.create({ key: 'machine-cycle', frames: [1, 2, 3, 4, 5, 5, 5, 5, 4, 3, 2, 1].map(f), frameRate: 14 });
+    }
     this.interactables.push({ kind: 'upgrade', x: m.x, y: m.y - 2, spr: mach, used: false, age: 0 });
     for (let i = 0; i < 3; i++) this.pickups.drop('crystal', cx + 30, cy);
     const st = this.world.randomFloor(this.rngRoom, cx, cy, 80) ?? { x: cx + 60, y: cy };
@@ -754,6 +776,7 @@ export class GameScene extends Phaser.Scene {
 
   private setupShop() {
     this.roomCleared = true;
+    // the player was spawned in front of a spot with room for the whole stall (see create)
     const cx = Math.round(this.player.x), cy = Math.round(this.player.y - 40);
     this.add.image(cx, cy, 'peak', 'merchant/carpet').setScale(2).setDepth(cy - 40);
     const merchant = this.add.sprite(cx, cy - 4, 'peak', 'merchant/merchant_idle_1').setOrigin(0.5, 1).setDepth(cy - 4);
@@ -791,7 +814,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnChest(x: number, y: number, kind: 'normal' | 'rare' | 'supplies' | 'big') {
-    const free = this.clearSpot(x, y, kind === 'big' ? 30 : 18, 12);
+    const cw = kind === 'big' ? 16 : 8, chh = kind === 'big' ? 30 : 16;
+    const free = this.clearSpot(x, y, -cw, cw, -chh, 2);
     if (free) { x = free.x; y = free.y; }
     const base = kind === 'rare' ? 'rare_chest/rare_chest' : kind === 'supplies' ? 'supplies_chest/supplies_chest' : kind === 'big' ? 'big_chest/big_chest' : 'normal_chest/normal_chest';
     const spr = this.add.sprite(x, y, 'wood', `objects/chests/${base}_1`).setOrigin(0.5, 1).setDepth(y);
@@ -810,6 +834,8 @@ export class GameScene extends Phaser.Scene {
 
   dropWeapon(id: string, x: number, y: number) {
     const w = weaponById.get(id)!;
+    const free = this.clearSpot(x, y, -12, 12, -16, 4, 1);
+    if (free && Math.hypot(free.x - x, free.y - y) < 120) { x = free.x; y = free.y; }
     const glow = this.add.ellipse(x, y, 18, 6, RARITY_COLORS[w.rarity], 0.35).setDepth(y - 2);
     const spr = this.add.image(x, y - 6, w.pack, w.frame).setDepth(y);
     this.interactables.push({ kind: 'weapon', x, y, spr, extra: [glow], weapon: id, used: false, age: 0 });
@@ -884,6 +910,7 @@ export class GameScene extends Phaser.Scene {
       if (s.coins < cost) { this.sfx('noEnergy'); this.say(`Need ${cost} coins`, 0xff6b6b); return; }
       s.coins -= cost;
       s.upgrades[w.id] = lvl + 1;
+      (it.spr as Phaser.GameObjects.Sprite).play('machine-cycle');
       this.sfx('levelUp');
       this.fx.burst(it.x, it.y - 8, 0x4fc3ff, 16, { speed: 60, up: 90, life: 0.6 });
       this.fx.ring(this.player.x, this.player.y - 6, 0x4fc3ff, 4, 30, 400, 2);
