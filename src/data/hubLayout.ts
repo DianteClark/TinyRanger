@@ -37,9 +37,9 @@ export const FLOORS: Floor[] = [
       { f: 4, x: 226, y: 112, fp: [-15, 15, 8], station: 'grand', label: 'Grand Tour board' },
       { f: 0, x: 66, y: 116, fp: [-20, 22, 18], station: 'records', label: 'Records' },
       { f: 1, x: 92, y: 214, fp: [-30, 30, 30] }, // dining table
-      { f: 3, x: 252, y: 172, fp: [-14, 14, 12], station: 'daily', label: 'Daily Run (fridge calendar)' }, // fridge
+      { f: 3, x: 230, y: 170, fp: [-14, 14, 12], station: 'daily', label: 'Daily Run (fridge calendar)' }, // fridge
       { f: 9, x: 44, y: 172, fp: [-7, 7, 8] }, // plant
-      { f: 8, x: 250, y: 214, fp: [-7, 7, 8] }, // water cooler
+      { f: 8, x: 222, y: 208, fp: [-7, 7, 8] }, // water cooler
       { f: 19, x: 178, y: 186, sub: [0, 16], fp: [-11, 11, 16] }, // poufs: one sprite each so they sort, footprints touch so the cluster is solid
       { f: 19, x: 178, y: 202, sub: [16, 16], fp: [-11, 11, 16] },
       { f: 19, x: 178, y: 218, sub: [32, 16], fp: [-11, 11, 16] },
@@ -55,9 +55,9 @@ export const FLOORS: Floor[] = [
       { f: 5, x: 66, y: 96, fp: [-13, 13, 12], station: 'lab', label: 'Upgrade pod' },
       { f: 5, x: 158, y: 96, fp: [-13, 13, 12], station: 'lab', label: 'Upgrade pod' },
       { f: 3, x: 112, y: 84, fp: [-17, 17, 14] }, // server
-      { f: 4, x: 58, y: 152, fp: [-23, 23, 20] }, // lab table
-      { f: 6, x: 168, y: 152, fp: [-21, 21, 18] },
-      { f: 7, x: 196, y: 120, fp: [-12, 12, 12] },
+      { f: 4, x: 64, y: 148, fp: [-23, 23, 20] }, // lab table
+      { f: 6, x: 160, y: 148, fp: [-21, 21, 18] },
+      { f: 7, x: 180, y: 114, fp: [-12, 12, 12] },
     ],
   },
   {
@@ -69,7 +69,7 @@ export const FLOORS: Floor[] = [
       { f: 4, x: 172, y: 150, fp: [-16, 16, 10] }, // vise
       { f: 5, x: 50, y: 142, fp: [-6, 6, 6] }, // barrel
       { f: 6, x: 66, y: 150, fp: [-6, 6, 6] },
-      { f: 7, x: 196, y: 128, fp: [-5, 5, 5] }, // gas tank
+      { f: 7, x: 188, y: 136, fp: [-5, 5, 5] }, // gas tank
       { f: 3, x: 142, y: 84, fp: [-6, 6, 7] },
     ],
   },

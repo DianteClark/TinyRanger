@@ -89,8 +89,47 @@ def build(name, sheet_path, rows, cw, ch, space_w, mono=False, extra=False):
     print(name, len(glyphs), "glyphs", img.size)
 
 
-build("pixel", ROOT / "assets-src/wood/HUD/fonts.png",
-      ["0123456789-^v<>/!?", "ABCDEFGHIJKLMNO", "PQRSTUVWXYZ", "abcdefghijklmno", "pqrstuvwxyz"], 8, 9, 4, extra=True)
+def build_boldpixels(name="pixel", space_w=4):
+    """BoldPixels by YukiPixels (CC BY-SA 4.0): per-glyph 16-row bitmaps, bit 0 = leftmost column.
+    Rows 2..14 hold every ASCII glyph (i/j dots at row 2, descenders down to row 14)."""
+    import json
+    data = json.loads((ROOT / "tools/data/BoldPixelsData.JSON").read_text())
+    R0, R1 = 2, 15
+    glyphs = []
+    for code in list(range(33, 127)) + [0x2014, 0x2022, 0xE9]:
+        rows = data.get(str(code))
+        if not rows:
+            continue
+        bits = [b for r in rows for b in range(16) if r >> b & 1]
+        if not bits:
+            continue
+        lo, hi = min(bits), max(bits)
+        g = Image.new("RGBA", (hi - lo + 1, R1 - R0), (0, 0, 0, 0))
+        for y in range(R0, R1):
+            for b in range(lo, hi + 1):
+                if rows[y] >> b & 1:
+                    g.putpixel((b - lo, y - R0), (255, 255, 255, 255))
+        glyphs.append((chr(code), outline(g)))
+    gh = R1 - R0 + 2
+    W = sum(g.width + 1 for _, g in glyphs)
+    img = Image.new("RGBA", (W, gh), (0, 0, 0, 0))
+    lines = [f'<?xml version="1.0"?><font><info face="{name}" size="{gh - 2}"/>',
+             f'<common lineHeight="{gh - 1}" base="{12 - R0}" scaleW="{W}" scaleH="{gh}" pages="1"/>',
+             f'<pages><page id="0" file="{name}.png"/></pages><chars count="{len(glyphs) + 1}">']
+    x = 0
+    for c, g in glyphs:
+        img.paste(g, (x, 0))
+        lines.append(f'<char id="{ord(c)}" x="{x}" y="0" width="{g.width}" height="{gh}" '
+                     f'xoffset="0" yoffset="0" xadvance="{g.width - 1}" page="0"/>')
+        x += g.width + 1
+    lines.append(f'<char id="32" x="0" y="0" width="0" height="0" xoffset="0" yoffset="0" xadvance="{space_w}" page="0"/>')
+    lines.append("</chars></font>")
+    img.save(OUT / f"{name}.png")
+    (OUT / f"{name}.xml").write_text("\n".join(lines))
+    print(name, "(BoldPixels)", len(glyphs), "glyphs", img.size)
+
+
+build_boldpixels()
 build("num", ROOT / "assets-src/wood/HUD/numbers.png", ["/0123456789"], 8, 8, 4)
 
 
@@ -100,7 +139,7 @@ def render_text(text, tint=(255, 255, 255), scale=1):
     import xml.etree.ElementTree as ET
     chars = {int(c.get("id")): c for c in ET.parse(OUT / "pixel.xml").getroot().iter("char")}
     w = sum(int(chars[ord(ch)].get("xadvance")) for ch in text if ord(ch) in chars) + 2
-    img = Image.new("RGBA", (w, 11), (0, 0, 0, 0))
+    img = Image.new("RGBA", (w, int(chars[65].get("height"))), (0, 0, 0, 0))
     x = 0
     for ch in text:
         c = chars.get(ord(ch))
@@ -139,9 +178,10 @@ for i, (ax, ay) in enumerate([(18, 5), (21, 3), (25, 2), (29, 2), (33, 3), (36, 
 d.polygon([(36, 2), (40, 6), (35, 8)], fill=(255, 225, 77, 255))
 t1 = render_text("Rotate your phone"); t2 = render_text("to landscape", (255, 225, 77))
 W = max(t1.width, t2.width, phone.width) + 4
-rot = Image.new("RGBA", (W, 34 + 4 + 11 + 2 + 11), (0, 0, 0, 0))
+LH = t1.height
+rot = Image.new("RGBA", (W, 34 + 4 + LH * 2 + 1), (0, 0, 0, 0))
 rot.alpha_composite(phone, ((W - phone.width) // 2, 0))
 rot.alpha_composite(t1, ((W - t1.width) // 2, 38))
-rot.alpha_composite(t2, ((W - t2.width) // 2, 51))
+rot.alpha_composite(t2, ((W - t2.width) // 2, 38 + LH + 1))
 rot.resize((rot.width * 4, rot.height * 4), Image.NEAREST).save(UI / "rotate.png")
 print("ui images", (UI / "logo.png").exists(), (UI / "rotate.png").exists())

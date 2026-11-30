@@ -33,7 +33,7 @@ export class ToastScene extends Phaser.Scene {
     const bg = this.add.graphics();
     bg.fillStyle(0x140f1e, 0.92).fillRoundedRect(-w / 2, -14, w, 28, 5).lineStyle(2, 0xffe14d, 1).strokeRoundedRect(-w / 2, -14, w, 28, 5);
     this.card = this.add.container(Math.floor(W / 2), this.y0, [bg, title, desc, gem]).setDepth(10);
-    this.y1 = S.t + 52;
+    this.y1 = S.t + 17; // top edge: clear of popup titles; slides over the HUD briefly
     this.t = 0;
     Sfx.play('levelUp', { vol: 0.7, rate: 1.2 });
   }

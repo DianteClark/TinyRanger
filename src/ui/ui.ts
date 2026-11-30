@@ -4,6 +4,8 @@ import { Sfx } from '../core/sfx';
 /** Small pixel UI kit shared by the hub, title and menus. */
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, opts: { color?: number; disabled?: boolean; textColor?: number } = {}) {
   const c = scene.add.container(Math.round(x), Math.round(y)); // whole pixels: face and label stay in register
+  const t = scene.add.bitmapText(0, 1, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0x8a8498 : opts.textColor ?? 0xffffff);
+  w = Math.max(w, t.width + 10); // never let a label spill past its button
   w = Math.round(w / 2) * 2; h = Math.round(h / 2) * 2;
   const g = scene.add.graphics();
   const draw = (pressed: boolean) => {
@@ -13,7 +15,6 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
     g.lineStyle(2, opts.disabled ? 0x6a6478 : 0xe8e8f0, 1).strokeRoundedRect(-w / 2, -h / 2 + (pressed ? 2 : 0), w, h, 5);
   };
   draw(false);
-  const t = scene.add.bitmapText(0, 1, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0x8a8498 : opts.textColor ?? 0xffffff);
   const z = scene.add.zone(0, 0, w, h).setInteractive();
   z.on('pointerdown', () => { if (opts.disabled) { Sfx.play('noEnergy'); return; } draw(true); t.y = 3; });
   z.on('pointerout', () => { draw(false); t.y = 1; });

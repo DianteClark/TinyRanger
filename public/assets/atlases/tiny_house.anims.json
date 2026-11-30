@@ -172,6 +172,10 @@
   "weapons/shotgun/shotgun_bullet#3",
   "weapons/shotgun/shotgun_bullet#4"
  ],
+ "weapons/slingshot/slingshot#": [
+  "weapons/slingshot/slingshot#1",
+  "weapons/slingshot/slingshot#2"
+ ],
  "weapons/smg/pistol_and_smg_bullet#": [
   "weapons/smg/pistol_and_smg_bullet#0",
   "weapons/smg/pistol_and_smg_bullet#1",

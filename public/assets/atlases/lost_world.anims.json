@@ -59,6 +59,10 @@
   "enemies/enemy_11/enemy_11_walk_5",
   "enemies/enemy_11/enemy_11_walk_6"
  ],
+ "enemies/enemy_11/staff#": [
+  "enemies/enemy_11/staff#1",
+  "enemies/enemy_11/staff#2"
+ ],
  "enemies/enemy_12/bullet#": [
   "enemies/enemy_12/bullet#0",
   "enemies/enemy_12/bullet#1",

@@ -10,7 +10,7 @@ import { Music } from '../core/music';
 import { lockLandscape, safeMargins } from '../core/device';
 import { button, modal, fadeTo, pinToScreen } from '../ui/ui';
 
-const COL = 84;
+const COL = 118; // fits the longest biome / region name on one line
 
 export class OverworldScene extends Phaser.Scene {
   private nodes: { key: string; x: number; y: number; col: number; img: Phaser.GameObjects.Image; state: 'done' | 'choice' | 'future' | 'next' }[] = [];
@@ -107,7 +107,7 @@ export class OverworldScene extends Phaser.Scene {
           this.tweens.add({ targets: glow, alpha: 0.05, duration: 700, yoyo: true, repeat: -1 });
         }
         const label = st === 'future' ? '???' : BIOME_NAMES[k] ?? k;
-        const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(ys[i] !== midY ? COL + 24 : COL - 6).setCenterAlign(); // off the middle row there's room for one line
+        const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(COL - 4).setCenterAlign();
         const lb = lab.getTextBounds().local;
         this.add.graphics().fillStyle(0x0d0a14, 0.55).fillRoundedRect(Math.round(nx - lb.width / 2 - 3), ys[i] + 20, Math.round(lb.width + 6), Math.round(lb.height + 3), 3).setDepth(-0.5);
         lab.setDepth(1);
@@ -118,7 +118,7 @@ export class OverworldScene extends Phaser.Scene {
         });
         this.nodes.push({ key: k, x: nx, y: ys[i], col, img, state: st });
       });
-      if (!route) this.add.bitmapText(x, 16, 'pixel', WORLDS[col].name.replace('The ', '')).setOrigin(0.5, 0).setTint(col === s.biomesCleared ? 0xffffff : 0x6a7a8e).setScrollFactor(1, 0);
+      if (!route) this.add.bitmapText(x, 20, 'pixel', WORLDS[col].name.replace('The ', '')).setOrigin(0.5, 0).setTint(col === s.biomesCleared ? 0xffffff : 0x6a7a8e).setScrollFactor(1, 0);
       prev = col < s.biomesCleared ? [{ x: xs[Math.max(0, keys.indexOf(s.route[col]))], y: ys[keys.indexOf(s.route[col])] ?? ys[0] }] : keys.map((_, i) => ({ x: xs[i], y: ys[i] }));
     }
 

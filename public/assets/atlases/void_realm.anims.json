@@ -129,6 +129,10 @@
   "enemies/enemy_157/enemy_157_walk_3",
   "enemies/enemy_157/enemy_157_walk_4"
  ],
+ "enemies/enemy_157/gun#": [
+  "enemies/enemy_157/gun#1",
+  "enemies/enemy_157/gun#2"
+ ],
  "enemies/enemy_158/bullet#": [
   "enemies/enemy_158/bullet#0",
   "enemies/enemy_158/bullet#1",

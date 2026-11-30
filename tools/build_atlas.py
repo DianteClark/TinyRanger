@@ -35,6 +35,41 @@ def norm(rel: Path) -> str:
 SLICE_NAMES = ("energy_barrier", "water_drops", "melee_attack", "paralisys")
 
 
+# Weapon images that are really 2-3 frame strips (bow draw, staff glow, recoil...). Shown whole they
+# read as a doubled weapon, so the frame name keeps only the first frame; the rest become name#1, name#2.
+STRIPS = {
+    ("forest", "enemies/enemy_33/bow"): 2, ("desert", "enemies/enemy_74/bow"): 2,
+    ("peak", "enemies/enemy_54/magic_staff"): 2, ("vulcano", "enemies/enemy_64/bow"): 2,
+    ("vulcano", "enemies/enemy_63/sniper"): 2, ("underwater", "enemies/enemy_108/harpoon"): 2,
+    ("lost_world", "enemies/enemy_11/staff"): 3, ("castle", "enemies/enemy_121/machinegun"): 2,
+    ("void_realm", "enemies/enemy_157/gun"): 3, ("halloween", "enemies/enemy_10/staff"): 3,
+    ("forest", "enemies/enemy_27/magic_staff"): 2, ("city", "enemies/enemy_4/grande_launcher"): 2,
+    ("cave", "weapons/hapoon/harpoon"): 2, ("cave", "weapons/pistols/pistol_21"): 2,
+    ("cave", "weapons/rifle/rifle_20/rifle_20"): 2, ("desert", "weapons/heavy/heavy_27"): 2,
+    ("tiny_house", "weapons/slingshot/slingshot"): 3, ("underwater", "weapons/harpoon/harpoon_2"): 2,
+    ("vulcano", "weapons/heavy/heavy_16"): 2, ("vulcano", "weapons/pistols/pistol_36"): 2,
+    ("vulcano", "weapons/rifle/rifle_37"): 2,
+}
+
+
+def strip_parts(name: str, im: Image.Image, n: int):
+    """Cut at the transparent gaps between frames when there are exactly n blobs, else into equal widths."""
+    a = im.getchannel("A").load()
+    W, H = im.size
+    filled = [any(a[x, y] for y in range(H)) for x in range(W)]
+    blobs, s0 = [], None
+    for x, f in enumerate(filled + [False]):
+        if f and s0 is None:
+            s0 = x
+        if not f and s0 is not None:
+            blobs.append((s0, x)); s0 = None
+    if len(blobs) == n:
+        cuts = [0] + [(blobs[i][1] + blobs[i + 1][0]) // 2 for i in range(n - 1)] + [W]
+    else:
+        cuts = [round(i * W / n) for i in range(n + 1)]
+    return [(name if i == 0 else f"{name}#{i}", im.crop((cuts[i], 0, cuts[i + 1], H))) for i in range(n)]
+
+
 def slices(rel: Path, im: Image.Image):
     """Horizontal sprite strips -> list of frame widths, or None to keep whole.
     Bullet strips are [shadow, muzzle flash, bullet, impact1, impact2] at h x h."""
@@ -88,7 +123,8 @@ def build_pack(pack_dir: Path, out_atlas: Path, out_tiles: Path):
             tilesets.append(dst.name)
             continue
         sw = slices(rel, im)
-        parts = [(norm(rel), im)] if not sw else [
+        strip_n = STRIPS.get((key, norm(rel)))
+        parts = strip_parts(norm(rel), im, strip_n) if strip_n else [(norm(rel), im)] if not sw else [
             (f"{norm(rel)}#{i}", im.crop((i * sw, 0, (i + 1) * sw, im.height))) for i in range(im.width // sw)]
         for name, part in parts:
             bbox = part.getchannel("A").getbbox()

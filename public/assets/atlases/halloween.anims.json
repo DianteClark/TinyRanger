@@ -33,6 +33,10 @@
   "enemies/enemy_10/enemy_10_3",
   "enemies/enemy_10/enemy_10_4"
  ],
+ "enemies/enemy_10/staff#": [
+  "enemies/enemy_10/staff#1",
+  "enemies/enemy_10/staff#2"
+ ],
  "enemies/enemy_11/bat/bat": [
   "enemies/enemy_11/bat/bat_1",
   "enemies/enemy_11/bat/bat_2",
