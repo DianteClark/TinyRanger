@@ -18,6 +18,7 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     const W = this.scale.width, H = this.scale.height;
+    const CX = Math.floor(W / 2);
     // living backdrop: a generated Wood room slowly panning
     const g = generateRoom({ w: Math.ceil(W / 16) + 12, h: Math.ceil(H / 16) + 4, seed: 4242, islands: 6, bites: 8, pits: 2 });
     if (this.textures.exists('title-bg')) this.textures.remove('title-bg');
@@ -32,15 +33,15 @@ export class TitleScene extends Phaser.Scene {
 
     // rangers marching
     COLORS.forEach((c, i) => {
-      const s = this.add.sprite(W / 2 - 75 + i * 30, H * 0.62, 'wood', `players/${c}/idle_1`).setOrigin(0.5, 1);
+      const s = this.add.sprite(CX - 75 + i * 30, Math.round(H * 0.62), 'wood', `players/${c}/idle_1`).setOrigin(0.5, 1);
       s.play({ key: `wood:players/${c}/idle`, startFrame: i % 4 });
       this.tweens.add({ targets: s, y: s.y - 3, duration: 400 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: i * 90 });
     });
 
-    const title = this.add.bitmapText(W / 2, H * 0.27, 'pixel', 'TINY RANGER').setOrigin(0.5).setScale(4).setTint(0xffe14d);
-    this.add.bitmapText(W / 2, H * 0.27 + 26, 'pixel', 'a roguelite adventure').setOrigin(0.5).setTint(0xe8e8f0);
+    const title = this.add.bitmapText(CX, Math.round(H * 0.27), 'pixel', 'TINY RANGER').setOrigin(0.5).setScale(4).setTint(0xffe14d);
+    this.add.bitmapText(CX, Math.round(H * 0.27) + 30, 'pixel', 'a roguelite adventure').setOrigin(0.5).setTint(0xe8e8f0);
     this.tweens.add({ targets: title, y: title.y - 3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const tap = this.add.bitmapText(W / 2, H * 0.8, 'pixel', 'Tap to start').setOrigin(0.5).setScale(2);
+    const tap = this.add.bitmapText(CX, Math.round(H * 0.8), 'pixel', 'Tap to start').setOrigin(0.5).setScale(2);
     this.tweens.add({ targets: tap, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
     // edge text respects notch / rounded corners / home indicator
     const S = safeMargins(this);
@@ -62,11 +63,11 @@ export class TitleScene extends Phaser.Scene {
     const showMenu = () => {
       tap.destroy();
       const saved = loadSavedRun();
-      const y = H * 0.8;
+      const y = Math.round(H * 0.8);
       if (saved) {
-        this.add.existing(button(this, W / 2 - 64, y, 116, 22, 'Continue run', () => go(() => { Run.s = saved; this.scene.start(saved.atMap ? 'overworld' : 'game', { fresh: false }); }), { color: 0x2f5a3a }));
-        this.add.existing(button(this, W / 2 + 64, y, 116, 22, 'Tiny House', () => go(() => this.scene.start('hub'))));
-      } else this.add.existing(button(this, W / 2, y, 140, 22, 'Play', () => go(() => this.scene.start('hub')), { color: 0x2f5a3a }));
+        this.add.existing(button(this, CX - 64, y, 116, 22, 'Continue run', () => go(() => { Run.s = saved; this.scene.start(saved.atMap ? 'overworld' : 'game', { fresh: false }); }), { color: 0x2f5a3a }));
+        this.add.existing(button(this, CX + 64, y, 116, 22, 'Tiny House', () => go(() => this.scene.start('hub'))));
+      } else this.add.existing(button(this, CX, y, 140, 22, 'Play', () => go(() => this.scene.start('hub')), { color: 0x2f5a3a }));
     };
     this.input.once('pointerdown', () => {
       Sfx.unlock();

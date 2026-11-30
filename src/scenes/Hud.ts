@@ -184,7 +184,7 @@ export class HudScene extends Phaser.Scene {
     this.fireBtn.setVisible(this.touch);
     this.swapBtn.setVisible(this.touch);
     this.skillBtn.setVisible(this.touch);
-    this.overlay && this.overlay.setPosition(W / 2, H / 2);
+    this.overlay && this.overlay.setPosition(Math.floor(W / 2), Math.floor(H / 2));
   }
 
   private inCircle(p: Phaser.Input.Pointer, c: Phaser.GameObjects.Container, r: number) {
@@ -389,7 +389,7 @@ export class HudScene extends Phaser.Scene {
       hit.on('pointerdown', () => { Sfx.play('click'); b.cb(); });
       items.push(bg, t, hit);
     });
-    this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
+    this.overlay = this.add.container(Math.floor(W / 2), Math.floor(H / 2), items).setDepth(100);
     this.setTutorialVisible(false);
     this.overlay.setAlpha(0);
     this.tweens.add({ targets: this.overlay, alpha: 1, duration: 200 });
@@ -448,7 +448,7 @@ export class HudScene extends Phaser.Scene {
       });
       items.push(card);
     });
-    this.overlay = this.add.container(W / 2, H / 2, items).setDepth(100);
+    this.overlay = this.add.container(Math.floor(W / 2), Math.floor(H / 2), items).setDepth(100);
     this.setTutorialVisible(false);
     Sfx.play('levelUp');
   }

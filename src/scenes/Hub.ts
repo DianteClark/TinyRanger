@@ -14,8 +14,9 @@ import { cssInsets, isTouch, lockLandscape } from '../core/device';
 import { Run, newRun, loadSavedRun, runLabel } from '../game/run';
 import { button, modal, fadeTo, pinToScreen } from '../ui/ui';
 
-interface HubMeta { rooms: { w: number; h: number; floor: number[]; ladder: number[] | null; furniture: number[][] }[] }
-interface Placed { f: Furniture; spr: Phaser.GameObjects.Image; sx: number; sy: number }
+interface HubMeta { rooms: { w: number; h: number; floor: number[]; ladder: number[] | null; furniture: number[][]; walk: number[][] }[] }
+interface Rect { x0: number; y0: number; x1: number; y1: number }
+interface Placed { f: Furniture; spr: Phaser.GameObjects.Image; sx: number; sy: number; foot: Rect | null; zone: Rect }
 
 export class HubScene extends Phaser.Scene {
   private floor = 0;
@@ -24,7 +25,8 @@ export class HubScene extends Phaser.Scene {
   private px = 0;
   private py = 0;
   private placed: Placed[] = [];
-  private stations: { station: Station; x: number; y: number; label: string; ref?: Placed }[] = [];
+  private stations: { station: Station; x: number; y: number; label: string; ref?: Placed; zone: Rect }[] = [];
+  private walk: ([number, number] | undefined)[] = [];
   private near: (typeof this.stations)[number] | null = null;
   private label?: Phaser.GameObjects.BitmapText;
   private ui!: Phaser.GameObjects.Container;
@@ -63,11 +65,32 @@ export class HubScene extends Phaser.Scene {
     const [x0, y0, x1, y1] = room.floor;
     this.ell = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 2, rx: (x1 - x0) / 2 + 4, ry: (y1 - y0) / 2 + 2 };
 
+    // walkable floor traced from the room art (tools/build_hub_walk.py): x -> [top, bottom]
+    this.walk = [];
+    for (const [x, t, b] of room.walk) this.walk[x] = [t, b];
+    const house = this.textures.get('house');
     for (const f of layout.items) {
-      const spr = this.add.image(f.x, f.y, 'house', `f${this.floor}_${f.f}`).setOrigin(0.5, 1).setDepth(f.y).setFlipX(!!f.flip);
-      const p: Placed = { f, spr, sx: f.x, sy: f.y };
+      let frame = `f${this.floor}_${f.f}`;
+      if (f.sub) {
+        const sub = `${frame}_${f.sub[0]}`;
+        if (!house.has(sub)) { const b = house.get(frame); house.add(sub, 0, b.cutX, b.cutY + f.sub[0], b.cutWidth, f.sub[1]); }
+        frame = sub;
+      }
+      const spr = this.add.image(f.x, f.y, 'house', frame).setOrigin(0.5, 1).setDepth(f.wall ? -500 : f.y).setFlipX(!!f.flip);
+      const hw = spr.width / 2;
+      let foot: Rect | null = null, zone: Rect;
+      if (f.wall) {
+        // hangs on the back wall: used from the floor in front of it, along its whole width
+        zone = { x0: f.x - hw - 10, x1: f.x + hw + 10, y0: f.y - 4, y1: f.y + 34 };
+      } else {
+        const [l, r, d, front = 0] = f.fp ?? [-(hw - 2), hw - 2, Math.min(14, Math.round(spr.height * 0.4))];
+        const [a, b] = f.flip ? [-r, -l] : [l, r];
+        foot = { x0: f.x + a, x1: f.x + b, y0: f.y - d, y1: f.y + front };
+        zone = { x0: foot.x0 - 14, x1: foot.x1 + 14, y0: foot.y0 - 12, y1: foot.y1 + 18 };
+      }
+      const p: Placed = { f, spr, sx: f.x, sy: f.y, foot, zone };
       this.placed.push(p);
-      if (f.station) this.stations.push({ station: f.station, x: f.x, y: f.y + (f.r === 0 ? 34 : 8), label: f.label ?? '', ref: p });
+      if (f.station) this.stations.push({ station: f.station, x: f.x, y: f.y, label: f.label ?? '', ref: p, zone });
     }
     // class beds glow if unlocked / selected
     for (const p of this.placed) {
@@ -76,10 +99,14 @@ export class HubScene extends Phaser.Scene {
       const id = st.slice(6);
       if (!Save.profile.classes.includes(id)) p.spr.setTint(0x6a6478);
     }
-    if (room.ladder) this.stations.push({ station: 'ladder', x: room.ladder[0], y: room.ladder[1] + 10, label: 'Ladder' });
+    if (room.ladder) {
+      const [lx0, ly0] = room.ladder;
+      this.stations.push({ station: 'ladder', x: lx0, y: ly0, label: 'Ladder', zone: { x0: lx0 - 30, x1: lx0 + 30, y0: ly0 - 22, y1: ly0 + 26 } });
+    }
 
-    // player starts at the ladder
-    const lx = room.ladder ? room.ladder[0] : this.ell.cx, ly = room.ladder ? room.ladder[1] + 34 : this.ell.cy;
+    // player starts just in front of the ladder (or the nearest free spot)
+    let lx = room.ladder ? room.ladder[0] : this.ell.cx, ly = room.ladder ? room.ladder[1] + 30 : this.ell.cy;
+    for (let k = 0; k < 40 && !this.canStand(lx, ly); k++) ly += 2;
     this.px = lx; this.py = ly;
     const ranger = Save.profile.lastClass;
     this.player = this.add.sprite(lx, ly, 'wood', `players/${ranger}/idle_1`).setOrigin(0.5, 1);
@@ -175,17 +202,7 @@ export class HubScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE)) this.activate();
 
     const sp = 72;
-    const tryMove = (nx: number, ny: number) => {
-      const e = this.ell;
-      if (((nx - e.cx) / e.rx) ** 2 + ((ny - e.cy) / e.ry) ** 2 > 1) return false;
-      for (const p of this.placed) {
-        const r = p.f.r ?? 8;
-        if (r && Math.hypot(nx - p.sx, (ny - (p.sy - 3)) * 1.4) < r) return false;
-      }
-      const lad = this.meta.rooms[this.floor].ladder;
-      if (lad && Math.hypot(nx - lad[0], (ny - lad[1]) * 1.6) < 14) return false;
-      return true;
-    };
+    const tryMove = (nx: number, ny: number) => this.canStand(nx, ny);
     const dx = mv.x * sp * dt, dy = mv.y * sp * dt;
     if (dx && tryMove(this.px + dx, this.py)) this.px += dx;
     if (dy && tryMove(this.px, this.py + dy)) this.py += dy;
@@ -198,11 +215,14 @@ export class HubScene extends Phaser.Scene {
     (this.children.getByName('pshadow') as Phaser.GameObjects.Image)?.setPosition(Math.round(this.px), Math.round(this.py) - 1).setDepth(this.py - 50);
     if (moving) { this.stepT -= dt; if (this.stepT <= 0) { this.stepT = 0.3; } }
 
-    // nearest station
-    let best: (typeof this.stations)[number] | null = null, bd = 22;
-    for (const s of this.stations) {
-      const d = Math.hypot(s.x - this.px, s.y - this.py);
-      if (d < bd) { bd = d; best = s; }
+    // station: you're "at" it anywhere inside its zone; closest footprint wins
+    let best: (typeof this.stations)[number] | null = null, bd = 1e9;
+    for (const st of this.stations) {
+      const z = st.zone;
+      if (this.px < z.x0 || this.px > z.x1 || this.py < z.y0 || this.py > z.y1) continue;
+      const f = st.ref?.foot ?? { x0: st.x, x1: st.x, y0: st.y, y1: st.y };
+      const d = Math.hypot(Math.max(f.x0 - this.px, 0, this.px - f.x1), Math.max(f.y0 - this.py, 0, this.py - f.y1));
+      if (d < bd) { bd = d; best = st; }
     }
     if (best !== this.near) {
       this.near = best;
@@ -217,6 +237,22 @@ export class HubScene extends Phaser.Scene {
       this.actTxt.setText(best ? (best.station === 'ladder' ? 'climb' : best.station.startsWith('class:') ? 'rest' : 'use') : 'use');
     }
     if (this.label) this.label.setY(this.label.y + Math.sin(_t / 200) * 0.05);
+  }
+
+  /** Can the player's feet stand here? Floor traced from the art, furniture footprints, ladder hole. */
+  private canStand(nx: number, ny: number) {
+    const FW = 5; // half-width of the feet
+    for (const x of [nx - FW, nx, nx + FW]) {
+      const c = this.walk[Math.round(x)];
+      if (!c || ny < c[0] + 3 || ny > c[1] - 1) return false;
+    }
+    for (const p of this.placed) {
+      const f = p.foot;
+      if (f && nx + FW > f.x0 && nx - FW < f.x1 && ny + 1 > f.y0 && ny - 2 < f.y1) return false;
+    }
+    const lad = this.meta.rooms[this.floor].ladder;
+    if (lad && ((nx - lad[0]) / 16) ** 2 + ((ny - lad[1]) / 10) ** 2 < 1) return false;
+    return true;
   }
 
   private stationLabel(st: Station, fallback: string) {
@@ -439,11 +475,13 @@ export class HubScene extends Phaser.Scene {
         const g = this.add.graphics();
         g.fillStyle(maxed ? 0x2f4a3a : 0x3d3352, 1).fillRoundedRect(x, y, colW - 6, rowH - 4, 4);
         body.add(g);
-        body.add(this.add.image(x + 11, y + 18, u.icon[0], u.icon[1]));
-        const name = this.add.bitmapText(x + 22, y + 3, 'pixel', u.name).setTint(0xffe14d);
+        const ic = this.add.image(x + 12, y + 18, u.icon[0], u.icon[1]);
+        if (ic.width > 18 || ic.height > 18) ic.setScale(0.5); // a few icons are 32px: keep them inside their slot
+        body.add(ic);
+        const name = this.add.bitmapText(x + 26, y + 3, 'pixel', u.name).setTint(0xffe14d);
         body.add(name);
-        for (let k = 0; k < max; k++) g.fillStyle(k < lvl ? 0x8fd14f : 0x140f1e, 1).fillRect(x + 24 + name.width + 2 + k * 5, y + 6, 3, 4);
-        body.add(this.add.bitmapText(x + 22, y + 15, 'pixel', u.desc).setTint(0xd8d0e8).setMaxWidth(colW - 70));
+        for (let k = 0; k < max; k++) g.fillStyle(k < lvl ? 0x8fd14f : 0x140f1e, 1).fillRect(x + 28 + name.width + 2 + k * 5, y + 6, 3, 4);
+        body.add(this.add.bitmapText(x + 26, y + 15, 'pixel', u.desc).setTint(0xd8d0e8).setMaxWidth(colW - 74));
         body.add(button(this, x + colW - 26, y + 18, 34, 18, maxed ? 'MAX' : String(cost), () => {
           P.crystals -= cost; P.lab[u.id] = lvl + 1; Save.saveProfile(); Sfx.play('levelUp');
           m.close(); this.labMenu(true);

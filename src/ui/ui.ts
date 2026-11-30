@@ -3,7 +3,8 @@ import { Sfx } from '../core/sfx';
 
 /** Small pixel UI kit shared by the hub, title and menus. */
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, opts: { color?: number; disabled?: boolean; textColor?: number } = {}) {
-  const c = scene.add.container(x, y);
+  const c = scene.add.container(Math.round(x), Math.round(y)); // whole pixels: face and label stay in register
+  w = Math.round(w / 2) * 2; h = Math.round(h / 2) * 2;
   const g = scene.add.graphics();
   const draw = (pressed: boolean) => {
     g.clear();
@@ -51,7 +52,8 @@ export function pinToScreen(o: Phaser.GameObjects.GameObject) {
 /** Dimmed full-screen modal with a centered panel. Returns the container and a close function. */
 export function modal(scene: Phaser.Scene, w: number, h: number, title: string, build: (c: Phaser.GameObjects.Container, w: number, h: number) => void, onClose?: () => void, animate = true) {
   const W = scene.scale.width, H = scene.scale.height;
-  const root = scene.add.container(W / 2, H / 2).setDepth(5000).setScrollFactor(0);
+  w = Math.floor(w / 2) * 2; h = Math.floor(h / 2) * 2; // even sizes: edges land on whole pixels
+  const root = scene.add.container(Math.floor(W / 2), Math.floor(H / 2)).setDepth(5000).setScrollFactor(0);
   const shade = scene.add.rectangle(0, 0, W * 3, H * 3, 0x0d0a14, 0.72).setInteractive();
   root.add(shade);
   root.add(panelBg(scene, w, h, title));

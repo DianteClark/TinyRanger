@@ -46,6 +46,8 @@ export class World {
   /** Move a box with axis separation (slides along walls). Returns which axes were blocked. */
   move(o: { x: number; y: number }, dx: number, dy: number, hw: number, h: number, flying = false) {
     let hitX = false, hitY = false;
+    // already overlapping something (a prop spawned on it, knocked into a corner): let it walk out
+    if (this.boxHits(o.x, o.y, hw, h, flying)) { o.x += dx; o.y += dy; return { hitX, hitY }; }
     // sub-step so fast movers (charges, knockback) can't tunnel
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
     const sx = dx / steps, sy = dy / steps;
@@ -54,6 +56,50 @@ export class World {
       if (sy) { if (!this.boxHits(o.x, o.y + sy, hw, h, flying)) o.y += sy; else hitY = true; }
     }
     return { hitX, hitY };
+  }
+
+  /** Can a box of half-width hw slide in a straight line from (x0,y0) to (x1,y1)? (walls, pits, props) */
+  sweepClear(x0: number, y0: number, x1: number, y1: number, hw: number, flying = false) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      if (this.boxHits(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, hw, 6, flying)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Smooth path steering toward the player: follow the flow field a few cells ahead and aim at the
+   * farthest of those cells that can be reached in a straight line (no zig-zag, no corner snagging).
+   * Returns a target point, or null when there is no path.
+   */
+  steerTarget(x: number, y: number, hw: number, flying = false, tx?: number, ty?: number): { x: number; y: number } | null {
+    if (tx !== undefined && ty !== undefined && Math.hypot(tx - x, ty - y) < 160 && this.sweepClear(x, y, tx, ty, hw, flying)) return { x: tx, y: ty };
+    const f = flying ? this.fly : this.walk, g = this.g;
+    let cx = this.cell(x), cy = this.cell(y);
+    if (!g.in(cx, cy)) return null;
+    let d = f[cy * g.w + cx];
+    const pts: { x: number; y: number }[] = [];
+    for (let k = 0; k < 6; k++) {
+      let best = d < 0 ? 1e9 : d, bx = 0, by = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (!g.in(nx, ny)) continue;
+          const nd = f[ny * g.w + nx];
+          if (nd < 0 || nd >= best) continue;
+          if (dx && dy && (f[cy * g.w + nx] < 0 || f[ny * g.w + cx] < 0)) continue;
+          best = nd; bx = dx; by = dy;
+        }
+      if (!bx && !by) break;
+      cx += bx; cy += by; d = best;
+      pts.push({ x: (cx + 0.5) * TILE, y: (cy + 0.5) * TILE + 3 });
+      if (d === 0) break;
+    }
+    if (!pts.length) return null;
+    for (let i = pts.length - 1; i > 0; i--) if (this.sweepClear(x, y, pts[i].x, pts[i].y, hw, flying)) return pts[i];
+    return pts[0];
   }
 
   /** Grid DDA: true if no wall between the two points. */

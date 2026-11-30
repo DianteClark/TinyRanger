@@ -27,6 +27,15 @@ export class Enemy {
   protected chargeA = 0;
   protected strafe = Math.random() < 0.5 ? 1 : -1;
   protected strafeT = 0;
+  // steering state
+  private steerPt: { x: number; y: number } | null = null;
+  private steerT = 0;
+  private hx = 0;
+  private hy = 0;
+  private progT = 0;
+  private unstickT = 0;
+  private ux = 0;
+  private uy = 0;
   protected bob = Math.random() * 10;
   protected spiral = 0;
   protected lastHitT = 99;
@@ -123,6 +132,20 @@ export class Enemy {
     g.fx.burst(this.x, this.y, 0x6b2a2a, 5, { speed: 50, up: 40, life: 0.6, z: d.height / 2 });
   }
 
+  /** Direction along a smooth path to (tx,ty); the steering point is refreshed a few times a second. */
+  private pathTo(tx: number, ty: number, dt: number, flying: boolean): [number, number] {
+    const w = this.game.world;
+    this.steerT -= dt;
+    if (this.steerT <= 0 || !this.steerPt) {
+      this.steerPt = w.steerTarget(this.x, this.y, this.def.radius * 0.7, flying, tx, ty);
+      this.steerT = 0.18 + Math.random() * 0.1;
+    }
+    if (!this.steerPt) return [0, 0];
+    const ax = this.steerPt.x - this.x, ay = this.steerPt.y - this.y, l = Math.hypot(ax, ay);
+    if (l < 3) { this.steerT = 0; return [0, 0]; }
+    return [ax / l, ay / l];
+  }
+
   update(dt: number) {
     const g = this.game, d = this.def, p = g.player;
     if (this.state === 'dead') return;
@@ -164,6 +187,7 @@ export class Enemy {
     let mx = 0, my = 0; // desired move dir
     let speed = d.speed * speedMul;
     const flying = !!d.flying;
+    const hw = d.radius * 0.7;
     const seesPlayer = dist < 230 && g.world.los(this.x, this.y - 8, p.x, p.y - 8);
 
     switch (this.state) {
@@ -233,18 +257,21 @@ export class Enemy {
           // keep a comfortable distance and strafe
           this.strafeT -= dt;
           if (this.strafeT <= 0) { this.strafeT = 1 + Math.random() * 1.5; this.strafe = -this.strafe; }
+          const open = (ax: number, ay: number) => !g.world.boxHits(this.x + ax * 12, this.y + ay * 12, hw, 6, flying);
           if (!seesPlayer || dist > 140) {
-            const f = g.world.flowDir(this.x, this.y, flying);
-            if (f) { mx = f[0]; my = f[1]; }
-          } else if (dist < 60) { mx = -dx / dist; my = -dy / dist; }
-          else { mx = (-dy / dist) * this.strafe; my = (dx / dist) * this.strafe; speed *= 0.6; }
+            [mx, my] = this.pathTo(p.x, p.y, dt, flying);
+          } else {
+            // back off when crowded, otherwise circle; never grind into a wall
+            const sx = (-dy / dist) * this.strafe, sy = (dx / dist) * this.strafe;
+            if (dist < 60 && open(-dx / dist, -dy / dist)) { mx = -dx / dist; my = -dy / dist; }
+            else if (open(sx, sy)) { mx = sx; my = sy; speed *= 0.6; }
+            else if (open(-sx, -sy)) { this.strafe = -this.strafe; mx = -sx; my = -sy; speed *= 0.6; this.strafeT = 1 + Math.random(); }
+            // boxed in: hold position and keep shooting
+          }
           if (this.shootCd <= 0 && seesPlayer && dist < 200) this.beginShot();
         } else {
-          if (seesPlayer && dist < 40) { mx = dx / dist; my = dy / dist; }
-          else {
-            const f = g.world.flowDir(this.x, this.y, flying);
-            if (f) { mx = f[0]; my = f[1]; }
-          }
+          if (dist < 40 && g.world.sweepClear(this.x, this.y, p.x, p.y, hw, flying)) { mx = dx / dist; my = dy / dist; }
+          else [mx, my] = this.pathTo(p.x, p.y, dt, flying);
         }
         break;
       }
@@ -261,15 +288,30 @@ export class Enemy {
       }
     }
 
-    const ml = Math.hypot(mx, my);
+    // stuck recovery: wanted to move but barely did -> sidestep for a moment
+    if (this.unstickT > 0) { this.unstickT -= dt; mx = this.ux; my = this.uy; }
+    let ml = Math.hypot(mx, my);
     if (ml > 0 && this.state === 'act') { mx /= Math.max(1, ml); my /= Math.max(1, ml); }
+    // smooth turning (no single-frame direction flips)
+    const turn = Math.min(1, dt * 12);
+    this.hx += (mx - this.hx) * turn; this.hy += (my - this.hy) * turn;
+    if (this.state === 'act') { mx = this.hx; my = this.hy; ml = Math.hypot(mx, my); }
     const kd = Math.exp(-dt * 10);
     this.kx *= kd; this.ky *= kd;
+    const ox0 = this.x, oy0 = this.y;
     if (this.state === 'act' || this.kx * this.kx + this.ky * this.ky > 1)
-      g.world.move(this, (this.state === 'act' ? mx * speed : 0) * dt + this.kx * dt, (this.state === 'act' ? my * speed : 0) * dt + this.ky * dt, d.radius * 0.7, 6, flying);
+      g.world.move(this, (this.state === 'act' ? mx * speed : 0) * dt + this.kx * dt, (this.state === 'act' ? my * speed : 0) * dt + this.ky * dt, hw, 6, flying);
+    const moved = Math.hypot(this.x - ox0, this.y - oy0);
+    if (this.state === 'act' && ml > 0.3 && speed > 0 && moved < speed * dt * 0.25) {
+      this.progT += dt;
+      if (this.progT > 0.4) {
+        const side = Math.random() < 0.5 ? 1 : -1;
+        this.ux = -my * side; this.uy = mx * side; this.unstickT = 0.35; this.progT = 0; this.steerT = 0;
+      }
+    } else this.progT = 0;
 
-    // animation + visuals
-    const moving = ml > 0.1 && this.state === 'act' && d.ai !== 'turret';
+    // animation + visuals: walk only when actually walking
+    const moving = moved > speed * dt * 0.3 && this.state === 'act' && d.ai !== 'turret';
     if (this.state === 'act' && d.ai !== 'turret' && d.ai !== 'ambusher') this.play(moving ? d.move : d.idle);
     if (d.ai === 'ambusher' && this.state === 'act') this.play(moving ? d.move : d.idle);
     if (this.state !== 'charge' || d.ai !== 'roller') this.sprite.setFlipX(dx < 0);

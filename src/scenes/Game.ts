@@ -684,14 +684,31 @@ export class GameScene extends Phaser.Scene {
     else this.time.delayedCall(900, after);
   }
 
+  /** Nearest point to (x,y) where a w*h box (centred) is all open floor, away from props and items. */
+  clearSpot(x: number, y: number, w: number, h: number) {
+    const ok = (cx: number, cy: number) => {
+      for (let dy = -h / 2; dy <= h / 2; dy += 4) for (let dx = -w / 2; dx <= w / 2; dx += 4) if (this.world.blocked(cx + dx, cy + dy)) return false;
+      return !this.interactables.some((it) => !it.used && Math.abs(it.x - cx) < w && Math.abs(it.y - cy) < h + 8);
+    };
+    for (let r = 0; r <= 240; r += 8) {
+      const n = Math.max(1, Math.round((r * Math.PI * 2) / 8));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, cx = Math.round(x + Math.cos(a) * r), cy = Math.round(y + Math.sin(a) * r);
+        if (ok(cx, cy)) return { x: cx, y: cy };
+      }
+    }
+    return null;
+  }
+
   spawnStairs(x: number, y: number) {
-    const pt = this.world.blocked(x, y) ? this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 40) ?? { x, y } : { x, y };
-    const spr = this.add.image(pt.x, pt.y, 'new_tileset', 'tileset/stairs').setOrigin(0.5, 1).setDepth(pt.y - 25);
+    const pt = this.clearSpot(x, y, 28, 18) ?? { x, y };
+    // ladder hole down to the next room (same art as the Tiny House); the hole sits on the floor at pt
+    const spr = this.add.image(pt.x, pt.y, 'exit').setOrigin(0.5, 24 / 38).setDepth(pt.y);
     spr.setScale(0);
     this.tweens.add({ targets: spr, scale: 1, duration: 300, ease: 'Back.easeOut' });
     this.fx.dust(pt.x, pt.y, 10);
-    this.fx.ring(pt.x, pt.y - 6, 0xffffff, 4, 26, 500);
-    this.interactables.push({ kind: 'stairs', x: pt.x, y: pt.y - 4, spr, used: false, age: 0 });
+    this.fx.ring(pt.x, pt.y, 0xffffff, 4, 30, 500);
+    this.interactables.push({ kind: 'stairs', x: pt.x, y: pt.y + 6, spr, used: false, age: 0 });
   }
 
   private offerPowerups(then: () => void) {
@@ -774,10 +791,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnChest(x: number, y: number, kind: 'normal' | 'rare' | 'supplies' | 'big') {
-    if (this.world.blocked(x, y)) { const p = this.world.randomFloor(this.rngRoom, x, y, 0); if (p) { x = p.x; y = p.y; } }
+    const free = this.clearSpot(x, y, kind === 'big' ? 30 : 18, 12);
+    if (free) { x = free.x; y = free.y; }
     const base = kind === 'rare' ? 'rare_chest/rare_chest' : kind === 'supplies' ? 'supplies_chest/supplies_chest' : kind === 'big' ? 'big_chest/big_chest' : 'normal_chest/normal_chest';
     const spr = this.add.sprite(x, y, 'wood', `objects/chests/${base}_1`).setOrigin(0.5, 1).setDepth(y);
-    spr.setData('anim', `wood:objects/chests/${base}`);
+    spr.setData('base', `objects/chests/${base}`);
+    // the sheet is: 1 closed, 2 white flash, 3-7 a glint sweep, 8 open. Idle = an occasional glint.
+    const glint = `chest-glint:${base}`;
+    if (!this.anims.exists(glint)) {
+      this.anims.create({ key: glint, frames: [3, 4, 5, 6, 7, 1].map((n) => ({ key: 'wood', frame: `objects/chests/${base}_${n}` })), frameRate: 16 });
+    }
+    const shine = this.time.addEvent({ delay: 2200, startAt: 1200, loop: true, callback: () => { if (spr.active && !spr.getData('open')) spr.play(glint); } });
+    spr.once('destroy', () => shine.remove());
     spr.setY(y - 30);
     this.tweens.add({ targets: spr, y, duration: 350, ease: 'Bounce.easeOut', onComplete: () => this.fx.dust(x, y, 6) });
     this.interactables.push({ kind: 'chest', x, y, spr, chest: kind, used: false, age: 0 });
@@ -816,7 +841,11 @@ export class GameScene extends Phaser.Scene {
     const s = Run.s;
     if (it.kind === 'chest') {
       it.used = true;
-      (it.spr as Phaser.GameObjects.Sprite).play(it.spr.getData('anim'));
+      // open: one white pop, then the open frame with a little squash
+      const cs = it.spr as Phaser.GameObjects.Sprite, base = cs.getData('base') as string;
+      cs.setData('open', true).stop().setFrame(`${base}_2`);
+      this.time.delayedCall(60, () => cs.setFrame(`${base}_8`));
+      this.tweens.add({ targets: cs, scaleX: { from: 1.25, to: 1 }, scaleY: { from: 0.75, to: 1 }, duration: 260, ease: 'Back.easeOut' });
       this.sfx('chest');
       this.fx.burst(it.x, it.y - 6, 0xffe14d, 12, { speed: 60, up: 90, life: 0.6 });
       this.time.delayedCall(250, () => {

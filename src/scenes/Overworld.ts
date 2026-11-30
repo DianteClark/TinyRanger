@@ -85,7 +85,7 @@ export class OverworldScene extends Phaser.Scene {
       else if (col === s.biomesCleared) keys = worldChoices(col, s.seed);
       else keys = WORLDS[col].biomes.slice(0, 1);
       const state = (k: string): 'done' | 'choice' | 'future' | 'next' => col < s.biomesCleared ? 'done' : col === s.biomesCleared ? (route ? 'next' : 'choice') : 'future';
-      const gap = Math.min(64, Math.floor((H - 76) / Math.max(1, keys.length)));
+      const gap = Math.min(70, Math.floor((H - 70) / Math.max(1, keys.length)));
       const ys = keys.map((_, i) => Math.round(midY + (i - (keys.length - 1) / 2) * gap));
       const xs = keys.map((_, i) => (keys.length > 2 ? x + (i % 2 ? 10 : -10) : x));
       // dotted paths from previous nodes
@@ -107,7 +107,7 @@ export class OverworldScene extends Phaser.Scene {
           this.tweens.add({ targets: glow, alpha: 0.05, duration: 700, yoyo: true, repeat: -1 });
         }
         const label = st === 'future' ? '???' : BIOME_NAMES[k] ?? k;
-        const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(keys.length > 2 ? COL + 30 : COL - 8).setCenterAlign();
+        const lab = this.add.bitmapText(nx, ys[i] + 21, 'pixel', label).setOrigin(0.5, 0).setTint(st === 'choice' || st === 'next' ? 0xffe14d : 0xb8b0c8).setMaxWidth(ys[i] !== midY ? COL + 24 : COL - 6).setCenterAlign(); // off the middle row there's room for one line
         const lb = lab.getTextBounds().local;
         this.add.graphics().fillStyle(0x0d0a14, 0.55).fillRoundedRect(Math.round(nx - lb.width / 2 - 3), ys[i] + 20, Math.round(lb.width + 6), Math.round(lb.height + 3), 3).setDepth(-0.5);
         lab.setDepth(1);

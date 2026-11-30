@@ -40,6 +40,51 @@ TAPCHECK = r'''() => {
   return out;
 }'''
 
+# Screen rects (css px) of every visible button face: a zone whose parent container also holds a label.
+BTNS = r'''() => {
+  const G = window.__game, out = [];
+  const css = G.canvas.getBoundingClientRect(), k = css.width / G.scale.width;
+  const shown = (o) => { for (let p = o; p; p = p.parentContainer) { if (!p.visible || p.alpha < 0.99 || !p.active) return false; } return true; };
+  for (const sc of G.scene.getScenes(true)) {
+    const cam = sc.cameras.main;
+    for (const o of sc.input._list) {
+      const pc = o.parentContainer; if (!pc || !shown(o) || o.type !== 'Zone') continue;
+      const zb0 = o.getBounds();
+      const t = pc.list.find(c => c.type === 'BitmapText' && c.text && (() => { const tb = c.getBounds(); return tb.centerX > zb0.x && tb.centerX < zb0.right && tb.centerY > zb0.y && tb.centerY < zb0.bottom; })());
+      if (!t) continue;
+      let r = o; while (r.parentContainer) r = r.parentContainer;
+      if (r.scaleX !== 1) continue; // mid-tween
+      const b = o.getBounds(), sf = r.scrollFactorX ?? 1;
+      out.push({ label: t.text, k, x: css.left + (b.x - cam.scrollX * sf) * k, y: css.top + (b.y - cam.scrollY * sf) * k, w: b.width * k, h: b.height * k });
+    }
+  }
+  return out;
+}'''
+
+# Any two visible labels that overlap, or a label that leaves the screen.
+TEXTCHECK = r'''() => {
+  const G = window.__game, out = [];
+  const shown = (o) => { for (let p = o; p; p = p.parentContainer) { if (!p.visible || p.alpha < 0.5 || !p.active) return false; } return true; };
+  for (const sc of G.scene.getScenes(true)) {
+    const cam = sc.cameras.main, W = sc.scale.width, H = sc.scale.height;
+    const rootSF = (o) => { let r = o; while (r.parentContainer) r = r.parentContainer; return r.scrollFactorX ?? 1; };
+    const list = [];
+    const walk = (o) => { if (o.type === 'Container') o.list.forEach(walk); else if (o.type === 'BitmapText' && o.text && o.text.trim() && shown(o)) list.push(o); };
+    sc.children.list.forEach(walk);
+    const rects = list.map(t => { const b = t.getBounds(), sf = rootSF(t); return { t, x0: b.x - cam.scrollX * sf, y0: b.y - cam.scrollY * sf, x1: b.right - cam.scrollX * sf, y1: b.bottom - cam.scrollY * sf }; });
+    for (const r of rects) {
+      const onScreenWorld = rootSF(r.t) !== 0;
+      if (!onScreenWorld && (r.x0 < -1 || r.y0 < -1 || r.x1 > W + 1 || r.y1 > H + 1)) out.push(`${sc.scene.key}: "${r.t.text.slice(0, 30)}" runs off-screen`);
+    }
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i], b = rects[j];
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (ox > 2 && oy > 3) out.push(`${sc.scene.key}: "${a.t.text.slice(0, 24)}" overlaps "${b.t.text.slice(0, 24)}"`);
+    }
+  }
+  return out;
+}'''
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
@@ -48,12 +93,39 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         n = [0]
         taps = []
+        align = []
+        texts = []
+        async def measure_buttons(path):
+            # every button: ink box of its label vs the centre of its face, in game pixels
+            btns = await pg.evaluate(BTNS)
+            from PIL import Image
+            im = Image.open(path).convert('RGB'); k = float(dpr)
+            res = []
+            for bt in btns:
+                gx = bt['k']  # css px per game px
+                x0, y0, x1, y1 = [int(round(v * k)) for v in (bt['x'] + 6 * gx, bt['y'] + 3 * gx, bt['x'] + bt['w'] - 6 * gx, bt['y'] + bt['h'] - 3 * gx)]
+                if x1 - x0 < 6 or y1 - y0 < 6: continue
+                crop = im.crop((x0, y0, x1, y1)); px = crop.load(); W_, H_ = crop.size
+                from collections import Counter
+                bg = Counter(crop.getdata()).most_common(1)[0][0]
+                xs, ys = [], []
+                for yy in range(H_):
+                    for xx in range(W_):
+                        c = px[xx, yy]
+                        if sum(c) - sum(bg) > 150: xs.append(xx); ys.append(yy)  # the letter fill, not its outline/drop shadow
+                if not xs: continue
+                cx = (min(xs) + max(xs)) / 2 - (W_ - 1) / 2; cy = (min(ys) + max(ys)) / 2 - (H_ - 1) / 2
+                dx, dy = cx / (k * gx), cy / (k * gx)
+                if abs(dx) >= 1 or abs(dy) >= 1: res.append(f'"{bt["label"]}" text off-centre by ({dx:+.1f}, {dy:+.1f}) game px')
+            return res
         async def shot(name, wait=500):
             await pg.wait_for_timeout(wait)
             n[0] += 1
             await pg.screenshot(path=f'{out}/{n[0]:02d}_{name}.png')
             bad = await pg.evaluate(TAPCHECK)
             for b_ in bad: taps.append(f'{name}: {b_}')
+            for m in await pg.evaluate(TEXTCHECK): texts.append(f'{name}: {m}')
+            for m in await measure_buttons(f'{out}/{n[0]:02d}_{name}.png'): align.append(f'{name}: {m}')
         ev = pg.evaluate
         scene = lambda k: f"window.__game.scene.getScene('{k}')"
         # fresh profile with some progress so menus have content
@@ -151,6 +223,8 @@ async def main():
         # portrait overlay
         await pg.set_viewport_size({'width': H, 'height': W})
         await shot('portrait', 600)
+        print('TEXT OVERLAPS / OFF-SCREEN:\n' + '\n'.join(sorted(set(texts))) if texts else 'no text overlaps')
+        print('ALIGNMENT:\n' + '\n'.join(sorted(set(align))) if align else 'all button labels centred')
         print('TAP PROBLEMS:\n' + '\n'.join(taps) if taps else 'all tap targets OK')
         print('\n'.join(errs) or 'no errors')
         await b.close()

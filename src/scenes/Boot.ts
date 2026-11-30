@@ -52,6 +52,7 @@ export class BootScene extends Phaser.Scene {
     this.load.bitmapFont('pixel', 'assets/fonts/pixel.png', 'assets/fonts/pixel.xml');
     this.load.json('hub', 'assets/hub/hub.json');
     this.load.image('house', 'assets/hub/house_sheet.png');
+    this.load.image('exit', 'assets/ui/exit_hole.png');
     for (let i = 1; i <= 5; i++) this.load.image(`hub:room${i}`, `assets/hub/room${i}.png`);
     this.load.bitmapFont('num', 'assets/fonts/num.png', 'assets/fonts/num.xml');
   }
