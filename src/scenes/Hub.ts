@@ -540,16 +540,17 @@ export class HubScene extends Phaser.Scene {
   private recordsMenu(refresh = false) {
     const P = Save.profile, s = P.stats;
     const mins = Math.floor(s.time / 60);
-    const m = this.open(230, 186, 'Records', (body, _w, h) => {
+    const m = this.open(260, 222, 'Records', (body, _w, h) => {
       const rows: [string, string][] = [
         ['Runs', String(s.runs)], ['Deaths', String(s.deaths)], ['Enemies defeated', String(s.kills)], ['Biomes cleared', String(s.biomes)],
         ['Deepest floor', String(s.bestFloor)], ['Coins collected', String(s.coins)], ['Time played', `${Math.floor(mins / 60)}h ${mins % 60}m`],
         ['Bosses defeated', `${P.bosses.length}/${Object.keys(BOSSES).length}`], ['Highest tier', `${(P.tiers.expedition ?? 0) + 1}`],
+        ['Best combo', `x${s.bestCombo ?? 0}`], ['Most damage in a run', String(s.bestDmg ?? 0)], ['Potions drunk', String(s.potions ?? 0)], ['Secret doors opened', String(s.secrets ?? 0)],
       ];
       rows.forEach(([k, v], i) => {
-        const y = -h / 2 + 30 + i * 13;
-        body.add(this.add.bitmapText(-100, y, 'pixel', k).setTint(0xb8b0c8));
-        body.add(this.add.bitmapText(100, y, 'pixel', v).setOrigin(1, 0));
+        const y = -h / 2 + 25 + i * 12;
+        body.add(this.add.bitmapText(-112, y, 'pixel', k).setTint(0xb8b0c8));
+        body.add(this.add.bitmapText(112, y, 'pixel', v).setOrigin(1, 0));
       });
       body.add(button(this, 0, h / 2 - 21, 160, 20, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, () => { m.close(); this.trophiesMenu(0); }, { color: 0x4a3f22, textColor: 0xffe14d }));
     }, refresh);
@@ -651,23 +652,23 @@ export class HubScene extends Phaser.Scene {
 
   private settingsMenu(refresh = false) {
     const P = Save.profile;
-    const m = this.open(372, 210, 'Settings', (body, _w, h) => {
-      const opts: [string, keyof typeof P.settings][] = [['Sound effects', 'sfx'], ['Music', 'music'], ['Vibration', 'haptics'], ['Screen shake', 'shake']];
+    const m = this.open(372, 222, 'Settings', (body, _w, h) => {
+      const opts: [string, keyof typeof P.settings][] = [['Sound effects', 'sfx'], ['Music', 'music'], ['Vibration', 'haptics'], ['Screen shake', 'shake'], ['Left-handed controls', 'lefty']];
       opts.forEach(([label, key], i) => {
-        const y = -h / 2 + 34 + i * 26;
-        body.add(this.add.bitmapText(-95, y, 'pixel', label).setOrigin(0, 0.5));
-        body.add(button(this, 80, y, 58, 20, P.settings[key] ? 'On' : 'Off', () => {
+        const y = -h / 2 + 32 + i * 25;
+        body.add(this.add.bitmapText(-140, y, 'pixel', label).setOrigin(0, 0.5));
+        body.add(button(this, 110, y, 58, 20, P.settings[key] ? 'On' : 'Off', () => {
           P.settings[key] = !P.settings[key]; Save.saveProfile(); applySettings(); Sfx.play('uiToggle');
           m.close(); this.settingsMenu(true);
         }, { color: P.settings[key] ? 0x2f5a3a : 0x5a2f3a }));
       });
       let armed = false;
-      const reset = button(this, 0, h / 2 - 52, 170, 20, 'Reset all progress', () => {
+      const reset = button(this, 0, h / 2 - 60, 170, 20, 'Reset all progress', () => {
         if (!armed) { armed = true; (reset.getData('label') as Phaser.GameObjects.BitmapText).setText('Tap again to confirm'); return; }
         Save.resetAll(); applySettings(); m.close(); this.scene.restart({ floor: this.floor });
       }, { color: 0x5a2f3a });
       body.add(reset);
-      body.add(this.add.bitmapText(0, h / 2 - 22, 'pixel', 'Art: Alb_Pixel  -  UI: Kenney\nFont: BoldPixels by YukiPixels (CC BY-SA 4.0)').setOrigin(0.5).setCenterAlign().setTint(0x8a8498));
+      body.add(this.add.bitmapText(0, h / 2 - 27, 'pixel', 'Art: Alb_Pixel  -  UI: Kenney\nFont: BoldPixels by YukiPixels (CC BY-SA 4.0)').setOrigin(0.5).setCenterAlign().setTint(0x8a8498));
     }, refresh);
   }
 

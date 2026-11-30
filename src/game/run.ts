@@ -38,6 +38,13 @@ export interface RunState {
   keys: number; // golden keys (open vaults)
   daily?: string; // date key when this is a Daily Run
   dailyMod?: string;
+  potion: string | null; // carried potion id (one slot)
+  // run stats for the end screen
+  dmg: number; // damage dealt
+  bestCombo: number;
+  wkills: Record<string, number>; // kills per weapon id
+  potionsUsed: number;
+  secrets: number; // secret stashes opened
 }
 
 /** Power suits: a second health bar that soaks hits first; the ranger wears it until it breaks. */
@@ -55,10 +62,12 @@ export function lookAnim(s: { ranger: string; suit: number }, kind: 'idle' | 'wa
 /** Biomes in a full run, by mode. */
 export const RUN_LENGTH = { expedition: 6, grand: 16 } as const;
 
-export type RoomType = 'combat' | 'treasure' | 'shop' | 'boss';
+export type RoomType = 'combat' | 'treasure' | 'shop' | 'alchemist' | 'boss';
 
 export function biomePlan(biomesCleared: number): RoomType[] {
-  return ['combat', 'combat', biomesCleared % 2 === 0 ? 'treasure' : 'shop', 'combat', 'boss'];
+  // the mid-biome rest stop rotates: treasure, shop, alchemist
+  const rest: RoomType = (['treasure', 'shop', 'alchemist'] as const)[biomesCleared % 3];
+  return ['combat', 'combat', rest, 'combat', 'boss'];
 }
 
 export function newRun(ranger = Save.profile.lastClass, mode: RunState['mode'] = 'expedition', tier = 0, seed = (Math.random() * 1e9) | 0): RunState {
@@ -79,6 +88,7 @@ export function newRun(ranger = Save.profile.lastClass, mode: RunState['mode'] =
     mode, tier, skillCd: 0, banked: false, atMap: true, route: [],
     // rangers who mastered a run can start suited (chosen in the bedroom)
     suit: Math.min(Save.profile.suitPref?.[c.id] ?? 0, suitUnlocked(c.id)), suitHp: 0, keys: 0,
+    potion: null, dmg: 0, bestCombo: 0, wkills: {}, potionsUsed: 0, secrets: 0,
   };
   r.suitHp = SUITS[r.suit]?.hp ?? 0;
   return r;

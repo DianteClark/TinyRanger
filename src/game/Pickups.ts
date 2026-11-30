@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../scenes/Game';
 import { Run } from './run';
+import { shine } from './shine';
+import { fruitById, potionById, type FruitId, type PotionId } from '../data/potions';
 
-export type PickupKind = 'coin1' | 'coin5' | 'coin20' | 'energy' | 'energyBig' | 'heal' | 'armor' | 'crystal' | 'key';
+export type PickupKind = 'coin1' | 'coin5' | 'coin20' | 'energy' | 'energyBig' | 'heal' | 'armor' | 'crystal' | 'key' | 'potion' | 'fruit';
 
-const ANIMS: Record<PickupKind, string> = {
+const ANIMS: Record<Exclude<PickupKind, 'potion' | 'fruit'>, string> = {
   coin1: 'objects/money/bronze_money/small_money/small_money',
   coin5: 'objects/money/silver_money/small_money/small_money',
   coin20: 'objects/money/gold_money/big_money/big_money',
@@ -23,6 +25,7 @@ interface Pickup {
   vx: number; vy: number; vz: number;
   age: number;
   magnet: boolean;
+  sub?: string; // potion / fruit id
 }
 
 export class Pickups {
@@ -31,11 +34,19 @@ export class Pickups {
 
   constructor(private game: GameScene) {}
 
-  drop(kind: PickupKind, x: number, y: number) {
-    const spr = this.game.add.sprite(x, y, 'wood').setOrigin(0.5, 1);
-    spr.play({ key: `wood:${ANIMS[kind]}`, startFrame: Math.floor(Math.random() * 4) });
+  drop(kind: PickupKind, x: number, y: number, sub?: string) {
+    let spr: Phaser.GameObjects.Sprite;
+    if (kind === 'potion' || kind === 'fruit') {
+      const base = kind === 'potion' ? potionById.get(sub as PotionId)!.base : fruitById.get(sub as FruitId)!.base;
+      const sh = shine(this.game, 'tiny_house', base, 900 + Math.random() * 900);
+      spr = this.game.add.sprite(x, y, 'tiny_house', sh.plain).setOrigin(0.5, 1);
+      if (sh.key) spr.play(sh.key);
+    } else {
+      spr = this.game.add.sprite(x, y, 'wood').setOrigin(0.5, 1);
+      spr.play({ key: `wood:${ANIMS[kind]}`, startFrame: Math.floor(Math.random() * 4) });
+    }
     const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 40;
-    this.list.push({ kind, spr, x, y, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: 70 + Math.random() * 50, age: 0, magnet: false });
+    this.list.push({ kind, spr, x, y, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: 70 + Math.random() * 50, age: 0, magnet: false, sub });
   }
 
   /** Split a coin amount into big/medium/small pickups. */
@@ -56,7 +67,7 @@ export class Pickups {
         if (o.z <= 0) { o.z = 0; o.vz = Math.abs(o.vz) > 30 ? -o.vz * 0.4 : 0; o.vx *= 0.5; o.vy *= 0.5; }
       }
       const dx = p.x - o.x, dy = p.y - 4 - o.y, dist = Math.hypot(dx, dy);
-      const isConsumable = o.kind === 'heal' || o.kind === 'armor';
+      const isConsumable = o.kind === 'heal' || o.kind === 'armor' || o.kind === 'potion' || o.kind === 'fruit';
       const range = isConsumable ? 0 : 34 + g.bonus('magnet');
       if (!p.dead && o.age > 0.35 && (dist < range || (this.magnetAll && !isConsumable))) o.magnet = true;
       if (o.magnet) {
@@ -118,6 +129,8 @@ export class Pickups {
         g.say('Golden key!', 0xffd23f);
         g.fx.burst(o.x, o.y, 0xffd23f, 10, { speed: 50, up: 60, life: 0.5 });
         break;
+      case 'potion': g.takePotion(o.sub as PotionId, o.x, o.y); break;
+      case 'fruit': g.eatFruit(o.sub as FruitId, o.x, o.y); break;
       case 'armor':
         s.armor = Math.min(s.maxArmor, s.armor + 2);
         g.sfx('armorHit', { rate: 1.2 });

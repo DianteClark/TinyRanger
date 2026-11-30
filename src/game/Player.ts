@@ -165,7 +165,7 @@ export class Player {
     if (w.cat === 'melee') return this.swing(w);
 
     const m = this.muzzle;
-    const bf = bulletFrame(w.bullet, w.element);
+    const bf = bulletFrame(w.bullet, g.potionElement() ?? w.element);
     const bp = w.bulletPack ?? w.pack;
     if (bf.strip) g.fx.flash(m.x, m.y, bp, [`${bf.frame}#1`], 40, 0, this.y + 1);
     const pellets = w.pellets + (w.cat === 'shotgun' ? g.bonus('pellets') : 0);

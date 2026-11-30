@@ -37,6 +37,10 @@ export const TROPHIES: Trophy[] = [
   { id: 'suit', name: 'Suit Up', desc: 'Wear a power suit', reward: 10 },
   { id: 'ultra', name: 'Mech Pilot', desc: 'Wear an Ultra suit', reward: 20 },
   { id: 'vault', name: 'Safecracker', desc: 'Open a locked vault', reward: 10 },
+  { id: 'secret', name: 'Treasure Hunter', desc: 'Open a secret door', reward: 10 },
+  { id: 'potion', name: 'Bottoms Up', desc: 'Drink a potion', reward: 5 },
+  { id: 'combo15', name: 'Combo King', desc: 'Chain a 15-kill combo', reward: 20 },
+  { id: 'ore', name: 'Prospector', desc: 'Break an ore rock', reward: 5 },
   { id: 'daily', name: 'Daily Ranger', desc: 'Finish a Daily Run', reward: 10 },
 ];
 

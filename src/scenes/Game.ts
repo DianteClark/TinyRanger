@@ -25,9 +25,11 @@ import { Music } from '../core/music';
 import { Save } from '../core/save';
 import { classById } from '../data/classes';
 import { award, checkTrophies } from '../data/trophies';
+import { POTIONS, potionById, fruitById, rollFruit, rollPotion, type PotionId, type FruitId } from '../data/potions';
+import { shine } from '../game/shine';
 
-type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade' | 'suit' | 'vault';
-export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup' | 'suit'; id?: string; price: number; level?: number }
+type InteractKind = 'chest' | 'weapon' | 'stairs' | 'shop' | 'upgrade' | 'suit' | 'vault' | 'secret';
+export interface ShopItem { kind: 'weapon' | 'heal' | 'armor' | 'energy' | 'powerup' | 'suit' | 'potion'; id?: string; price: number; level?: number }
 export interface Interactable {
   kind: InteractKind;
   x: number; y: number;
@@ -175,7 +177,7 @@ export class GameScene extends Phaser.Scene {
       const d = (c.x - goal.x) ** 2 + (c.y - goal.y) ** 2;
       if (d < bd) { bd = d; best = c; }
     }
-    if (rt === 'shop') {
+    if (rt === 'shop' || rt === 'alchemist') {
       // room for the whole stall: carpet, merchant, the row of goods, and you standing in front of it
       const rowHalf = (5 * 34) / 2 + 14; // up to six goods
       const spot = this.clearSpot(Math.round(best.x), Math.round(best.y - 40), -rowHalf, rowHalf, -44, 62, 2);
@@ -190,7 +192,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCamera(1);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SPACE,J,E,Q,K,SHIFT,ESC,P') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SPACE,J,E,Q,K,R,SHIFT,ESC,P') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) Controls.mouseAim = { x: p.worldX, y: p.worldY }; });
 
     if (!this.scene.isActive('hud')) this.scene.launch('hud');
@@ -221,6 +223,12 @@ export class GameScene extends Phaser.Scene {
         const v = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 120);
         if (v) { this.spawnChest(v.x, v.y, 'vault'); this.vaultHere = true; }
       }
+      // or a locked secret door hiding a stash (another use for golden keys)
+      if (!this.vaultHere && s.depth >= 1 && this.rngRoom.chance(0.18)) {
+        const v0 = this.world.randomFloor(this.rngRoom, this.player.x, this.player.y, 110);
+        const v = v0 && this.clearSpot(v0.x, v0.y, -10, 10, -30, 3);
+        if (v) this.spawnSecret(v.x, v.y);
+      }
       this.waveDelay = 1.1;
       this.banner(s.roomIdx === 0 ? this.biomeName() : `${s.biomesCleared + 1}-${s.roomIdx + 1}`, 0xffffff);
       Music.play(this.biome, 1);
@@ -233,7 +241,7 @@ export class GameScene extends Phaser.Scene {
       this.setupTreasure();
       Music.play('shop', 0);
     } else {
-      this.setupShop();
+      this.setupShop(rt === 'alchemist');
       Music.play('shop', 0);
     }
   }
@@ -259,7 +267,7 @@ export class GameScene extends Phaser.Scene {
   n(id: string) { return count(Run.s.powerups, id); }
   bonus(k: 'crit' | 'pierce' | 'bounce' | 'pellets' | 'magnet' | 'heal'): number {
     switch (k) {
-      case 'crit': return this.n('increase_acuraci_and_critical') * 0.08 + (Run.s.ranger === 'yellow' ? 0.12 : 0) + (Save.profile.lab.lucky ?? 0) * 0.04;
+      case 'crit': return this.n('increase_acuraci_and_critical') * 0.08 + (Run.s.ranger === 'yellow' ? 0.12 : 0) + (Save.profile.lab.lucky ?? 0) * 0.04 + (this.luckyT > 0 ? 0.25 : 0);
       case 'pierce': return this.n('bullets_can_pierce');
       case 'bounce': return this.n('bullets_can_bounche');
       case 'pellets': return this.n('more_bullets_for_shotguns') * 2;
@@ -273,7 +281,7 @@ export class GameScene extends Phaser.Scene {
   accuracyMul() { return Math.max(0.3, 1 - this.n('increase_acuraci_and_critical') * 0.3); }
   bulletSpeedMul() { return 1 + this.n('your_bullets_get_more_speed') * 0.2; }
   enemyBulletSpeedMul() { return Math.max(0.5, 1 - this.n('enemy_bullets_more_slower') * 0.2) * (1 + Math.min(0.3, Run.s.biomesCleared * 0.04)) * (this.tier(3) ? 1.15 : 1); }
-  coinMul() { return 1 + this.n('gat_more_money') * 0.25; }
+  coinMul() { return (1 + this.n('gat_more_money') * 0.25) * (this.luckyT > 0 ? 2 : 1); }
   energyMul() { return 1 + this.n('energy_cells_get_more_energy') * 0.3; }
   laserBounce() { return this.n('laser_can_bounche') * 2; }
   maxWeapons() { return 2 + this.n('extra_weapons'); }
@@ -285,7 +293,10 @@ export class GameScene extends Phaser.Scene {
     if (w.bullet === 'laser') m += this.n('laser_weapons_more_demange') * 0.4;
     return m * (SUITS[Run.s.suit]?.dmg ?? 1) * (Run.s.dailyMod === 'glass' ? 1.5 : 1);
   }
+  /** Element forced on every shot by an elemental potion, if one is active. */
+  potionElement(): Element | null { return this.elemT > 0 ? this.elemPotion : null; }
   rollElement(base: Element): Element {
+    if (this.elemT > 0) return this.elemPotion;
     if (base !== 'normal') return base;
     if (this.rageT > 0 && Math.random() < 0.5) return 'fire';
     if (Run.s.ranger === 'green' && Math.random() < 0.15) return 'poison';
@@ -379,6 +390,7 @@ export class GameScene extends Phaser.Scene {
   damageEnemy(e: Enemy, dmg: number, crit: boolean, element: Element, angle: number, knock: number, color?: number) {
     if (!e.hittable()) return;
     const shown = Math.max(1, Math.round(dmg));
+    Run.s.dmg = (Run.s.dmg ?? 0) + Math.min(shown, Math.max(0, e.hp));
     const killed = e.damage(shown, element);
     if (knock) e.knock(angle, knock);
     this.fx.number(e.x, e.y - e.def.height * e.scale - 2, crit ? `${shown}!` : `${shown}`, color ?? (crit ? 0xffd23f : 0xffffff), crit);
@@ -413,11 +425,23 @@ export class GameScene extends Phaser.Scene {
     s.kills++;
     this.streak = this.streakT > 0 ? this.streak + 1 : 1;
     this.streakT = 1.6;
+    s.bestCombo = Math.max(s.bestCombo ?? 0, this.streak);
+    if (this.streak >= 15) award('combo15');
+    const wid = this.player.weapon?.id;
+    if (wid) { s.wkills = s.wkills ?? {}; s.wkills[wid] = (s.wkills[wid] ?? 0) + 1; }
+    this.events.emit('combo', this.streak);
     if (this.streak >= 3) {
       const words = ['', '', '', 'Triple!', 'Quad!', 'Rampage!', 'Unstoppable!', 'Legendary!'];
       const t = words[Math.min(this.streak, words.length - 1)] || 'Legendary!';
       this.fx.number(this.player.x, this.player.y - 30, `${this.streak}x ${t}`, this.streak >= 5 ? 0xff7a2f : 0xffe14d, this.streak >= 5);
       if (this.streak % 3 === 0) this.pickups.drop('energy', e.x, e.y - 4);
+      // combo payout: every 5 chained kills pays coins that grow with the chain
+      if (this.streak % 5 === 0) {
+        const bonus = this.streak * 2;
+        this.pickups.coins(bonus, e.x, e.y - 4);
+        this.sfx('coin', { rate: 1.3 });
+        this.fx.number(this.player.x, this.player.y - 42, `Combo +${bonus}`, 0xffd23f, true);
+      }
     }
     this.sfx('enemyDie', { vol: 0.7 });
     if (e instanceof Boss) return this.bossDefeated(e);
@@ -429,6 +453,8 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 1 + (Math.random() < 0.5 ? 1 : 0); i++) this.pickups.drop('energy', e.x, e.y - 4);
     if (Math.random() < (this.tier(4) ? 0.0175 : 0.035)) this.pickups.drop('heal', e.x, e.y - 4);
     if (e.elite || Math.random() < 0.06) this.pickups.drop('crystal', e.x, e.y - 4);
+    if (Math.random() < (e.elite ? 0.25 : 0.045)) this.pickups.drop('fruit', e.x, e.y - 4, rollFruit());
+    if (Math.random() < (e.elite ? 0.12 : 0.015)) this.pickups.drop('potion', e.x, e.y - 4, rollPotion());
     // golden keys: the first elite in a vault room always carries one; other elites sometimes do
     if (e.elite && ((this.vaultHere && !this.keyDropped) || Math.random() < 0.08)) { this.pickups.drop('key', e.x, e.y - 4); this.keyDropped = true; }
   }
@@ -770,6 +796,10 @@ export class GameScene extends Phaser.Scene {
     P.stats.kills += s.kills;
     P.stats.coins += s.coins;
     P.stats.time += s.time;
+    P.stats.bestCombo = Math.max(P.stats.bestCombo ?? 0, s.bestCombo ?? 0);
+    P.stats.bestDmg = Math.max(P.stats.bestDmg ?? 0, Math.round(s.dmg ?? 0));
+    P.stats.potions = (P.stats.potions ?? 0) + (s.potionsUsed ?? 0);
+    P.stats.secrets = (P.stats.secrets ?? 0) + (s.secrets ?? 0);
     if (!victory) P.stats.deaths++;
     // Daily Run: keep today's best (floors cleared) and count tries
     if (s.daily) {
@@ -857,6 +887,75 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // ---------- potions & fruit ----------
+  elemT = 0;
+  elemPotion: Element = 'normal';
+  luckyT = 0;
+
+  /** Pick up a potion into the single slot; a carried one is dropped so nothing is lost. */
+  takePotion(id: PotionId, x: number, y: number) {
+    const s = Run.s, d = potionById.get(id)!;
+    if (s.potion && s.potion !== id) this.pickups.drop('potion', x, y - 2, s.potion);
+    s.potion = id;
+    this.sfx('pickup', { rate: 1.2 });
+    this.say(`${d.name}: ${d.desc}`, d.color);
+    this.fx.burst(x, y - 6, d.color, 8, { speed: 40, up: 60, life: 0.45 });
+  }
+
+  drinkPotion() {
+    const s = Run.s;
+    if (!s.potion || this.player.dead || this.paused) { if (!s.potion) this.sfx('noEnergy'); return; }
+    let id = s.potion as PotionId;
+    s.potion = null;
+    s.potionsUsed = (s.potionsUsed ?? 0) + 1;
+    award('potion');
+    const p = this.player;
+    this.sfx('heal', { rate: 1.3 });
+    if (id === 'gamble') {
+      if (Math.random() < 0.2) {
+        if (s.hp > 1) s.hp -= 1;
+        this.fx.burst(p.x, p.y - 8, 0x9be22d, 14, { speed: 50, up: 60, life: 0.6 });
+        this.say('Yuck! Bad brew (-1 HP)', 0x9be22d);
+        this.events.emit('hurt');
+        return;
+      }
+      const pool = POTIONS.filter((q) => q.id !== 'gamble');
+      id = pool[Math.floor(Math.random() * pool.length)].id;
+    }
+    const d = potionById.get(id)!;
+    this.fx.ring(p.x, p.y - 6, d.color, 4, 34, 450, 2);
+    this.fx.burst(p.x, p.y - 8, d.color, 16, { speed: 60, up: 90, life: 0.6 });
+    this.say(d.name, d.color);
+    switch (id) {
+      case 'health': s.hp = Math.min(s.maxHp, s.hp + 3); break;
+      case 'energy': s.energy = s.maxEnergy; break;
+      case 'vigor': s.hp = Math.min(s.maxHp, s.hp + 2); s.energy = Math.min(s.maxEnergy, s.energy + Math.round(s.maxEnergy / 2)); break;
+      case 'fire': case 'ice': case 'shock': case 'venom':
+        this.elemPotion = ({ fire: 'fire', ice: 'frost', shock: 'elettric', venom: 'poison' } as const)[id];
+        this.elemT = 25;
+        break;
+      case 'lucky': this.luckyT = 30; break;
+    }
+  }
+
+  /** Fruit is eaten on the spot: a small heal or energy top-up, or a burst that hits nearby enemies. */
+  eatFruit(id: FruitId, x: number, y: number) {
+    const s = Run.s, d = fruitById.get(id)!;
+    this.sfx('pickup', { rate: 1.5 });
+    this.fx.burst(x, y - 6, d.color, 10, { speed: 50, up: 70, life: 0.5 });
+    const near = () => this.enemies.filter((e) => e.hittable() && Math.hypot(e.x - x, e.y - y) < 90);
+    switch (id) {
+      case 'health': s.hp = Math.min(s.maxHp, s.hp + 1); this.fx.number(x, y - 12, '+1', 0xff6b6b); break;
+      case 'energy': s.energy = Math.min(s.maxEnergy, s.energy + 40); this.fx.number(x, y - 12, '+40', 0x4fc3ff); break;
+      case 'chill': for (const e of near()) { e.slow = 3; this.damageEnemy(e, 2, false, 'frost', 0, 0, 0xa0e8ff); } break;
+      case 'heat': for (const e of near()) { e.burn = 3; this.damageEnemy(e, 3, false, 'fire', 0, 0, 0xff7a2f); } break;
+      case 'stun': for (const e of near()) { e.stun = 1.6; this.damageEnemy(e, 2, false, 'normal', 0, 0, 0xffe14d); } break;
+      case 'venom': for (const e of near()) { e.poison = 4; this.damageEnemy(e, 2, false, 'poison', 0, 0, 0x9be22d); } break;
+    }
+    if (id !== 'health' && id !== 'energy') { this.fx.ring(x, y - 4, d.color, 3, 90, 380, 2); this.fx.shake(1.2); }
+    this.say(d.name, d.color);
+  }
+
   applyPowerup(id: string) {
     const s = Run.s;
     s.powerups.push(id);
@@ -889,25 +988,37 @@ export class GameScene extends Phaser.Scene {
     this.banner('Treasure room', 0xffe14d);
   }
 
-  private setupShop() {
+  private setupShop(alchemist = false) {
     this.roomCleared = true;
     // the player was spawned in front of a spot with room for the whole stall (see create)
     const cx = Math.round(this.player.x), cy = Math.round(this.player.y - 40);
-    this.add.image(cx, cy, 'peak', 'merchant/carpet').setScale(2).setDepth(cy - 40);
+    if (alchemist) this.add.image(cx, cy + 2, 'tiny_house', 'objects/merchant_table').setScale(2).setDepth(cy - 40);
+    else this.add.image(cx, cy, 'peak', 'merchant/carpet').setScale(2).setDepth(cy - 40);
     const merchant = this.add.sprite(cx, cy - 4, 'peak', 'merchant/merchant_idle_1').setOrigin(0.5, 1).setDepth(cy - 4);
     merchant.play('peak:merchant/merchant_idle');
-    this.add.image(cx + 22, cy - 6, 'peak', 'merchant/merchant_bag').setOrigin(0.5, 1).setDepth(cy - 6);
-    const hello = this.add.bitmapText(cx, cy - 36, 'pixel', 'Welcome, ranger!').setOrigin(0.5, 1).setDepth(100002);
+    if (alchemist) merchant.setTint(0xd8c0ff); // the alchemist: same traveller, potion-stained robes
+    else this.add.image(cx + 22, cy - 6, 'peak', 'merchant/merchant_bag').setOrigin(0.5, 1).setDepth(cy - 6);
+    const hello = this.add.bitmapText(cx, cy - 36, 'pixel', alchemist ? 'Fresh brews!' : 'Welcome, ranger!').setOrigin(0.5, 1).setDepth(100002);
     this.tweens.add({ targets: hello, alpha: 0, delay: 2500, duration: 500 });
-    const pu = rollPowerups(Run.s.powerups, 1, () => this.rngRoom.next())[0];
-    const items: ShopItem[] = [
-      { kind: 'weapon', id: this.randomWeapon(1), price: 0 },
-      { kind: 'weapon', id: this.randomWeapon(0), price: 0 },
-      { kind: 'heal', price: 20 },
-      { kind: 'armor', price: 15 },
-    ];
-    if (pu) items.push({ kind: 'powerup', id: pu, price: 70 });
-    if (Run.s.biomesCleared >= 1 && this.rngRoom.chance(0.45)) { const lv = Run.s.biomesCleared >= 4 && this.rngRoom.chance(0.35) ? 2 : 1; items.push({ kind: 'suit', level: lv, price: lv === 2 ? 150 : 85 }); }
+    const items: ShopItem[] = [];
+    if (alchemist) {
+      // four different potions plus the cheap gamble brew, and a free fruit on the counter
+      const pool = POTIONS.filter((p) => p.id !== 'gamble').map((p) => p.id);
+      for (let i = 0; i < 4 && pool.length; i++) items.push({ kind: 'potion', id: pool.splice(this.rngRoom.int(0, pool.length - 1), 1)[0], price: 0 });
+      items.push({ kind: 'potion', id: 'gamble', price: 0 });
+      for (const it of items) it.price = potionById.get(it.id as PotionId)!.price;
+      this.pickups.drop('fruit', cx - 40, cy + 20, rollFruit(this.rngRoom.next()));
+    } else {
+      const pu = rollPowerups(Run.s.powerups, 1, () => this.rngRoom.next())[0];
+      items.push(
+        { kind: 'weapon', id: this.randomWeapon(1), price: 0 },
+        { kind: 'weapon', id: this.randomWeapon(0), price: 0 },
+        { kind: 'heal', price: 20 },
+        { kind: 'armor', price: 15 },
+      );
+      if (pu) items.push({ kind: 'powerup', id: pu, price: 70 });
+      if (Run.s.biomesCleared >= 1 && this.rngRoom.chance(0.45)) { const lv = Run.s.biomesCleared >= 4 && this.rngRoom.chance(0.35) ? 2 : 1; items.push({ kind: 'suit', level: lv, price: lv === 2 ? 150 : 85 }); }
+    }
     for (const it of items) if (it.kind === 'weapon') it.price = PRICE_BY_RARITY[weaponById.get(it.id!)!.rarity];
     for (const it of items) it.price = Math.round(it.price * this.priceMul());
     const spacing = 34, x0 = cx - ((items.length - 1) * spacing) / 2;
@@ -919,6 +1030,12 @@ export class GameScene extends Phaser.Scene {
       else if (it.kind === 'armor') spr = this.add.image(x, y - 6, 'wood', 'objects/helmets/small_helmets/small_helmets_1');
       else if (it.kind === 'energy') spr = this.add.image(x, y - 6, 'wood', 'objects/energy_cell/big_energy_cell/big_enery_cell_1');
       else if (it.kind === 'suit') spr = this.add.image(x, y - 8, 'new_tileset', SUITS[it.level!]!.icon);
+      else if (it.kind === 'potion') {
+        const sh = shine(this, 'tiny_house', potionById.get(it.id as PotionId)!.base, 1200 + i * 300);
+        const ps = this.add.sprite(x, y - 9, 'tiny_house', sh.plain).setScale(2);
+        if (sh.key) ps.play(sh.key);
+        spr = ps;
+      }
       else spr = this.add.image(x, y - 8, 'wood', `power_ups/${it.id}`);
       spr.setDepth(y);
       const price = this.add.bitmapText(x + 4, y + 9, 'num', String(it.price)).setOrigin(0.5).setDepth(99990);
@@ -927,7 +1044,7 @@ export class GameScene extends Phaser.Scene {
     });
     const st = this.world.randomFloor(this.rngRoom, cx, cy + 40, 90) ?? { x: cx + 80, y: cy + 60 };
     this.spawnStairs(st.x, st.y);
-    this.banner('Wandering merchant', 0xc86bff);
+    this.banner(alchemist ? 'Alchemist' : 'Wandering merchant', alchemist ? 0x9be22d : 0xc86bff);
   }
 
   spawnChest(x: number, y: number, kind: ChestKind) {
@@ -983,8 +1100,36 @@ export class GameScene extends Phaser.Scene {
     this.fx.number(this.player.x, this.player.y - 26, text, color);
   }
 
+  private spawnSecret(x: number, y: number) {
+    const sh = shine(this, 'wood', 'objects/locked_secret_path/locked_secret_path', 1600);
+    const spr = this.add.sprite(x, y, 'wood', sh.plain).setOrigin(0.5, 1).setDepth(y);
+    if (sh.key) spr.play(sh.key);
+    this.interactables.push({ kind: 'secret', x, y: y - 2, spr, used: false, age: 0 });
+  }
+
   private interact(it: Interactable) {
     const s = Run.s;
+    if (it.kind === 'secret') {
+      if (!(s.keys > 0)) { this.sfx('noEnergy'); this.say('Locked: find a golden key', 0xffd23f); return; }
+      s.keys--; it.used = true; s.secrets = (s.secrets ?? 0) + 1;
+      const spr = it.spr as Phaser.GameObjects.Sprite;
+      spr.stop().setFrame('objects/locked_secret_path/locked_secret_path_2');
+      this.sfx('stairs', { rate: 1.4 }); this.sfx('chest');
+      this.fx.shake(2);
+      this.tweens.add({ targets: spr, scaleY: 0, alpha: 0, duration: 380, delay: 120, ease: 'Quad.easeIn', onComplete: () => spr.destroy() });
+      this.fx.burst(it.x, it.y - 14, 0xffd23f, 22, { speed: 70, up: 100, life: 0.8 });
+      this.fx.dust(it.x, it.y, 10);
+      this.banner('Secret stash!', 0xffd23f);
+      award('secret');
+      this.time.delayedCall(300, () => {
+        this.pickups.coins(25 + s.depth * 3, it.x, it.y - 6);
+        for (let i = 0; i < 3; i++) this.pickups.drop('crystal', it.x, it.y - 6);
+        this.pickups.drop('potion', it.x, it.y - 6, rollPotion(this.rngRoom.next()));
+        this.pickups.drop('fruit', it.x, it.y - 6, rollFruit(this.rngRoom.next()));
+        if (this.rngRoom.chance(0.5)) this.dropWeapon(this.randomWeapon(Math.min(3, 1 + Math.floor(s.biomesCleared / 2))), it.x, it.y + 16);
+      });
+      return;
+    }
     if (it.kind === 'vault' && !(s.keys > 0)) {
       this.sfx('noEnergy'); this.say('Locked: find a golden key', 0xffd23f);
       return;
@@ -1014,6 +1159,9 @@ export class GameScene extends Phaser.Scene {
         }
         if (it.chest === 'supplies') { this.pickups.drop(s.hp < s.maxHp ? 'heal' : 'armor', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); this.pickups.drop('energyBig', it.x, it.y - 6); }
         if (it.chest === 'rare' || it.chest === 'big') { this.dropWeapon(this.randomWeapon(it.chest === 'big' ? 2 : 1), it.x, it.y + 14); this.pickups.coins(10, it.x, it.y - 6); }
+        // potions and fruit: supplies always carry a potion, presents a fruit, others sometimes
+        if (it.chest === 'supplies' || ((it.chest === 'vault' || it.chest === 'big') && this.rngRoom.chance(0.5)) || this.rngRoom.chance(0.2)) this.pickups.drop('potion', it.x, it.y - 6, rollPotion(this.rngRoom.next()));
+        if (it.chest === 'present' || this.rngRoom.chance(0.25)) this.pickups.drop('fruit', it.x, it.y - 6, rollFruit(this.rngRoom.next()));
         // the boss's big chest sometimes holds a power suit (Super from biome 2, Ultra from biome 5)
         if (it.chest === 'big' && this.roomType === 'boss' && s.biomesCleared >= 1 && this.rngRoom.chance(0.4)) this.dropSuit(s.biomesCleared >= 4 && this.rngRoom.chance(0.4) ? 2 : 1, it.x + 26, it.y + 10);
       });
@@ -1039,6 +1187,7 @@ export class GameScene extends Phaser.Scene {
       if (item.kind === 'energy') s.energy = Math.min(s.maxEnergy, s.energy + 80);
       if (item.kind === 'powerup') this.applyPowerup(item.id!);
       if (item.kind === 'suit') this.equipSuit(item.level!);
+      if (item.kind === 'potion') this.takePotion(item.id as PotionId, it.x, it.y + 10);
       this.fx.burst(it.x, it.y - 6, 0xffe14d, 10, { speed: 50, up: 60, life: 0.5 });
       it.spr.destroy(); it.extra?.forEach((o) => o.destroy());
     } else if (it.kind === 'upgrade') {
@@ -1130,6 +1279,7 @@ export class GameScene extends Phaser.Scene {
     const fire = Controls.fire || k.SPACE.isDown || k.J.isDown || mouseDown;
     if (Phaser.Input.Keyboard.JustDown(k.E)) Controls.interactPressed = true;
     if (Phaser.Input.Keyboard.JustDown(k.Q)) Controls.swapPressed = true;
+    if (Phaser.Input.Keyboard.JustDown(k.R)) Controls.potionPressed = true;
     if (Phaser.Input.Keyboard.JustDown(k.K) || Phaser.Input.Keyboard.JustDown(k.SHIFT)) Controls.skillPressed = true;
     return { move, fire };
   }
@@ -1203,8 +1353,19 @@ export class GameScene extends Phaser.Scene {
     if (Controls.interactPressed && near && !near.used && !this.player.dead) this.interact(near);
     if (Controls.swapPressed && !this.player.dead) this.swapWeapon();
     if (Controls.skillPressed && !this.player.dead) this.useSkill(move);
-    Controls.interactPressed = Controls.swapPressed = Controls.skillPressed = false;
+    if (Controls.potionPressed && !this.player.dead) this.drinkPotion();
+    Controls.interactPressed = Controls.swapPressed = Controls.skillPressed = Controls.potionPressed = false;
     s.skillCd = Math.max(0, s.skillCd - dt);
+    if (this.elemT > 0) {
+      this.elemT -= dt;
+      if (Math.random() < dt * 10) this.fx.burst(this.player.x + (Math.random() - 0.5) * 10, this.player.y - 4, ({ fire: 0xff7a2f, frost: 0xa0e8ff, elettric: 0xffe14d, poison: 0x9be22d } as Record<string, number>)[this.elemPotion] ?? 0xffffff, 1, { speed: 6, up: 30, grav: -20, z: 6, life: 0.45 });
+      if (this.elemT <= 0) this.say('Potion wore off', 0xb8b0c8);
+    }
+    if (this.luckyT > 0) {
+      this.luckyT -= dt;
+      if (Math.random() < dt * 6) this.fx.burst(this.player.x + (Math.random() - 0.5) * 12, this.player.y - 10, 0x8fd14f, 1, { speed: 6, up: 20, grav: -10, z: 8, life: 0.5 });
+      if (this.luckyT <= 0) this.say('Luck ran out', 0xb8b0c8);
+    }
     if (this.rageT > 0) {
       this.rageT -= dt;
       if (Math.random() < dt * 20) this.fx.burst(this.player.x + (Math.random() - 0.5) * 10, this.player.y, 0xff5a3a, 1, { speed: 8, up: 40, grav: -30, z: 4, life: 0.5 });
@@ -1270,8 +1431,10 @@ export class GameScene extends Phaser.Scene {
         if (it.kind === 'weapon') { const w = weaponById.get(it.id!)!; label = `${w.name}\n${this.statLine(w)}`; color = RARITY_COLORS[w.rarity]; }
         else if (it.kind === 'powerup') { const pu = powerupById.get(it.id!)!; label = `${pu.name}: ${pu.desc}`; color = 0xffe14d; }
         else if (it.kind === 'suit') { label = this.suitLabel(it.level!); color = it.level === 2 ? 0xffd23f : 0xff9a3a; }
+        else if (it.kind === 'potion') { const pd = potionById.get(it.id as PotionId)!; label = `${pd.name}\n${pd.desc}`; color = pd.color; }
         else label = it.kind === 'heal' ? 'Medkit +2 HP' : it.kind === 'armor' ? 'Helmet +2 armor' : 'Energy cell';
       }
+      if (nb?.kind === 'secret') { label = Run.s.keys > 0 ? 'Secret door: use a golden key' : 'Locked secret door\nNeeds a golden key'; color = 0xffd23f; }
       if (nb?.kind === 'vault') { label = Run.s.keys > 0 ? 'Vault: open with a golden key' : 'Locked vault\nNeeds a golden key'; color = 0xffd23f; }
       if (nb?.kind === 'suit') { label = this.suitLabel(nb.level!); color = nb.level === 2 ? 0xffd23f : 0xff9a3a; }
       if (nb?.kind === 'upgrade') {

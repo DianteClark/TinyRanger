@@ -13,8 +13,8 @@ export interface Profile {
   tiers: Record<string, number>; // mode -> highest tier unlocked (0-based)
   clears: Record<string, number>; // `${mode}:${tier}` -> times cleared
   classClears: string[]; // `${class}:${mode}` cleared
-  stats: { runs: number; kills: number; deaths: number; time: number; bestFloor: number; biomes: number; coins: number };
-  settings: { sfx: boolean; music: boolean; haptics: boolean; shake: boolean };
+  stats: { runs: number; kills: number; deaths: number; time: number; bestFloor: number; biomes: number; coins: number; bestCombo: number; bestDmg: number; potions: number; secrets: number };
+  settings: { sfx: boolean; music: boolean; haptics: boolean; shake: boolean; lefty: boolean };
   tutorial: boolean; // control hints already shown
   suitPref: Record<string, number>; // ranger -> suit to start runs in (if unlocked)
   trophies: string[];
@@ -28,8 +28,8 @@ export function defaultProfile(): Profile {
   return {
     v: 1, crystals: 0, classes: ['red', 'blu'], lastClass: 'blu', lab: {}, seenWeapons: [], seenEnemies: [], bosses: [],
     tiers: { expedition: 0, grand: 0 }, clears: {}, classClears: [],
-    stats: { runs: 0, kills: 0, deaths: 0, time: 0, bestFloor: 0, biomes: 0, coins: 0 },
-    settings: { sfx: true, music: true, haptics: true, shake: true },
+    stats: { runs: 0, kills: 0, deaths: 0, time: 0, bestFloor: 0, biomes: 0, coins: 0, bestCombo: 0, bestDmg: 0, potions: 0, secrets: 0 },
+    settings: { sfx: true, music: true, haptics: true, shake: true, lefty: false },
     tutorial: false,
     suitPref: {}, trophies: [], daily: null,
   };

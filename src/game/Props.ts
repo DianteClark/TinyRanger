@@ -3,10 +3,13 @@ import type { GameScene } from '../scenes/Game';
 import { Rng } from '../map/rng';
 import { T } from '../map/grid';
 import { TILE } from './World';
+import { shine } from './shine';
+import { award } from '../data/trophies';
+import { Run } from './run';
 
-export type PropKind = 'barrel' | 'crate' | 'explosive' | 'frost' | 'poison' | 'metal' | 'spikes' | 'rock' | 'firetrap';
+export type PropKind = 'barrel' | 'crate' | 'explosive' | 'frost' | 'poison' | 'metal' | 'spikes' | 'rock' | 'firetrap' | 'goldOre' | 'crystalOre';
 
-const DEFS: Record<PropKind, { pack: string; frame: string; hp: number; solid: boolean }> = {
+const DEFS: Record<PropKind, { pack: string; frame: string; hp: number; solid: boolean; ore?: boolean }> = {
   barrel: { pack: 'wood', frame: 'tileset/wood_barrel', hp: 5, solid: true },
   crate: { pack: 'wood', frame: 'tileset/wooden_crate', hp: 6, solid: true },
   explosive: { pack: 'wood', frame: 'tileset/explosive_barrel', hp: 3, solid: true },
@@ -16,6 +19,9 @@ const DEFS: Record<PropKind, { pack: string; frame: string; hp: number; solid: b
   spikes: { pack: 'wood', frame: 'tileset/metallic_spikes_barrel', hp: 14, solid: true },
   rock: { pack: 'wood', frame: 'tileset/rock_block', hp: 1e9, solid: true },
   firetrap: { pack: 'new_tileset', frame: 'tileset/fire_trap_1', hp: 1e9, solid: false },
+  // ore: shoot it to break it for coins / crystals (Wood pack objects with a glint loop)
+  goldOre: { pack: 'wood', frame: 'objects/gold_rock/gold_rock', hp: 16, solid: true, ore: true },
+  crystalOre: { pack: 'wood', frame: 'objects/energy_crystal_rock/energy_crystal_rock', hp: 22, solid: true, ore: true },
 };
 
 export interface Prop {
@@ -59,7 +65,13 @@ export class Props {
   add(kind: PropKind, cx: number, cy: number) {
     const d = DEFS[kind];
     const x = cx * TILE + 8, y = cy * TILE + 15;
-    const spr = this.game.add.image(x, y, d.pack, `${d.frame}#0`).setOrigin(0.5, 1).setDepth(kind === 'firetrap' ? y - 40 : y);
+    let spr: Phaser.GameObjects.Image;
+    if (d.ore) {
+      const sh = shine(this.game, d.pack, d.frame, 1500 + Math.random() * 1500);
+      const os = this.game.add.sprite(x, y, d.pack, sh.plain).setOrigin(0.5, 1).setDepth(y);
+      if (sh.key) os.play({ key: sh.key, startFrame: 0, delay: Math.random() * 1500 });
+      spr = os;
+    } else spr = this.game.add.image(x, y, d.pack, `${d.frame}#0`).setOrigin(0.5, 1).setDepth(kind === 'firetrap' ? y - 40 : y);
     const p: Prop = { kind, cx, cy, x, y, spr, hp: d.hp, flashT: 0, dead: false, phase: Math.random() * 3, burning: false };
     this.list.push(p);
     this.byCell.set(cy * this.game.world.g.w + cx, p);
@@ -77,7 +89,7 @@ export class Props {
       }
       return !g.isWall(x, y - 2); // keep the cliff-shadow row clear so props don't clip faces
     };
-    const kinds: [PropKind, number][] = [['barrel', 5], ['crate', 5], ['explosive', 3], ['metal', 2], ['rock', 2], ['frost', depth >= 1 ? 2 : 0], ['poison', depth >= 2 ? 2 : 0], ['spikes', depth >= 3 ? 1 : 0], ['firetrap', depth >= 2 ? 2 : 0]];
+    const kinds: [PropKind, number][] = [['barrel', 5], ['crate', 5], ['explosive', 3], ['metal', 2], ['rock', 2], ['frost', depth >= 1 ? 2 : 0], ['poison', depth >= 2 ? 2 : 0], ['spikes', depth >= 3 ? 1 : 0], ['firetrap', depth >= 2 ? 2 : 0], ['goldOre', 1.3], ['crystalOre', depth >= 1 ? 0.8 : 0]];
     const total = kinds.reduce((a, k) => a + k[1], 0);
     const n = Math.round((g.w * g.h * density) / 100);
     for (let tries = 0, placed = 0; placed < n && tries < n * 30; tries++) {
@@ -91,7 +103,7 @@ export class Props {
       // reserve a 3x3 so neighbors keep their distance
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) taken.add((y + j) * g.w + x + i);
       // small clusters of the same kind look intentional
-      if (kind !== 'firetrap' && rng.chance(0.35)) {
+      if (kind !== 'firetrap' && !DEFS[kind].ore && rng.chance(0.35)) {
         const nx = x + (rng.chance(0.5) ? 2 : -2), ny = y;
         if (open(nx, ny)) { this.add(rng.chance(0.5) ? kind : 'barrel', nx, ny); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) taken.add((ny + j) * g.w + nx + i); }
       }
@@ -110,7 +122,7 @@ export class Props {
     const g = this.game;
     p.dead = true;
     g.world.invalidateFlow();
-    const debris = p.kind === 'metal' || p.kind === 'spikes' ? 0x9aa4b8 : p.kind === 'frost' ? 0x7ad8ff : p.kind === 'poison' ? 0x9be22d : p.kind === 'explosive' ? 0xd83a3a : 0x8a5a3a;
+    const debris = p.kind === 'goldOre' ? 0xffd23f : p.kind === 'crystalOre' ? 0x7ad8ff : p.kind === 'metal' || p.kind === 'spikes' ? 0x9aa4b8 : p.kind === 'frost' ? 0x7ad8ff : p.kind === 'poison' ? 0x9be22d : p.kind === 'explosive' ? 0xd83a3a : 0x8a5a3a;
     g.fx.burst(p.x, p.y, debris, 12, { speed: 80, up: 80, z: 10, life: 0.7, size: 2 });
     g.fx.dust(p.x, p.y, 6);
     p.spr.destroy();
@@ -118,6 +130,13 @@ export class Props {
       case 'explosive': g.explode(p.x, p.y - 4, 38, 14, 'n'); break;
       case 'frost': this.zone('frost', p.x, p.y - 4, 34, 3.5); g.sfx('armorBreak', { rate: 1.4 }); break;
       case 'poison': this.zone('poison', p.x, p.y - 4, 34, 4.5); g.sfx('explosion', { vol: 0.4, rate: 1.8 }); break;
+      case 'goldOre': case 'crystalOre':
+        g.sfx('armorBreak', { rate: 0.9 }); g.sfx('coin', { rate: 0.8 });
+        g.fx.shake(1.5);
+        if (fromPlayer) award('ore');
+        if (p.kind === 'goldOre') g.pickups.coins(8 + Math.floor(Math.random() * 6) + Math.min(12, Run.s.depth), p.x, p.y - 6);
+        else { for (let i = 0; i < 2 + (Math.random() < 0.5 ? 1 : 0); i++) g.pickups.drop('crystal', p.x, p.y - 6); g.pickups.drop('energyBig', p.x, p.y - 6); }
+        break;
       default:
         g.sfx('hit', { rate: 0.7 });
         if (fromPlayer && Math.random() < 0.45) g.pickups.coins(1 + Math.floor(Math.random() * 3), p.x, p.y - 6);
@@ -155,6 +174,7 @@ export class Props {
         }
         continue;
       }
+      if (d.ore) { if (p.flashT > 0) p.spr.setTintFill(0xffffff); else p.spr.clearTint(); continue; }
       p.spr.setFrame(`${d.frame}#${p.flashT > 0 ? 1 : 0}`);
       if (p.kind === 'spikes') {
         const pl = g.player;

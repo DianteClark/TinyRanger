@@ -5,11 +5,12 @@ import { applySettings } from './Hub';
 import { TIERS } from '../data/tiers';
 import { Controls } from '../game/controls';
 import { Run, newDailyRun, newRun } from '../game/run';
-import { RARITY_COLORS } from '../data/weapons';
+import { RARITY_COLORS, weaponById } from '../data/weapons';
 import { cssInsets, isTouch, lockLandscape } from '../core/device';
 import { Sfx } from '../core/sfx';
 import { Music } from '../core/music';
 import { powerupById } from '../data/powerups';
+import { potionById, type PotionId } from '../data/potions';
 import type { Boss } from '../game/Boss';
 import { classById } from '../data/classes';
 import { BIOME_NAMES } from '../data/worlds';
@@ -33,6 +34,12 @@ export class HudScene extends Phaser.Scene {
   private fireLabel!: Phaser.GameObjects.BitmapText;
   private swapBtn!: Phaser.GameObjects.Container;
   private skillBtn!: Phaser.GameObjects.Container;
+  private potionBtn!: Phaser.GameObjects.Container;
+  private potionIcon!: Phaser.GameObjects.Image;
+  private potionKey!: Phaser.GameObjects.BitmapText;
+  private buffG!: Phaser.GameObjects.Graphics;
+  private buffIcon!: Phaser.GameObjects.Image;
+  private potionShown: string | null = '?';
   private skillRing!: Phaser.GameObjects.Image;
   private skillIcon!: Phaser.GameObjects.Image;
   private skillG!: Phaser.GameObjects.Graphics;
@@ -90,6 +97,13 @@ export class HudScene extends Phaser.Scene {
     this.skillG = this.add.graphics();
     this.skillTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0.5);
     this.skillBtn = this.add.container(0, 0, [this.skillRing, this.skillIcon, this.skillG, this.skillTxt]).setDepth(5);
+    // potion slot: tap (or R) to drink the carried potion
+    const pring = this.add.image(0, 0, 'kenney', 'ui/ring_wood').setAlpha(0.9);
+    this.potionIcon = this.add.image(0, -1, 'tiny_house', 'objects/potions/health_pontions1').setScale(1.25);
+    this.potionKey = this.add.bitmapText(0, 17, 'pixel', 'R').setOrigin(0.5, 0.5).setTint(0xffe14d);
+    this.potionBtn = this.add.container(0, 0, [pring, this.potionIcon, this.potionKey]).setDepth(5).setVisible(false);
+    this.buffG = this.add.graphics().setDepth(6);
+    this.buffIcon = this.add.image(0, 0, 'tiny_house', 'objects/potions/fire_pontions1').setDepth(6).setVisible(false);
     const pface = new Slice9(this, 0, 0, KENNEY.btnSlate, 18, 18);
     const pg = this.add.graphics();
     pg.fillStyle(0x3a4654, 1).fillRect(-4, -4, 3, 10).fillRect(2, -4, 3, 10); // bar shadows
@@ -136,8 +150,9 @@ export class HudScene extends Phaser.Scene {
       this.tweens.add({ targets: g, scale: 1.25, alpha: 0.5, duration: 600, yoyo: true, repeat: -1 });
       return c;
     };
-    const a = mk(Math.round(W * 0.22), Math.round(H * 0.62), 'Drag here\nto move');
-    const b = mk(Math.round(W * 0.6), Math.round(H * 0.34), 'Hold right side\nto shoot (auto-aims)');
+    const L = this.lefty();
+    const a = mk(Math.round(W * (L ? 0.78 : 0.22)), Math.round(H * 0.62), 'Drag here\nto move');
+    const b = mk(Math.round(W * (L ? 0.4 : 0.6)), Math.round(H * 0.34), `Hold ${L ? 'left' : 'right'} side\nto shoot (auto-aims)`);
     const c = mk(this.skillBtn.x, this.skillBtn.y, '');
     const ct = this.add.bitmapText(this.skillBtn.x, this.skillBtn.y - 26, 'pixel', 'Skill').setOrigin(0.5, 1).setDepth(30);
     this.tweens.add({ targets: a, x: a.x + 14, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -188,6 +203,9 @@ export class HudScene extends Phaser.Scene {
     this.fireBtn.setPosition(W - S.r - 34, H - S.b - 36);
     this.swapBtn.setPosition(W - S.r - 94, H - S.b - 22);
     this.skillBtn.setPosition(W - S.r - 80, H - S.b - 68);
+    this.potionBtn.setPosition(W - S.r - 34, H - S.b - 94);
+    // left-handed: mirror the action buttons to the left edge (the stick moves to the right half)
+    if (this.lefty()) for (const b of [this.fireBtn, this.swapBtn, this.skillBtn, this.potionBtn]) b.x = W - b.x + S.r - S.l;
     this.pauseBtn.setPosition(W - S.r - 10, S.t + 10);
     this.bannerTxt.setPosition(W / 2, Math.round(H * 0.26));
     this.fireBtn.setVisible(this.touch);
@@ -195,6 +213,8 @@ export class HudScene extends Phaser.Scene {
     this.skillBtn.setVisible(this.touch);
     this.overlay && this.overlay.setPosition(Math.floor(W / 2), Math.floor(H / 2));
   }
+
+  private lefty() { return !!Save.profile.settings.lefty; }
 
   private inCircle(p: Phaser.Input.Pointer, c: Phaser.GameObjects.Container, r: number) {
     return c.visible && (p.x - c.x) ** 2 + (p.y - c.y) ** 2 < r * r;
@@ -207,14 +227,16 @@ export class HudScene extends Phaser.Scene {
     if (this.inCircle(p, this.pauseBtn, 16)) { this.showPause(); return; }
     if (this.inCircle(p, this.swapBtn, 22)) { Controls.swapPressed = true; this.press(this.swapBtn); return; }
     if (this.inCircle(p, this.skillBtn, 24)) { Controls.skillPressed = true; this.press(this.skillBtn); return; }
-    if (this.inCircle(p, this.fireBtn, 42) || (p.x > this.scale.width * 0.5 && this.touch && this.fireId === -1)) {
+    if (this.inCircle(p, this.potionBtn, 20)) { Controls.potionPressed = true; this.press(this.potionBtn); return; }
+    const fireSide = this.lefty() ? p.x < this.scale.width * 0.5 : p.x > this.scale.width * 0.5;
+    if (this.inCircle(p, this.fireBtn, 42) || (fireSide && this.touch && this.fireId === -1)) {
       this.fireId = p.id;
       if (this.game2.nearest) Controls.interactPressed = true;
       else Controls.fire = true;
       this.press(this.fireBtn);
       return;
     }
-    if (p.x < this.scale.width * 0.5 && this.stick.id === -1) {
+    if (!fireSide && this.stick.id === -1) {
       this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
       this.updateStick();
     }
@@ -280,9 +302,36 @@ export class HudScene extends Phaser.Scene {
     this.texts[key].setText(text).setPosition(Math.round(x + BAR_W / 2), Math.round(y + BAR_H / 2 + 1));
   }
 
+  /** First (plain) frame of a pack object's animation. */
+  private potionFrame(base: string) {
+    const a = this.anims.get(`tiny_house:${base}`);
+    return (a?.frames[0]?.textureFrame as string) ?? `${base}1`;
+  }
+
   update(_t: number, dtMs: number) {
     const s = Run.s, S = this.safe, gs = this.game2;
     this.pulse += dtMs / 1000;
+    // potion slot
+    if (this.potionShown !== s.potion) {
+      this.potionShown = s.potion;
+      const pd = s.potion ? potionById.get(s.potion as PotionId) : undefined;
+      this.potionBtn.setVisible(!!pd);
+      if (pd) { this.potionIcon.setFrame(this.potionFrame(pd.base)); this.press(this.potionBtn); }
+      this.potionKey.setVisible(!this.touch);
+    }
+    // active potion buff: icon + draining bar under the status panel
+    this.buffG.clear();
+    const game = gs as unknown as { elemT?: number; elemPotion?: string; luckyT?: number } | undefined;
+    const bt = Math.max(game?.elemT ?? 0, game?.luckyT ?? 0);
+    if (game && bt > 0) {
+      const lucky = (game.luckyT ?? 0) >= (game.elemT ?? 0);
+      const id = lucky ? 'lucky' : ({ fire: 'fire', frost: 'ice', elettric: 'shock', poison: 'venom' } as Record<string, PotionId>)[game.elemPotion ?? ''] ?? 'fire';
+      const pd = potionById.get(id)!;
+      const by = S.t + (s.suit > 0 ? 4 : 3) * 14 + 8, bx = S.l + 4;
+      this.buffIcon.setVisible(true).setFrame(this.potionFrame(pd.base)).setPosition(bx + 4, by + 3);
+      const frac = Math.min(1, bt / (lucky ? 30 : 25));
+      this.buffG.fillStyle(0x140f1e, 0.7).fillRect(bx + 12, by, 44, 6).fillStyle(pd.color, 1).fillRect(bx + 13, by + 1, Math.round(42 * frac), 4);
+    } else this.buffIcon.setVisible(false);
     const g = this.g.clear();
     // status panel
     const x0 = S.l, y0 = S.t;
@@ -331,7 +380,7 @@ export class HudScene extends Phaser.Scene {
     plan.forEach((rt, i) => {
       const x = Math.round(px0 + i * pw);
       const done = i < s.roomIdx, cur = i === s.roomIdx;
-      const col = rt === 'boss' ? 0xff4d4d : rt === 'shop' ? 0xc86bff : rt === 'treasure' ? 0xffe14d : 0xe8e8f0;
+      const col = rt === 'boss' ? 0xff4d4d : rt === 'shop' ? 0xc86bff : rt === 'alchemist' ? 0x9be22d : rt === 'treasure' ? 0xffe14d : 0xe8e8f0;
       if (i > 0) g.fillStyle(0x140f1e, 0.6).fillRect(x - pw + 3, py, pw - 6, 1);
       g.fillStyle(0x140f1e, 0.8).fillCircle(x, py, 3.5);
       if (done || (cur && Math.floor(this.pulse * 3) % 2 === 0)) g.fillStyle(col, 1).fillCircle(x, py, 2.5);
@@ -358,7 +407,7 @@ export class HudScene extends Phaser.Scene {
       else if (near.kind === 'upgrade') this.fireIcon.setTexture('wood', 'hud/energy_icon').setScale(2);
       else this.fireIcon.setTexture(near.spr.texture.key, (near.spr as Phaser.GameObjects.Image).frame.name).setScale(1);
       if (near.kind !== 'stairs') this.fireIcon.setScale(this.fireIcon.width * 2 <= 44 && this.fireIcon.height * 2 <= 40 ? 2 : 1);
-      const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost', suit: 'wear', vault: 'open' }[near.kind];
+      const verb = { weapon: 'take', stairs: 'go', chest: 'open', shop: 'buy', upgrade: 'boost', suit: 'wear', vault: 'open', secret: 'unlock' }[near.kind];
       this.fireLabel.setText(verb).setTint(0xffe14d);
     } else if (w) {
       this.fireIcon.setTexture(w.pack, w.frame);
@@ -392,6 +441,15 @@ export class HudScene extends Phaser.Scene {
     const W = this.scale.width, H = this.scale.height;
     for (let i = 0; i < 6; i++) vg.lineStyle(6, 0xff2020, 0.18 * (1 - i / 6)).strokeRect(i * 5, i * 5, W - i * 10, H - i * 10);
     if (s.hp <= 2 && s.hp > 0 && !this.overlay) this.vignette.setAlpha(Math.max(this.vignette.alpha, 0.35 + Math.sin(this.pulse * 5) * 0.2));
+  }
+
+  /** One line of run stats for the end screens: damage, best combo, most-used gun. */
+  private statsLine() {
+    const s = Run.s;
+    const top = Object.entries(s.wkills ?? {}).sort((a, b) => b[1] - a[1])[0];
+    const gun = top ? weaponById.get(top[0])?.name : undefined;
+    const dmg = (s.dmg ?? 0) >= 10000 ? `${((s.dmg ?? 0) / 1000).toFixed(1)}k` : String(Math.round(s.dmg ?? 0));
+    return `Damage ${dmg}    Best combo x${s.bestCombo ?? 0}${gun ? `    Top gun: ${gun}` : ''}`;
   }
 
   // ---------- overlays ----------
@@ -510,6 +568,7 @@ export class HudScene extends Phaser.Scene {
       { text: 'You fell', scale: 3, color: 0xff6b6b },
       { text: `${BIOME_NAMES[s.biome] ?? s.biome}  -  biome ${s.biomesCleared + 1}, room ${s.roomIdx + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
+      { text: this.statsLine(), color: 0x8fd1ff },
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
       ...(s.daily && Save.profile.daily ? [{ text: `Daily Run: ${s.depth} floors   (today's best ${Save.profile.daily.best})`, color: 0xffe14d }] : []),
     ], [
@@ -531,6 +590,7 @@ export class HudScene extends Phaser.Scene {
       { text: 'Victory!', scale: 3, color: 0xffe14d },
       { text: `${s.mode === 'grand' ? 'Grand Tour' : 'Expedition'} cleared on tier ${s.tier + 1}`, color: 0xffffff },
       { text: `Kills ${s.kills}    Coins ${s.coins}    Time ${mins}:${String(secs).padStart(2, '0')}`, color: 0xb8b0c8 },
+      { text: this.statsLine(), color: 0x8fd1ff },
       { text: `Crystals earned  ${s.crystals}   (total ${Save.profile.crystals})`, color: 0xc86bff },
       ...(news.grand ? [{ text: 'Grand Tour unlocked! (Kitchen, 2F)', color: 0xffe14d }] : []),
       ...(news.newTier !== undefined ? [{ text: `Tier ${news.newTier + 1} unlocked!`, color: 0x8fd14f }] : []),
