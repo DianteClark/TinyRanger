@@ -26,7 +26,7 @@ export const POWERUPS: PowerUp[] = [
   { id: 'gat_more_money', name: 'Lucky Coin', desc: '+25% coins and bigger magnet', max: 3, weight: 7 },
   { id: 'medikit_get_more_hp', name: 'Field Medic', desc: 'Medkits heal 1 more', max: 2, weight: 5 },
   { id: 'helmet_of_ressurection', name: 'Phoenix Helmet', desc: 'Revive once with half HP', max: 1, weight: 3 },
-  { id: 'if_get_hit_can_teleport', name: 'Blink Charm', desc: '30% chance to blink away when hit', max: 1, weight: 4 },
+  { id: 'if_get_hit_can_teleport', name: 'Blink Charm', desc: '30% chance to blink when hit', max: 1, weight: 4 },
   { id: 'energy_barrier_when_armor_get_broke', name: 'Bubble Shield', desc: 'Shield for 3s when armor breaks', max: 1, weight: 5 },
   { id: 'fire_bullets_when_armor_get_broke', name: 'Flame Nova', desc: 'Fire ring when armor breaks', max: 1, weight: 4 },
   { id: 'frost_bullets_when_armor_get_broke', name: 'Frost Nova', desc: 'Frost ring when armor breaks', max: 1, weight: 4 },
@@ -37,10 +37,10 @@ export const POWERUPS: PowerUp[] = [
   { id: 'poison_chance_for_poison_bullets', name: 'Venom Rounds', desc: '20% of shots poison', max: 1, weight: 5 },
   { id: 'water_chance_for_water_bullets', name: 'Splash Rounds', desc: '20% of shots soak', max: 1, weight: 5 },
   { id: 'fire_immunity', name: 'Fireproof', desc: 'Immune to fire, lava and burns', max: 1, weight: 3 },
-  { id: 'frost_immunity', name: 'Warm Coat', desc: 'Immune to frost zones and chill shots', max: 1, weight: 3 },
+  { id: 'frost_immunity', name: 'Warm Coat', desc: 'Immune to frost and chill shots', max: 1, weight: 3 },
   { id: 'poison_immunity', name: 'Antidote', desc: 'Immune to poison', max: 1, weight: 3 },
   { id: 'water_immunity', name: 'Flippers', desc: 'Wet shots no longer slow you', max: 1, weight: 3 },
-  { id: 'protected_by_traps', name: 'Trap Sense', desc: 'Traps and barrels cannot hurt you', max: 1, weight: 4 },
+  { id: 'protected_by_traps', name: 'Trap Sense', desc: 'Immune to traps and barrels', max: 1, weight: 4 },
   { id: 'extra_weapons', name: 'Holster', desc: 'Carry a third weapon', max: 1, weight: 4 },
 ];
 

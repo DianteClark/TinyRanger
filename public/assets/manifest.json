@@ -124,6 +124,15 @@
    ]
   },
   {
+   "key": "kenney",
+   "textures": [
+    "kenney-0.png"
+   ],
+   "frames": 14,
+   "anims": 0,
+   "tilesets": []
+  },
+  {
    "key": "lost_world",
    "textures": [
     "lost_world-0.png"

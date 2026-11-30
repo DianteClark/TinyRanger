@@ -1,43 +1,69 @@
 import Phaser from 'phaser';
 import { Sfx } from '../core/sfx';
+import { KENNEY, Slice9, type SliceSpec } from './slice9';
 
-/** Small pixel UI kit shared by the hub, title and menus. */
+/**
+ * Small pixel UI kit shared by the hub, title and menus, skinned with Kenney's "UI Pack - Pixel
+ * Adventure" (CC0): slate buttons, red for danger, a wood frame and ribbon title for panels.
+ * `color` keeps the old meaning (green = go, red = danger, purple/gold = special) and picks the skin.
+ */
+function skinFor(color?: number): { spec: SliceSpec; tint?: number } {
+  if (color === undefined) return { spec: KENNEY.btnSlate };
+  const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+  if (r > g * 1.3 && r > b * 1.2) return { spec: KENNEY.btnRed, tint: 0xe0c0c0 }; // danger: red, a little muted
+  if (Math.max(r, g, b) - Math.min(r, g, b) < 24) return { spec: KENNEY.btnSlate, tint: 0x9a9aa8 }; // neutral grey: "current"
+  // hue tint over the slate face, normalised so the colour reads without going dark
+  const m = Math.max(r, g, b) || 1;
+  const n = (v: number) => Math.round(150 + (v / m) * 105);
+  return { spec: KENNEY.btnSlate, tint: (n(r) << 16) | (n(g) << 8) | n(b) };
+}
+
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, cb: () => void, opts: { color?: number; disabled?: boolean; textColor?: number } = {}) {
   const c = scene.add.container(Math.round(x), Math.round(y)); // whole pixels: face and label stay in register
-  const t = scene.add.bitmapText(0, 1, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0x8a8498 : opts.textColor ?? 0xffffff);
-  w = Math.max(w, t.width + 10); // never let a label spill past its button
-  w = Math.round(w / 2) * 2; h = Math.round(h / 2) * 2;
-  const g = scene.add.graphics();
-  const draw = (pressed: boolean) => {
-    g.clear();
-    g.fillStyle(0x140f1e, 1).fillRoundedRect(-w / 2, -h / 2 + 2, w, h, 5);
-    g.fillStyle(opts.disabled ? 0x3a3448 : pressed ? 0x4a3f62 : opts.color ?? 0x2a2238, 1).fillRoundedRect(-w / 2, -h / 2 + (pressed ? 2 : 0), w, h, 5);
-    g.lineStyle(2, opts.disabled ? 0x6a6478 : 0xe8e8f0, 1).strokeRoundedRect(-w / 2, -h / 2 + (pressed ? 2 : 0), w, h, 5);
+  const t = scene.add.bitmapText(0, 0, 'pixel', label).setOrigin(0.5).setTint(opts.disabled ? 0xa8a4b4 : opts.textColor ?? 0xffffff);
+  w = Math.max(w, t.width + 14); // never let a label spill past its button
+  w = Math.round(w / 2) * 2; h = Math.max(12, Math.round(h / 2) * 2);
+  const skin = skinFor(opts.color);
+  const face = new Slice9(scene, 0, 0, skin.spec, w, h);
+  const tint = opts.disabled ? 0x6a6a78 : skin.tint;
+  const paint = (pressed: boolean) => {
+    if (pressed) face.setTint(0xb0b0c0); else if (tint !== undefined) face.setTint(tint); else face.clearTint();
+    face.y = pressed ? 1 : 0; t.y = pressed ? 1 : 0;
   };
-  draw(false);
-  const z = scene.add.zone(0, 0, w, h).setInteractive();
-  z.on('pointerdown', () => { if (opts.disabled) { Sfx.play('noEnergy'); return; } draw(true); t.y = 3; });
-  z.on('pointerout', () => { draw(false); t.y = 1; });
+  paint(false);
+  const z = scene.add.zone(0, 0, w, h + 4).setInteractive();
+  z.on('pointerdown', () => { if (opts.disabled) { Sfx.play('noEnergy'); return; } paint(true); });
+  z.on('pointerout', () => paint(false));
   z.on('pointerup', () => {
-    draw(false); t.y = 1;
+    paint(false);
     if (opts.disabled) return;
     Sfx.play('click');
     cb();
   });
-  c.add([g, t, z]);
+  c.add([face, t, z]); // label stays at list[1]: some menus relabel a button in place
   return c;
+}
+
+/** The red Kenney close button used by every panel. */
+export function closeButton(scene: Phaser.Scene, x: number, y: number, cb: () => void) {
+  const img = scene.add.image(Math.round(x), Math.round(y), 'kenney', 'ui/btn_close');
+  const z = scene.add.zone(Math.round(x), Math.round(y), 26, 24).setInteractive();
+  z.on('pointerdown', () => img.setTint(0xb0b0c0).setY(Math.round(y) + 1));
+  z.on('pointerout', () => img.clearTint().setY(Math.round(y)));
+  z.on('pointerup', () => { img.clearTint().setY(Math.round(y)); Sfx.play('uiClose'); cb(); });
+  return [img, z] as const;
 }
 
 export function panelBg(scene: Phaser.Scene, w: number, h: number, title?: string) {
   const items: Phaser.GameObjects.GameObject[] = [];
   const g = scene.add.graphics();
-  g.fillStyle(0x140f1e, 1).fillRoundedRect(-w / 2 - 2, -h / 2 + 1, w + 4, h + 4, 8);
-  g.fillStyle(0x2a2238, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 7);
-  g.lineStyle(2, 0xe8e8f0, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 7);
-  items.push(g);
+  g.fillStyle(0x0d0a14, 0.55).fillRoundedRect(-w / 2 - 1, -h / 2 + 3, w + 2, h + 2, 8); // drop shadow
+  g.fillStyle(0x241c30, 1).fillRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
+  items.push(g, new Slice9(scene, 0, 0, KENNEY.frameWood, w, h));
   if (title) {
-    g.fillStyle(0x3d3352, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, 16, 4);
-    items.push(scene.add.bitmapText(0, -h / 2 + 13, 'pixel', title).setOrigin(0.5).setTint(0xffe14d));
+    const tt = scene.add.bitmapText(0, -h / 2 + 3, 'pixel', title).setOrigin(0.5).setTint(0xfff1d2);
+    const rib = new Slice9(scene, 0, -h / 2 + 1, KENNEY.ribbon, Math.max(96, tt.width + 64), 25);
+    items.push(rib, tt);
   }
   return items;
 }
@@ -62,8 +88,7 @@ export function modal(scene: Phaser.Scene, w: number, h: number, title: string, 
   root.add(body);
   build(body, w, h);
   const close = () => { root.destroy(); onClose?.(); };
-  const x = button(scene, w / 2 - 12, -h / 2 + 12, 16, 14, 'x', close);
-  root.add(x);
+  root.add([...closeButton(scene, w / 2 - 13, -h / 2 + 12, close)]);
   pinToScreen(root);
   // menus that rebuild their body (paging, buying) add children later: keep them pinned
   const repin = () => { if (root.active) pinToScreen(root); };

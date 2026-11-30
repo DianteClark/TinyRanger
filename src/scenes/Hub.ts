@@ -152,8 +152,7 @@ export class HubScene extends Phaser.Scene {
     const ci = this.add.image(W - S.r - 12 - this.crystalsTxt.width, S.t + 6, 'wood', 'objects/energy_crystals/medium_energy_crystal/medium_energy_crystal_1');
     this.crystalIcon = ci;
     const home = button(this, S.l + 24, H - S.b - 12, 44, 18, 'Title', () => fadeTo(this, 'title'));
-    const ring = this.add.graphics();
-    ring.fillStyle(0x140f1e, 0.55).fillCircle(0, 0, 26).lineStyle(2, 0xe8e8f0, 0.9).strokeCircle(0, 0, 25);
+    const ring = this.add.image(0, 0, 'kenney', 'ui/ring_slate').setScale(2); // Kenney round button, 56px
     this.actTxt = this.add.bitmapText(0, 1, 'pixel', 'use').setOrigin(0.5);
     this.actBtn = this.add.container(W - S.r - 32, H - S.b - 34, [ring, this.actTxt]).setAlpha(0.45);
     this.stickG = this.add.graphics();
@@ -326,10 +325,10 @@ export class HubScene extends Phaser.Scene {
   private open(w: number, h: number, title: string, build: (c: Phaser.GameObjects.Container, w: number, h: number) => void, refresh = false) {
     this.modalOpen = true;
     this.move.reset(); this.stick.id = -1; this.stickG.clear();
-    if (!refresh) Sfx.play('chest', { vol: 0.5, rate: 1.4 });
+    if (!refresh) Sfx.play('uiOpen');
     const W = this.scale.width, H = this.scale.height;
     this.guideHint?.setVisible(false); this.guideBg?.setVisible(false); // guidance hides under popups
-    const m = modal(this, Math.min(w, W - 16), Math.min(h, H - 12), title, build, () => { this.modalOpen = false; this.guideHint?.setVisible(true); this.guideBg?.setVisible(true); }, !refresh);
+    const m = modal(this, Math.min(w, W - 16), Math.min(h, H - 28), title, build, () => { this.modalOpen = false; this.guideHint?.setVisible(true); this.guideBg?.setVisible(true); }, !refresh);
     return m;
   }
 
@@ -400,7 +399,7 @@ export class HubScene extends Phaser.Scene {
           const pref = Math.min(P.suitPref[id] ?? 0, suitMax);
           body.add(this.add.bitmapText(-w / 2 + 16, btnY - 37, 'pixel', 'Start in:').setOrigin(0, 0.5).setTint(0xb8b0c8));
           ['Normal', 'Super', 'Ultra'].slice(0, suitMax + 1).forEach((label, k) => {
-            body.add(button(this, -w / 2 + 92 + k * 72, btnY - 37, 68, 15, label, () => {
+            body.add(button(this, -w / 2 + 112 + k * 64, btnY - 37, 58, 15, label, () => {
               P.suitPref[id] = k; Save.saveProfile(); m.close(); this.classMenu(id, true);
               if (P.lastClass === id) this.player.play(lookAnim(this.look(id), 'idle'));
             }, { color: k === pref ? 0x2f5a3a : undefined, textColor: k === pref ? 0xffffff : 0xb8b0c8 }));
@@ -558,7 +557,7 @@ export class HubScene extends Phaser.Scene {
 
   private trophiesMenu(page = 0, refresh = false) {
     const P = Save.profile, per = 10, pages = Math.ceil(TROPHIES.length / per);
-    const m = this.open(340, 196, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, (body, w, h) => {
+    const m = this.open(410, 200, `Trophies  ${P.trophies.length}/${TROPHIES.length}`, (body, w, h) => {
       const colW = (w - 16) / 2, rowH = 29;
       TROPHIES.slice(page * per, page * per + per).forEach((t, i) => {
         const got = P.trophies.includes(t.id);
@@ -572,7 +571,7 @@ export class HubScene extends Phaser.Scene {
       body.add(button(this, -40, h / 2 - 12, 22, 14, '<', () => { m.close(); this.trophiesMenu((page - 1 + pages) % pages, true); }));
       body.add(this.add.bitmapText(0, h / 2 - 12, 'pixel', `${page + 1}/${pages}`).setOrigin(0.5).setTint(0xb8b0c8));
       body.add(button(this, 40, h / 2 - 12, 22, 14, '>', () => { m.close(); this.trophiesMenu((page + 1) % pages, true); }));
-      body.add(button(this, w / 2 - 38, h / 2 - 12, 60, 14, 'Records', () => { m.close(); this.recordsMenu(true); }));
+      body.add(button(this, w / 2 - 48, h / 2 - 14, 60, 14, 'Records', () => { m.close(); this.recordsMenu(true); }));
     }, refresh);
   }
 
@@ -652,23 +651,23 @@ export class HubScene extends Phaser.Scene {
 
   private settingsMenu(refresh = false) {
     const P = Save.profile;
-    const m = this.open(250, 196, 'Settings', (body, _w, h) => {
+    const m = this.open(344, 210, 'Settings', (body, _w, h) => {
       const opts: [string, keyof typeof P.settings][] = [['Sound effects', 'sfx'], ['Music', 'music'], ['Vibration', 'haptics'], ['Screen shake', 'shake']];
       opts.forEach(([label, key], i) => {
         const y = -h / 2 + 34 + i * 24;
         body.add(this.add.bitmapText(-95, y, 'pixel', label).setOrigin(0, 0.5));
         body.add(button(this, 70, y, 50, 18, P.settings[key] ? 'On' : 'Off', () => {
-          P.settings[key] = !P.settings[key]; Save.saveProfile(); applySettings();
+          P.settings[key] = !P.settings[key]; Save.saveProfile(); applySettings(); Sfx.play('uiToggle');
           m.close(); this.settingsMenu(true);
         }, { color: P.settings[key] ? 0x2f5a3a : 0x5a2f3a }));
       });
       let armed = false;
-      const reset = button(this, 0, h / 2 - 44, 160, 18, 'Reset all progress', () => {
+      const reset = button(this, 0, h / 2 - 50, 160, 18, 'Reset all progress', () => {
         if (!armed) { armed = true; (reset.list[1] as Phaser.GameObjects.BitmapText).setText('Tap again to confirm'); return; }
         Save.resetAll(); applySettings(); m.close(); this.scene.restart({ floor: this.floor });
       }, { color: 0x5a2f3a });
       body.add(reset);
-      body.add(this.add.bitmapText(0, h / 2 - 15, 'pixel', 'Art: Alb_Pixel  -  Font: BoldPixels\nby YukiPixels (CC BY-SA 4.0)').setOrigin(0.5).setCenterAlign().setTint(0x8a8498));
+      body.add(this.add.bitmapText(0, h / 2 - 22, 'pixel', 'Art: Alb_Pixel  -  UI: Kenney\nFont: BoldPixels by YukiPixels (CC BY-SA 4.0)').setOrigin(0.5).setCenterAlign().setTint(0x8a8498));
     }, refresh);
   }
 

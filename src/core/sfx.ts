@@ -50,6 +50,10 @@ const DEFS: Record<string, Voice[]> = {
   stairs: [{ wave: 'tri', f0: 800, f1: 200, dur: 0.5, vol: 0.35, vib: [10, 0.05] }],
   swap: [{ wave: 'square', f0: 600, f1: 900, dur: 0.06, duty: 0.25, vol: 0.2 }],
   click: [{ wave: 'square', f0: 1200, dur: 0.03, duty: 0.5, vol: 0.15 }],
+  uiOpen: [{ wave: 'square', f0: 660, f1: 990, dur: 0.06, duty: 0.5, vol: 0.15 }],
+  uiClose: [{ wave: 'square', f0: 880, f1: 520, dur: 0.06, duty: 0.5, vol: 0.15 }],
+  uiToggle: [{ wave: 'square', f0: 900, dur: 0.04, duty: 0.5, vol: 0.15 }],
+  uiConfirm: [{ wave: 'square', f0: 660, dur: 0.06, vol: 0.2 }, { wave: 'square', f0: 990, dur: 0.1, vol: 0.2, delay: 0.06 }],
   noEnergy: [{ wave: 'square', f0: 180, dur: 0.08, duty: 0.5, vol: 0.2 }],
   dash: [{ wave: 'noise', f0: 1500, f1: 5000, dur: 0.15, vol: 0.25 }],
   death: [{ wave: 'square', f0: 440, f1: 55, dur: 1.0, duty: 0.5, vol: 0.4, vib: [8, 0.1] }],
@@ -60,7 +64,7 @@ const DEFS: Record<string, Voice[]> = {
 export type SfxName = keyof typeof DEFS;
 
 /** Mix trims (measured offline): rapid-fire guns sit lower so they don't fatigue; enemy warning cues sit higher. */
-const MIX: Partial<Record<string, number>> = { pistol: 0.72, smg: 0.8, heavy: 0.65, rifle: 0.85, enemyShot: 1.45, enemyCharge: 1.7, spawn: 1.3 };
+const MIX: Partial<Record<string, number>> = { click: 0.5, uiOpen: 0.45, uiClose: 0.45, uiToggle: 0.5, uiConfirm: 0.5, noEnergy: 0.55, pistol: 0.72, smg: 0.8, heavy: 0.65, rifle: 0.85, enemyShot: 1.45, enemyCharge: 1.7, spawn: 1.3 };
 
 function render(ctx: BaseAudioContext, voices: Voice[]): AudioBuffer {
   const sr = ctx.sampleRate;
@@ -96,6 +100,11 @@ function render(ctx: BaseAudioContext, voices: Voice[]): AudioBuffer {
   return buf;
 }
 
+/** Kenney "Interface Sounds" / "UI Audio" (CC0), converted to small mono WAVs in public/assets/sfx. */
+const SAMPLES: Partial<Record<keyof typeof DEFS, string>> = {
+  click: 'ui_click', uiOpen: 'ui_open', uiClose: 'ui_close', uiToggle: 'ui_toggle', uiConfirm: 'ui_confirm', noEnergy: 'ui_error',
+};
+
 class SfxEngine {
   ctx: AudioContext | null = null;
   master!: GainNode;
@@ -120,6 +129,11 @@ class SfxEngine {
       this.bus = lim;
       this.master.connect(lim);
       for (const [k, v] of Object.entries(DEFS)) this.buffers.set(k, render(this.ctx, v));
+      // Kenney interface samples replace the synth blips for menus once decoded (synth stays as fallback)
+      const ctx = this.ctx;
+      for (const [k, file] of Object.entries(SAMPLES)) {
+        fetch(`assets/sfx/${file}.wav`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((buf) => this.buffers.set(k, buf)).catch(() => { /* keep synth */ });
+      }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }

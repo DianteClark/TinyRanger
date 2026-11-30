@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { KENNEY, Slice9 } from '../ui/slice9';
 import { SUITS } from '../game/run';
 import { applySettings } from './Hub';
 import { TIERS } from '../data/tiers';
@@ -12,7 +13,7 @@ import { powerupById } from '../data/powerups';
 import type { Boss } from '../game/Boss';
 import { classById } from '../data/classes';
 import { BIOME_NAMES } from '../data/worlds';
-import { fadeTo } from '../ui/ui';
+import { button, fadeTo } from '../ui/ui';
 import { Save } from '../core/save';
 
 const SKILL_ICONS: Record<string, string> = {
@@ -89,10 +90,11 @@ export class HudScene extends Phaser.Scene {
     this.skillG = this.add.graphics();
     this.skillTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0.5);
     this.skillBtn = this.add.container(0, 0, [this.skillRing, this.skillIcon, this.skillG, this.skillTxt]).setDepth(5);
+    const pface = new Slice9(this, 0, 0, KENNEY.btnSlate, 18, 18);
     const pg = this.add.graphics();
-    pg.fillStyle(0x140f1e, 0.7).fillRoundedRect(-9, -9, 18, 18, 4).lineStyle(1, 0xe8e8f0, 0.9).strokeRoundedRect(-9, -9, 18, 18, 4);
-    pg.fillStyle(0xe8e8f0, 1).fillRect(-4, -5, 3, 10).fillRect(1, -5, 3, 10);
-    this.pauseBtn = this.add.container(0, 0, [pg]).setDepth(5);
+    pg.fillStyle(0x3a4654, 1).fillRect(-4, -4, 3, 10).fillRect(2, -4, 3, 10); // bar shadows
+    pg.fillStyle(0xffffff, 1).fillRect(-4, -5, 3, 10).fillRect(2, -5, 3, 10);
+    this.pauseBtn = this.add.container(0, 0, [pface, pg]).setDepth(5);
 
     this.keyIcon = this.add.image(0, 0, 'wood', 'objects/gold_key/gold_key_1').setScale(0.75).setVisible(false);
     this.keyTxt = this.add.bitmapText(0, 0, 'num', '').setOrigin(0, 0.5).setVisible(false);
@@ -405,16 +407,23 @@ export class HudScene extends Phaser.Scene {
       items.push(this.add.bitmapText(0, y, 'pixel', l.text).setOrigin(0.5).setTint(l.color ?? 0xffffff).setScale(l.scale ?? 1));
       y += (l.scale ?? 1) * 12 + 2;
     }
-    y += 8;
+    y += 10;
+    let span = 0;
     buttons.forEach((b, i) => {
       const bx = (i - (buttons.length - 1) / 2) * 92;
-      const bg = this.add.graphics();
-      bg.fillStyle(0x2a2238, 1).fillRoundedRect(bx - 42, y - 11, 84, 22, 5).lineStyle(2, 0xe8e8f0, 1).strokeRoundedRect(bx - 42, y - 11, 84, 22, 5);
-      const t = this.add.bitmapText(bx, y + 1, 'pixel', b.label).setOrigin(0.5);
-      const hit = this.add.zone(bx, y, 84, 22).setInteractive();
-      hit.on('pointerdown', () => { Sfx.play('click'); b.cb(); });
-      items.push(bg, t, hit);
+      const btn = button(this, bx, y, 84, 20, b.label, b.cb);
+      span = Math.max(span, Math.abs(bx) + 46);
+      items.push(btn);
     });
+    // Kenney wood-framed card behind the text and buttons, sized to what it holds
+    let tw = 0, top = y;
+    for (const o of items) if (o instanceof Phaser.GameObjects.BitmapText) { tw = Math.max(tw, o.width); top = Math.min(top, o.y - o.height / 2); }
+    top = Math.floor(top) - 10;
+    const bottom = y + 18;
+    const pw = Math.min(W - 16, Math.max(tw, span * 2) + 48), ph = bottom - top;
+    const fill = this.add.graphics().fillStyle(0x241c30, 0.94).fillRect(-pw / 2 + 4, top + 4, pw - 8, ph - 8);
+    const frame = new Slice9(this, 0, Math.round((top + bottom) / 2), KENNEY.frameWood, pw, ph);
+    items.splice(1, 0, fill, frame);
     this.overlay = this.add.container(Math.floor(W / 2), Math.floor(H / 2), items).setDepth(100);
     this.setTutorialVisible(false);
     this.overlay.setAlpha(0);
@@ -439,7 +448,7 @@ export class HudScene extends Phaser.Scene {
     Controls.reset();
     this.stick.id = -1; this.fireId = -1; this.stickG.clear();
     const W = this.scale.width, H = this.scale.height;
-    const cw = Math.min(104, Math.floor((W - this.safe.l - this.safe.r - 16) / choices.length) - 6), ch = Math.min(124, H - 70);
+    const cw = Math.min(104, Math.floor((W - this.safe.l - this.safe.r - 16) / choices.length) - 6), ch = Math.min(136, H - 64);
     const items: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W * 2, H * 2, 0x0d0a14, 0.78)];
     items.push(this.add.bitmapText(0, -ch / 2 - 18, 'pixel', 'Choose a power-up').setOrigin(0.5).setScale(2).setTint(0xffe14d));
     let picked = false;
@@ -453,12 +462,11 @@ export class HudScene extends Phaser.Scene {
       const pu = powerupById.get(id)!;
       const x = Math.round((i - (choices.length - 1) / 2) * (cw + 8));
       const card = this.add.container(x, 8);
-      const bg = this.add.graphics();
-      bg.fillStyle(0x2a2238, 1).fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 6).lineStyle(2, 0xe8e8f0, 1).strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 6);
-      bg.fillStyle(0x3d3352, 1).fillRoundedRect(-cw / 2 + 6, -ch / 2 + 6, cw - 12, 44, 4);
+      const bgFill = this.add.graphics().fillStyle(0x241c30, 1).fillRect(-cw / 2 + 4, -ch / 2 + 4, cw - 8, ch - 8);
+      const bg = this.add.container(0, 0, [bgFill, new Slice9(this, 0, 0, KENNEY.frameWood, cw, ch), new Slice9(this, 0, -ch / 2 + 28, KENNEY.cardSlate, cw - 16, 40)]);
       const icon = this.add.image(0, -ch / 2 + 28, 'wood', `power_ups/${id}`).setScale(2);
       const name = this.add.bitmapText(0, -ch / 2 + 60, 'pixel', pu.name).setOrigin(0.5, 0).setTint(0xffe14d).setMaxWidth(cw - 8);
-      const desc = this.add.bitmapText(0, -ch / 2 + 76, 'pixel', pu.desc).setOrigin(0.5, 0).setMaxWidth(cw - 10).setCenterAlign().setTint(0xd8d0e8);
+      const desc = this.add.bitmapText(0, -ch / 2 + 62 + name.height, 'pixel', pu.desc).setOrigin(0.5, 0).setMaxWidth(cw - 10).setCenterAlign().setTint(0xd8d0e8);
       const hit = this.add.zone(0, 0, cw, ch).setInteractive();
       card.add([bg, icon, name, desc, hit]);
       card.setScale(0.6).setAlpha(0);
